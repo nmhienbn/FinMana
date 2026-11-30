@@ -129,8 +129,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    public void openMissingNoteTransactions() {
-        transactionsFragment.showMissingNoteFilter();
+    public void openUncategorizedTransactions() {
+        transactionsFragment.showUncategorizedFilter();
         if (bottomNavigation.getSelectedItemId() == R.id.nav_transactions) {
             showTab(R.id.nav_transactions);
         } else {
@@ -157,8 +157,9 @@ public class MainActivity extends AppCompatActivity {
         if ("budget".equals(tab)) {
             bottomNavigation.setSelectedItemId(R.id.nav_budget);
         } else if ("transactions".equals(tab)) {
-            if ("missing_note".equals(intent.getStringExtra("filter"))) {
-                openMissingNoteTransactions();
+            String filter = intent.getStringExtra("filter");
+            if ("missing_note".equals(filter) || "uncategorized".equals(filter)) {
+                openUncategorizedTransactions();
             } else {
                 bottomNavigation.setSelectedItemId(R.id.nav_transactions);
             }

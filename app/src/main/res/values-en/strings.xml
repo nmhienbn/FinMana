@@ -139,8 +139,8 @@
     <string name="settings_notification_notes_description">Record a reason so you always remember why money was transferred</string>
     <string name="settings_notification_quick_note">Quick note notification</string>
     <string name="settings_notification_quick_note_description">Show a reminder to add a note after a transaction</string>
-    <string name="settings_notification_daily_reminder">Daily note reminder</string>
-    <string name="settings_notification_daily_reminder_description">Get a reminder to review notes at 20:00</string>
+    <string name="settings_notification_daily_reminder">Daily category reminder</string>
+    <string name="settings_notification_daily_reminder_description">Get a reminder to choose categories at 20:00</string>
     <string name="settings_notification_sources_title">Data sources</string>
     <string name="settings_notification_sources_description">Apps that send transaction notifications</string>
     <string name="settings_notification_filters_title">Filters</string>
@@ -201,7 +201,7 @@
     <string name="dashboard_net_cash_flow">Actual income and expenses this period</string>
     <string name="dashboard_internal_transfer">Transfers to savings accounts</string>
     <string name="dashboard_hide_proxy">Hide collections and payments for others</string>
-    <string name="dashboard_missing_notes_description">Tap to add notes for this period</string>
+    <string name="dashboard_missing_notes_description">Tap to choose categories for transactions in this period</string>
     <string name="dashboard_budget_this_month">This month’s budget</string>
     <string name="dashboard_top_expense_categories">Top spending categories</string>
     <string name="dashboard_debt_receivable">Amounts owed to you</string>
@@ -363,8 +363,8 @@
     <string name="dashboard_view_transactions">View transactions</string>
     <string name="dashboard_previous_period_comparison">%1$s %2$.0f%% from previous period</string>
     <plurals name="missing_notes_count">
-        <item quantity="one">%1$d transaction needs a note</item>
-        <item quantity="other">%1$d transactions need notes</item>
+        <item quantity="one">%1$d transaction needs a category</item>
+        <item quantity="other">%1$d transactions need categories</item>
     </plurals>
     <string name="transaction_internal_transfer_short">Internal transfer</string>
     <string name="transaction_reimbursement_short">Reimbursement</string>
@@ -463,13 +463,13 @@
     <string name="budget_alert_exceeded_title">%1$s budget exceeded</string>
     <string name="budget_alert_near_title">Approaching %1$s budget</string>
     <string name="budget_alert_detail">%1$s / %2$s · %3$d%%</string>
-    <string name="channel_note_reminder_name">Transaction note reminders</string>
-    <string name="channel_note_reminder_description">Reminders to add reasons to the day’s transactions</string>
+    <string name="channel_note_reminder_name">Transaction category reminders</string>
+    <string name="channel_note_reminder_description">Reminders to choose categories for the day’s transactions</string>
     <plurals name="note_reminder_missing_transactions_title">
-        <item quantity="one">You have %1$d transaction without a reason</item>
-        <item quantity="other">You have %1$d transactions without reasons</item>
+        <item quantity="one">%1$d uncategorised transaction today</item>
+        <item quantity="other">%1$d uncategorised transactions today</item>
     </plurals>
-    <string name="note_reminder_text">Tap to review and note today’s transactions</string>
+    <string name="note_reminder_text">Tap to choose a category</string>
     <string name="channel_quick_note_name">Transaction notes</string>
     <string name="channel_quick_note_description">Add a reason and choose a category immediately after each transaction</string>
     <string name="quick_note_tap_to_note">Tap to add a reason</string>

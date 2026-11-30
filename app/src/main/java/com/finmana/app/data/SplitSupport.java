@@ -63,6 +63,23 @@ public final class SplitSupport {
         return false;
     }
 
+    /** Returns whether a top-level row still needs a category assigned. */
+    public static boolean needsCategory(MoneyTransaction tx, List<MoneyTransaction> parts) {
+        if (tx == null || tx.deleted || tx.internalTransfer) return false;
+        if (!tx.isSplitParent()) {
+            return isBlank(tx.category) || UNCATEGORIZED.equalsIgnoreCase(tx.category.trim());
+        }
+        if (parts == null) return false;
+        for (MoneyTransaction part : parts) {
+            if (part == null || part.deleted) continue;
+            if (isBlank(part.category)
+                    || UNCATEGORIZED.equalsIgnoreCase(part.category.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Matches the parent fields and amount digits, or a part's category, note or
      * amount. {@code digits} is the caller's digit-only form of {@code query};

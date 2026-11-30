@@ -79,7 +79,7 @@ public class NoteReminderWorker extends Worker {
         from.set(Calendar.MILLISECOND, 0);
         Calendar to = (Calendar) from.clone();
         to.add(Calendar.DAY_OF_YEAR, 1);
-        int count = app.getDatabase().transactionDao().countMissingNotes(
+        int count = app.getDatabase().transactionDao().countUncategorized(
             from.getTimeInMillis(), to.getTimeInMillis());
         if (count == 0 || !QuickNoteNotifier.hasNotificationPermission(app)) {
             return Result.success();
@@ -89,7 +89,7 @@ public class NoteReminderWorker extends Worker {
         Context context = AppLocale.localizedContext(app);
         Intent intent = new Intent(app, MainActivity.class)
             .putExtra("open_tab", "transactions")
-            .putExtra("filter", "missing_note")
+            .putExtra("filter", "uncategorized")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(app, 520, intent,

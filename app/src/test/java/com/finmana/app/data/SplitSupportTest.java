@@ -59,6 +59,51 @@ public class SplitSupportTest {
     }
 
     @Test
+    public void categoryPromptsExcludeMissingDeletedAndInternalRows() {
+        assertFalse(SplitSupport.needsCategory(null, null));
+
+        MoneyTransaction tx = transaction("ordinary", 20_000);
+        assertFalse(SplitSupport.needsCategory(tx, null));
+        tx.category = null;
+        assertTrue(SplitSupport.needsCategory(tx, null));
+        tx.category = "  chưa phân loại  ";
+        assertTrue(SplitSupport.needsCategory(tx, null));
+        tx.category = " \t ";
+        assertTrue(SplitSupport.needsCategory(tx, null));
+        tx.deleted = true;
+        assertFalse(SplitSupport.needsCategory(tx, null));
+        tx.deleted = false;
+        tx.internalTransfer = true;
+        assertFalse(SplitSupport.needsCategory(tx, null));
+    }
+
+    @Test
+    public void categoryPromptsForSplitsOnlyCheckActiveParts() {
+        MoneyTransaction parent = parent("p", 100_000);
+        parent.category = "";
+        MoneyTransaction categorized = part("p", "food", 1, 40_000);
+        categorized.category = "Ăn uống";
+        MoneyTransaction uncategorized = part("p", "other", 2, 60_000);
+        uncategorized.category = null;
+
+        assertFalse(SplitSupport.needsCategory(parent, null));
+        assertFalse(SplitSupport.needsCategory(parent, Collections.singletonList(categorized)));
+        assertTrue(SplitSupport.needsCategory(parent, Arrays.asList(categorized, uncategorized)));
+
+        uncategorized.deleted = true;
+        assertFalse(SplitSupport.needsCategory(parent, Arrays.asList(categorized, uncategorized)));
+        uncategorized.deleted = false;
+        uncategorized.category = " CHƯA PHÂN LOẠI ";
+        assertTrue(SplitSupport.needsCategory(parent, Arrays.asList(categorized, uncategorized)));
+
+        parent.internalTransfer = true;
+        assertFalse(SplitSupport.needsCategory(parent, Arrays.asList(categorized, uncategorized)));
+        parent.internalTransfer = false;
+        parent.deleted = true;
+        assertFalse(SplitSupport.needsCategory(parent, Arrays.asList(categorized, uncategorized)));
+    }
+
+    @Test
     public void displayAndAmountHelpersPreserveTheWholeSplitTotal() {
         MoneyTransaction parent = parent("p", 100_000);
         List<MoneyTransaction> parts = Arrays.asList(

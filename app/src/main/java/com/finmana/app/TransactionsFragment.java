@@ -66,7 +66,7 @@ public class TransactionsFragment extends Fragment {
     private com.google.android.material.button.MaterialButton buttonEmptyAction;
     private ChipGroup chipGroupFilter;
     private Chip chipAll;
-    private Chip chipMissingNote;
+    private Chip chipUncategorized;
     private String pendingFilter;
     private List<MoneyTransaction> allTransactions = new ArrayList<>();
     private int filterType = FILTER_ALL;
@@ -74,8 +74,7 @@ public class TransactionsFragment extends Fragment {
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_UNCATEGORIZED = 1;
-    private static final int FILTER_MISSING_NOTE = 2;
-    private static final int FILTER_NEEDS_REVIEW = 3;
+    private static final int FILTER_NEEDS_REVIEW = 2;
 
     @Nullable
     @Override
@@ -151,7 +150,9 @@ public class TransactionsFragment extends Fragment {
                 applyFilters();
             }
         });
-        if ("missing_note".equals(pendingFilter)) showMissingNoteFilter();
+        if ("missing_note".equals(pendingFilter) || "uncategorized".equals(pendingFilter)) {
+            showUncategorizedFilter();
+        }
     }
 
     private void toggleSearch(View root) {
@@ -261,14 +262,14 @@ public class TransactionsFragment extends Fragment {
         icon.draw(canvas);
     }
 
-    public void showMissingNoteFilter() {
-        pendingFilter = "missing_note";
-        if (getView() == null || chipGroupFilter == null || chipMissingNote == null) return;
+    public void showUncategorizedFilter() {
+        pendingFilter = "uncategorized";
+        if (getView() == null || chipGroupFilter == null || chipUncategorized == null) return;
         if (editSearch.getText() != null && editSearch.getText().length() > 0) {
             editSearch.setText("");
         }
-        selectChip(chipMissingNote);
-        filterType = FILTER_MISSING_NOTE;
+        selectChip(chipUncategorized);
+        filterType = FILTER_UNCATEGORIZED;
         filterCategoryName = null;
         pendingFilter = null;
         if (adapter != null) applyFilters();
@@ -292,17 +293,9 @@ public class TransactionsFragment extends Fragment {
         chipAll = createFilterChip(getString(R.string.transactions_filter_all), this::clearFilters);
         chipGroupFilter.addView(chipAll);
 
-        Chip chipUncategorized = createFilterChip(getString(R.string.category_uncategorized), () -> {
-            selectChip(chipGroupFilter.getChildAt(1) instanceof Chip
-                ? (Chip) chipGroupFilter.getChildAt(1) : chipAll);
-            filterType = FILTER_UNCATEGORIZED;
-            filterCategoryName = null;
-            applyFilters();
-        });
+        chipUncategorized = createFilterChip(
+            getString(R.string.category_uncategorized), this::showUncategorizedFilter);
         chipGroupFilter.addView(chipUncategorized);
-
-        chipMissingNote = createFilterChip(getString(R.string.note_missing), this::showMissingNoteFilter);
-        chipGroupFilter.addView(chipMissingNote);
 
         Chip chipNeedsReview = createFilterChip(getString(R.string.transactions_filter_needs_review), () -> {
             filterType = FILTER_NEEDS_REVIEW;
@@ -313,7 +306,7 @@ public class TransactionsFragment extends Fragment {
 
         viewModel.categories.observe(getViewLifecycleOwner(), cats -> {
             if (cats == null) return;
-            while (chipGroupFilter.getChildCount() > 4) chipGroupFilter.removeViewAt(4);
+            while (chipGroupFilter.getChildCount() > 3) chipGroupFilter.removeViewAt(3);
             Set<String> actualCategories = new LinkedHashSet<>();
             for (Category category : cats) {
                 if (!MoneyTransaction.SPLIT_CATEGORY.equals(category.name)) {
@@ -356,8 +349,8 @@ public class TransactionsFragment extends Fragment {
         List<MoneyTransaction> topLevel = SplitSupport.topLevel(allTransactions);
         for (MoneyTransaction tx : topLevel) {
             List<MoneyTransaction> children = parts.get(tx.syncId);
-            if (filterType == FILTER_UNCATEGORIZED && !SplitSupport.isUncategorized(tx, children)) continue;
-            if (filterType == FILTER_MISSING_NOTE && !SplitSupport.needsNote(tx, children)) continue;
+            if (filterType == FILTER_UNCATEGORIZED
+                    && !SplitSupport.needsCategory(tx, children)) continue;
             if (filterType == FILTER_NEEDS_REVIEW && !SplitSupport.needsReview(tx, children)) continue;
             if (filterType == -2 && !SplitSupport.matchesCategory(tx, children, filterCategoryName)) continue;
             if (!SplitSupport.matchesQuery(tx, children, query, queryDigits)) continue;

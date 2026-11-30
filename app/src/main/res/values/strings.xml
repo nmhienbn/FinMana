@@ -139,8 +139,8 @@
     <string name="settings_notification_notes_description">Ghi lý do để luôn nhớ tại sao tiền đã được chuyển</string>
     <string name="settings_notification_quick_note">Thông báo ghi chú nhanh</string>
     <string name="settings_notification_quick_note_description">Hiển thị lời nhắc thêm ghi chú sau giao dịch</string>
-    <string name="settings_notification_daily_reminder">Nhắc ghi chú hằng ngày</string>
-    <string name="settings_notification_daily_reminder_description">Nhắc kiểm tra ghi chú lúc 20:00</string>
+    <string name="settings_notification_daily_reminder">Nhắc phân loại hằng ngày</string>
+    <string name="settings_notification_daily_reminder_description">Nhắc chọn danh mục lúc 20:00</string>
     <string name="settings_notification_sources_title">Nguồn dữ liệu</string>
     <string name="settings_notification_sources_description">Ứng dụng gửi thông báo giao dịch</string>
     <string name="settings_notification_filters_title">Bộ lọc</string>
@@ -201,7 +201,7 @@
     <string name="dashboard_net_cash_flow">Thu chi thực trong kỳ</string>
     <string name="dashboard_internal_transfer">Chuyển sang tài khoản tích lũy</string>
     <string name="dashboard_hide_proxy">Ẩn thu hộ / chi hộ</string>
-    <string name="dashboard_missing_notes_description">Chạm để bổ sung ghi chú trong kỳ này</string>
+    <string name="dashboard_missing_notes_description">Chạm để chọn danh mục cho các giao dịch trong kỳ này</string>
     <string name="dashboard_budget_this_month">Ngân sách tháng này</string>
     <string name="dashboard_top_expense_categories">Top danh mục chi tiêu</string>
     <string name="dashboard_debt_receivable">Công nợ phải thu</string>
@@ -363,8 +363,8 @@
     <string name="dashboard_view_transactions">Xem giao dịch</string>
     <string name="dashboard_previous_period_comparison">%1$s %2$.0f%% so với kỳ trước</string>
     <plurals name="missing_notes_count">
-        <item quantity="one">Cần ghi chú (%1$d)</item>
-        <item quantity="other">Cần ghi chú (%1$d)</item>
+        <item quantity="one">Cần phân loại (%1$d)</item>
+        <item quantity="other">Cần phân loại (%1$d)</item>
     </plurals>
     <string name="transaction_internal_transfer_short">Chuyển nội bộ</string>
     <string name="transaction_reimbursement_short">Hoàn ứng</string>
@@ -463,12 +463,13 @@
     <string name="budget_alert_exceeded_title">Đã vượt ngân sách %1$s</string>
     <string name="budget_alert_near_title">Sắp đạt ngân sách %1$s</string>
     <string name="budget_alert_detail">%1$s / %2$s · %3$d%%</string>
-    <string name="channel_note_reminder_name">Nhắc ghi chú giao dịch</string>
-    <string name="channel_note_reminder_description">Nhắc ghi lý do cho các giao dịch trong ngày</string>
+    <string name="channel_note_reminder_name">Nhắc phân loại giao dịch</string>
+    <string name="channel_note_reminder_description">Nhắc chọn danh mục cho các giao dịch trong ngày</string>
     <plurals name="note_reminder_missing_transactions_title">
-        <item quantity="other">Bạn có %1$d giao dịch chưa ghi lý do</item>
+        <item quantity="one">%1$d giao dịch chưa phân loại hôm nay</item>
+        <item quantity="other">%1$d giao dịch chưa phân loại hôm nay</item>
     </plurals>
-    <string name="note_reminder_text">Chạm để xem và ghi chú các giao dịch hôm nay</string>
+    <string name="note_reminder_text">Chạm để chọn danh mục</string>
     <string name="channel_quick_note_name">Ghi chú giao dịch</string>
     <string name="channel_quick_note_description">Ghi lý do và chọn danh mục ngay sau mỗi giao dịch</string>
     <string name="quick_note_tap_to_note">Chạm để ghi lý do</string>

@@ -116,7 +116,7 @@ public class DashboardFragment extends Fragment {
             else if (scrollY < oldScrollY) fabAddTransaction.extend();
         });
         cardMissingNotes.setOnClickListener(v ->
-            ((MainActivity) requireActivity()).openMissingNoteTransactions());
+            ((MainActivity) requireActivity()).openUncategorizedTransactions());
         switchHideProxy = view.findViewById(R.id.switchHideProxy);
         btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
         btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
@@ -290,17 +290,17 @@ public class DashboardFragment extends Fragment {
             textComparison.setVisibility(View.GONE);
         }
 
-        int missingNotes = 0;
+        int needsCategory = 0;
         Map<String, List<MoneyTransaction>> splitParts = SplitSupport.partsByParent(filtered);
         for (MoneyTransaction tx : SplitSupport.topLevel(filtered)) {
             List<MoneyTransaction> parts = splitParts.get(tx.syncId);
-            if (SplitSupport.needsNote(tx, parts) || SplitSupport.needsReview(tx, parts)) {
-                missingNotes++;
+            if (SplitSupport.needsCategory(tx, parts) || SplitSupport.needsReview(tx, parts)) {
+                needsCategory++;
             }
         }
-        cardMissingNotes.setVisibility(missingNotes > 0 ? View.VISIBLE : View.GONE);
+        cardMissingNotes.setVisibility(needsCategory > 0 ? View.VISIBLE : View.GONE);
         textMissingNotes.setText(getResources().getQuantityString(
-            R.plurals.missing_notes_count, missingNotes, missingNotes));
+            R.plurals.missing_notes_count, needsCategory, needsCategory));
 
         renderTopCategories(filtered);
         List<ChartPoint> points = chartPoints(filtered, selectedPeriod);

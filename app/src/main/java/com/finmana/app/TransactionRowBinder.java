@@ -32,7 +32,7 @@ final class TransactionRowBinder {
         Context context = row.getContext();
         TextView title = row.findViewById(R.id.textCategory);
         TextView subtitle = row.findViewById(R.id.textNote);
-        TextView missingNote = row.findViewById(R.id.textMissingNoteTag);
+        TextView uncategorizedTag = row.findViewById(R.id.textMissingNoteTag);
         TextView purpose = row.findViewById(R.id.textPurpose);
         TextView amount = row.findViewById(R.id.textAmount);
         View sync = row.findViewById(R.id.textSync);
@@ -50,7 +50,9 @@ final class TransactionRowBinder {
         int mutedText = MaterialColors.getColor(title, com.google.android.material.R.attr.colorOnSurfaceVariant);
         title.setTextColor(hasNote || counterparty != null || split ? normalText : mutedText);
         title.setTypeface(Typeface.DEFAULT, hasNote || split ? Typeface.BOLD : Typeface.NORMAL);
-        missingNote.setVisibility(SplitSupport.needsNote(tx, parts) ? View.VISIBLE : View.GONE);
+        uncategorizedTag.setText(R.string.category_uncategorized);
+        uncategorizedTag.setVisibility(
+            SplitSupport.needsCategory(tx, parts) ? View.VISIBLE : View.GONE);
 
         String time = new SimpleDateFormat("HH:mm", Locale.getDefault())
             .format(new Date(tx.occurredAt));
