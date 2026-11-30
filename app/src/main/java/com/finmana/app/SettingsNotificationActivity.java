@@ -27,7 +27,7 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_notification; }
     @Override
-    protected String getToolbarTitle() { return "Thông báo"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_notification_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,8 +87,8 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
             }
         }
         textNotifStatus.setText(enabled
-            ? "Đã cấp quyền đọc thông báo"
-            : "Chưa cấp quyền đọc thông báo");
+            ? R.string.settings_notification_read_granted
+            : R.string.settings_notification_read_not_granted);
         textNotifStatus.setTextColor(ContextCompat.getColor(this,
             enabled ? R.color.color_income : R.color.warning));
     }
@@ -103,13 +103,13 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
         boolean enabled = hasPostNotificationPermission()
             && NotificationManagerCompat.from(this).areNotificationsEnabled();
         textSystemNotifStatus.setText(enabled
-            ? "Đã cho phép gửi thông báo"
-            : "Chưa cho phép gửi thông báo");
+            ? R.string.settings_notification_post_allowed
+            : R.string.settings_notification_post_not_allowed);
         textSystemNotifStatus.setTextColor(ContextCompat.getColor(this,
             enabled ? R.color.color_income : R.color.warning));
         btnSystemNotification.setText(!hasPostNotificationPermission()
-            ? "Cấp quyền gửi thông báo"
-            : "Mở cài đặt thông báo");
+            ? R.string.settings_notification_grant_post
+            : R.string.settings_notification_open_settings);
     }
 
     private void openSystemNotificationPermission() {

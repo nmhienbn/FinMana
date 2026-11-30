@@ -16,6 +16,7 @@ import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.finmana.app.AppLocale;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.MainActivity;
 import com.finmana.app.R;
@@ -35,9 +36,11 @@ public class NoteReminderWorker extends Worker {
     }
 
     public static void createNotificationChannel(Context context) {
+        Context localized = AppLocale.localizedContext(context);
         NotificationChannel channel = new NotificationChannel(
-            CHANNEL_ID, "Nhắc ghi chú giao dịch", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("Nhắc ghi lý do cho các giao dịch trong ngày");
+            CHANNEL_ID, localized.getString(R.string.channel_note_reminder_name),
+            NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription(localized.getString(R.string.channel_note_reminder_description));
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) manager.createNotificationChannel(channel);
     }
@@ -80,6 +83,7 @@ public class NoteReminderWorker extends Worker {
         }
 
         createNotificationChannel(app);
+        Context context = AppLocale.localizedContext(app);
         Intent intent = new Intent(app, MainActivity.class)
             .putExtra("open_tab", "transactions")
             .putExtra("filter", "missing_note")
@@ -87,11 +91,13 @@ public class NoteReminderWorker extends Worker {
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(app, 520, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String title = context.getResources().getQuantityString(
+            R.plurals.note_reminder_missing_transactions_title, count, count);
         NotificationCompat.Builder notification = new NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_finmana_notification_status)
             .setColor(NotificationVisualTheme.colorPrimary(app))
-            .setContentTitle("Bạn có " + count + " giao dịch chưa ghi lý do")
-            .setContentText("Chạm để xem và ghi chú các giao dịch hôm nay")
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.note_reminder_text))
             .setContentIntent(contentIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true);
@@ -99,7 +105,7 @@ public class NoteReminderWorker extends Worker {
             NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, notification.build());
             return Result.success();
         } catch (SecurityException e) {
-            Log.w(TAG, "Notification permission was revoked", e);
+            Log.w(TAG, context.getString(R.string.notification_permission_revoked), e);
             return Result.success();
         }
     }

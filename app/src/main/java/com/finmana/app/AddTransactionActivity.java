@@ -42,7 +42,7 @@ public class AddTransactionActivity extends BaseSettingsActivity {
     private MaterialButton buttonExpense, buttonIncome, buttonSave;
 
     @Override protected int getContentLayoutId() { return R.layout.activity_add_transaction; }
-    @Override protected String getToolbarTitle() { return "Thêm giao dịch thủ công"; }
+    @Override protected String getToolbarTitle() { return getString(R.string.add_manual_transaction_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,7 +131,8 @@ public class AddTransactionActivity extends BaseSettingsActivity {
         for (String name : names) {
             Chip chip = new Chip(this);
             chip.setId(View.generateViewId());
-            chip.setText(name);
+            chip.setTag(name);
+            chip.setText(DisplayLabels.category(this, name));
             chip.setCheckable(true);
             chip.setCheckedIconVisible(true);
             chip.setOnClickListener(v -> {
@@ -176,7 +177,7 @@ public class AddTransactionActivity extends BaseSettingsActivity {
             ? "" : editAmount.getText().toString());
         String category = selectedCategory == null ? "" : selectedCategory.trim();
         String note = editNote.getText() == null ? "" : editNote.getText().toString();
-        inputAmount.setError(amount <= 0 ? "Nhập số tiền lớn hơn 0" : null);
+        inputAmount.setError(amount <= 0 ? getString(R.string.amount_greater_than_zero) : null);
         textCategoryError.setVisibility(category.isEmpty() ? View.VISIBLE : View.GONE);
         if (amount <= 0 || category.isEmpty()) return;
 
@@ -185,7 +186,7 @@ public class AddTransactionActivity extends BaseSettingsActivity {
         buttonSave.setEnabled(false);
         viewModel.addManualTransaction(amount, selectedType, category, note,
             occurredAt.getTimeInMillis(), () -> {
-                Toast.makeText(this, "Đã thêm giao dịch", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.transaction_added, Toast.LENGTH_SHORT).show();
                 finish();
             });
     }

@@ -21,7 +21,7 @@ public abstract class BaseSettingsActivity extends AppCompatActivity {
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(getToolbarTitle());
-        toolbar.setNavigationContentDescription("Quay lại");
+        toolbar.setNavigationContentDescription(R.string.action_back);
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         ViewGroup contentSlot = findViewById(R.id.settingsContent);

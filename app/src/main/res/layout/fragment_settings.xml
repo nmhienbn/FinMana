@@ -17,7 +17,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cài đặt"
+            android:text="@string/settings_title"
             android:textAppearance="@style/TextAppearance.FinMana.Headline"
             android:textColor="?attr/colorOnSurface" />
 
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="20dp"
-            android:text="Quản lý tài khoản, dữ liệu và trải nghiệm"
+            android:text="@string/settings_overview_description"
             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -65,7 +65,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:text="Cần cấp quyền thông báo"
+                        android:text="@string/settings_permission_required_title"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="@color/warning" />
                 </LinearLayout>
@@ -75,7 +75,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Đang kiểm tra quyền"
+                    android:text="@string/settings_permission_checking"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="@color/warning" />
 
@@ -83,7 +83,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="FinMana cần quyền đọc và đăng thông báo để ghi nhận biến động số dư và gửi nhắc nhở."
+                    android:text="@string/settings_permission_explanation"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="@color/warning" />
 
@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Cấp quyền" />
+                    android:text="@string/action_grant_permission" />
             </LinearLayout>
 
             <LinearLayout
@@ -121,7 +121,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Quyền thông báo"
+                        android:text="@string/settings_notification_permissions_title"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -132,7 +132,7 @@
                         android:layout_marginTop="4dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Đã cấp đủ quyền · Sẵn sàng ghi nhận"
+                        android:text="@string/settings_permission_ready_short"
                         android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                         android:textColor="@color/income" />
                 </LinearLayout>
@@ -157,7 +157,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Tài khoản &amp; đồng bộ"
+                    android:text="@string/settings_account_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -187,7 +187,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Thông báo"
+                    android:text="@string/settings_notification_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -217,7 +217,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Danh mục &amp; ngân sách"
+                    android:text="@string/settings_categories_budget_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -253,7 +253,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="AI"
+                    android:text="@string/settings_ai_section_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -283,7 +283,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Dữ liệu"
+                    android:text="@string/settings_data_section_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -319,7 +319,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Giao diện"
+                    android:text="@string/settings_appearance_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -349,7 +349,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Bảo mật"
+                    android:text="@string/settings_security_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 

@@ -16,8 +16,8 @@ public class RecycleBinActivity extends AppCompatActivity {
         setContentView(R.layout.activity_settings_base);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle("Thùng rác");
-        toolbar.setNavigationContentDescription("Quay lại");
+        toolbar.setTitle(R.string.recycle_bin_title);
+        toolbar.setNavigationContentDescription(R.string.action_back);
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         toolbar.inflateMenu(R.menu.recycle_bin_menu);
         toolbar.setOnMenuItemClickListener(item -> {

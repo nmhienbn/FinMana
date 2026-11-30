@@ -25,7 +25,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:text="Ghi lại tiền mặt hoặc giao dịch không có thông báo."
+                android:text="@string/add_transaction_description"
                 android:textAppearance="@style/TextAppearance.FinMana.Body"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -44,7 +44,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:backgroundTint="@color/color_expense_bg"
-                    android:text="Chi tiêu"
+                    android:text="@string/transaction_expense"
                     android:textColor="@color/color_expense" />
 
                 <com.google.android.material.button.MaterialButton
@@ -53,7 +53,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Thu nhập"
+                    android:text="@string/transaction_income"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -63,8 +63,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:hint="Số tiền"
-                app:suffixText="đ">
+                android:hint="@string/amount_hint"
+                app:suffixText="@string/amount_suffix_d">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/editManualAmount"
@@ -83,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:text="Danh mục"
+                android:text="@string/category_label"
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -108,7 +108,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
-                android:text="Chọn danh mục"
+                android:text="@string/add_transaction_category_required"
                 android:textAppearance="@style/TextAppearance.FinMana.Caption"
                 android:textColor="?attr/colorError"
                 android:visibility="gone" />
@@ -118,7 +118,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Ghi chú (không bắt buộc)">
+                android:hint="@string/add_transaction_note_hint">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/editManualNote"
@@ -141,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:hint="Ngày">
+                    android:hint="@string/add_transaction_date_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editManualDate"
@@ -158,7 +158,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:hint="Giờ">
+                    android:hint="@string/add_transaction_time_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editManualTime"
@@ -186,6 +186,6 @@
             android:id="@+id/buttonSaveManual"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Lưu" />
+            android:text="@string/action_save" />
     </LinearLayout>
 </LinearLayout>

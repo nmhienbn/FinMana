@@ -43,8 +43,9 @@ final class TransactionRowBinder {
         boolean split = tx.isSplitParent();
         int partCount = parts == null ? 0 : parts.size();
         String counterparty = hasNote ? null : CounterpartyExtractor.extract(tx.rawNotification);
+        String sourceName = DisplayLabels.sourceName(context, tx.sourceName);
         title.setText(hasNote ? tx.note.trim()
-            : counterparty != null ? counterparty : tx.sourceName);
+            : counterparty != null ? counterparty : sourceName);
         int normalText = MaterialColors.getColor(title, com.google.android.material.R.attr.colorOnSurface);
         int mutedText = MaterialColors.getColor(title, com.google.android.material.R.attr.colorOnSurfaceVariant);
         title.setTextColor(hasNote || counterparty != null || split ? normalText : mutedText);
@@ -53,19 +54,34 @@ final class TransactionRowBinder {
 
         String time = new SimpleDateFormat("HH:mm", Locale.getDefault())
             .format(new Date(tx.occurredAt));
-        String categories = tx.category;
+        String categories = DisplayLabels.category(context, tx.category);
         if (split && parts != null) {
             java.util.Set<String> names = new java.util.LinkedHashSet<>();
-            for (MoneyTransaction part : parts) names.add(part.category);
+            for (MoneyTransaction part : parts) {
+                names.add(DisplayLabels.category(context, part.category));
+            }
             if (!names.isEmpty()) categories = android.text.TextUtils.join(" · ", names);
         }
-        subtitle.setText(categories + " · " + tx.sourceName + " · " + time);
+        subtitle.setText(context.getString(R.string.transaction_subtitle, categories, sourceName, time));
 
-        String purposeText = split ? (partCount > 0 ? partCount + " phần  ›" : "Tách khoản")
-            : tx.internalTransfer ? "Chuyển nội bộ"
-            : tx.isReimbursement() ? "Hoàn ứng"
-            : tx.isAdvance() ? "Ứng hộ " + MoneyFormat.format(tx.advancedAmount)
-                + (tx.debtParty.isEmpty() ? "" : " · " + tx.debtParty) : "";
+        String purposeText;
+        if (split) {
+            purposeText = partCount > 0 ? context.getResources().getQuantityString(
+                R.plurals.split_part_count, partCount, partCount)
+                : DisplayLabels.purpose(context, DisplayLabels.PURPOSE_SPLIT);
+        } else if (tx.internalTransfer) {
+            purposeText = context.getString(R.string.transaction_internal_transfer_short);
+        } else if (tx.isReimbursement()) {
+            purposeText = context.getString(R.string.transaction_reimbursement_short);
+        } else if (tx.isAdvance()) {
+            String advancedAmount = MoneyFormat.format(tx.advancedAmount);
+            purposeText = tx.debtParty.isEmpty()
+                ? context.getString(R.string.transaction_advance_amount, advancedAmount)
+                : context.getString(R.string.transaction_advance_amount_party,
+                    advancedAmount, tx.debtParty);
+        } else {
+            purposeText = "";
+        }
         purpose.setText(purposeText);
         purpose.setVisibility(purposeText.isEmpty() ? View.GONE : View.VISIBLE);
         purpose.setCompoundDrawablesRelativeWithIntrinsicBounds(
@@ -78,13 +94,14 @@ final class TransactionRowBinder {
         TextView mismatch = row.findViewById(R.id.textMismatch);
         if (mismatch != null) {
             boolean different = SplitSupport.needsReview(tx, parts);
-            mismatch.setText(different ? "Lệch " + MoneyFormat.format(Math.abs(tx.amount - tx.splitTotal)) : "");
+            mismatch.setText(different ? context.getString(R.string.split_mismatch_amount,
+                MoneyFormat.format(Math.abs(tx.amount - tx.splitTotal))) : "");
             mismatch.setVisibility(different ? View.VISIBLE : View.GONE);
         }
 
         boolean income = tx.type == TransactionType.INCOME;
-        String amountText = tx.internalTransfer ? "↔ " + MoneyFormat.format(Math.abs(tx.amount))
-            : MoneyFormat.signed(tx.amount, income);
+        String amountText = tx.internalTransfer ? context.getString(R.string.amount_with_sign,
+            "↔ ", MoneyFormat.format(Math.abs(tx.amount))) : MoneyFormat.signed(tx.amount, income);
         amount.setText(amountText);
         int incomeColor = ContextCompat.getColor(context, R.color.income);
         amount.setTextColor(income && !tx.internalTransfer ? incomeColor : normalText);
@@ -95,7 +112,7 @@ final class TransactionRowBinder {
             ? ContextCompat.getColor(context, R.color.transferContainer)
             : ContextCompat.getColor(context,
                 income ? R.color.incomeContainer : R.color.expenseContainer);
-        icon.setText(split ? "" : categorySymbol(tx.category));
+        icon.setText(split ? "" : categorySymbol(DisplayLabels.category(context, tx.category)));
         icon.setCompoundDrawablesRelativeWithIntrinsicBounds(
             split ? R.drawable.ic_split : 0, 0, 0, 0);
         icon.setTextColor(iconColor);
@@ -104,9 +121,10 @@ final class TransactionRowBinder {
 
         if (sync instanceof ImageView) {
             sync.setVisibility(!recycleBin && !tx.synced ? View.VISIBLE : View.GONE);
-            sync.setContentDescription("Chờ đồng bộ");
+            sync.setContentDescription(context.getString(R.string.transaction_pending_sync));
         } else if (sync instanceof TextView) {
-            ((TextView) sync).setText(recycleBin ? "Đã xóa" : "");
+            ((TextView) sync).setText(recycleBin
+                ? context.getString(R.string.transaction_deleted) : "");
         }
     }
 

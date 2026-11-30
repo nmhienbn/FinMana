@@ -12,7 +12,7 @@ public class SettingsSecurityActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_security; }
     @Override
-    protected String getToolbarTitle() { return "Bảo mật"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_security_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,7 +22,11 @@ public class SettingsSecurityActivity extends BaseSettingsActivity {
         bindSwitchRow(R.id.rowFaceId, R.id.switchFaceId);
 
         ChipGroup chipGroupAuth = findViewById(R.id.chipGroupAuth);
-        String[] authOptions = {"Mỗi lần mở", "Sau 5 phút", "Sau 30 phút"};
+        String[] authOptions = {
+            getString(R.string.settings_auth_every_open),
+            getString(R.string.settings_auth_after_5_minutes),
+            getString(R.string.settings_auth_after_30_minutes)
+        };
         for (int i = 0; i < authOptions.length; i++) {
             Chip chip = new Chip(this);
             chip.setText(authOptions[i]);
@@ -33,7 +37,8 @@ public class SettingsSecurityActivity extends BaseSettingsActivity {
                 for (int j = 0; j < chipGroupAuth.getChildCount(); j++) {
                     ((Chip) chipGroupAuth.getChildAt(j)).setChecked(j == idx);
                 }
-                Toast.makeText(this, "Xác thực: " + authOptions[idx], Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.settings_auth_selected, authOptions[idx]),
+                    Toast.LENGTH_SHORT).show();
             });
             chipGroupAuth.addView(chip);
         }

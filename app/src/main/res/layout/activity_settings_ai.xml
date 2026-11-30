@@ -28,7 +28,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="AI phân loại"
+                    android:text="@string/settings_ai_categorisation_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Chỉ gọi AI khi bộ phân tích cục bộ không nhận dạng được thông báo"
+                    android:text="@string/settings_ai_categorisation_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -58,13 +58,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Bật AI phân loại"
+                        android:text="@string/settings_ai_enable"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchAiEnabled"
-                        android:contentDescription="Bật AI phân loại"
+                        android:contentDescription="@string/settings_ai_enable"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -88,7 +88,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nhà cung cấp AI"
+                    android:text="@string/settings_ai_provider_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -97,7 +97,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Thiết lập endpoint và model tương thích"
+                    android:text="@string/settings_ai_provider_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -113,7 +113,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="API Endpoint">
+                    android:hint="@string/settings_ai_endpoint_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editApiUrl"
@@ -128,7 +128,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="API Key"
+                    android:hint="@string/settings_ai_api_key_hint"
                     app:endIconMode="password_toggle">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -144,7 +144,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="Model"
+                    android:hint="@string/settings_ai_model_hint"
                     app:endIconMode="dropdown_menu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -160,7 +160,7 @@
                     style="@style/Widget.FinMana.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Lấy danh sách model" />
+                    android:text="@string/settings_ai_fetch_models" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTestAi"
@@ -168,7 +168,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Kiểm tra kết nối" />
+                    android:text="@string/settings_ai_test_connection" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveAi"
@@ -176,7 +176,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Lưu cấu hình" />
+                    android:text="@string/settings_ai_save_configuration" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -194,7 +194,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ứng dụng loại trừ"
+                    android:text="@string/settings_ai_excluded_apps_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -203,7 +203,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Bỏ qua thông báo từ các ứng dụng này"
+                    android:text="@string/settings_ai_excluded_apps_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -218,7 +218,7 @@
                     style="@style/Widget.FinMana.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Thêm ứng dụng loại trừ"
+                    android:text="@string/settings_ai_add_excluded_app"
                     app:icon="@drawable/ic_add" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

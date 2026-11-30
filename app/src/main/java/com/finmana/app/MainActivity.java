@@ -184,11 +184,11 @@ public class MainActivity extends AppCompatActivity {
         }
         if (!isNotificationListenerEnabled()) {
             new MaterialAlertDialogBuilder(this)
-                .setTitle("Cấp quyền thông báo")
-                .setMessage("FinMana cần quyền đọc thông báo để nhận biến động số dư từ ngân hàng và ví điện tử.")
-                .setPositiveButton("Cấp quyền", (dialog, which) ->
+                .setTitle(R.string.main_notification_permission_title)
+                .setMessage(R.string.main_notification_permission_message)
+                .setPositiveButton(R.string.action_grant_permission, (dialog, which) ->
                     startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
-                .setNegativeButton("Để sau", null)
+                .setNegativeButton(R.string.main_action_later, null)
                 .setCancelable(false)
                 .show();
         }

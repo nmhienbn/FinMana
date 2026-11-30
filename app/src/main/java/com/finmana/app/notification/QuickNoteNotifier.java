@@ -15,6 +15,8 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.RemoteInput;
 import androidx.core.content.ContextCompat;
 
+import com.finmana.app.AppLocale;
+import com.finmana.app.DisplayLabels;
 import com.finmana.app.MoneyFormat;
 import com.finmana.app.R;
 import com.finmana.app.SplitTransactionActivity;
@@ -27,7 +29,6 @@ import com.finmana.app.data.TransactionType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class QuickNoteNotifier {
     public static final String CHANNEL_ID = "quick_note";
@@ -35,23 +36,27 @@ public class QuickNoteNotifier {
 
     private static final String TAG = "QuickNoteNotifier";
 
-    private final Context context;
+    private final Context applicationContext;
+    private Context context;
     private final TransactionDao transactionDao;
     private final CategoryDao categoryDao;
     private final SettingsStore settingsStore;
 
     public QuickNoteNotifier(Context context, TransactionDao transactionDao,
                              CategoryDao categoryDao, SettingsStore settingsStore) {
-        this.context = context.getApplicationContext();
+        this.applicationContext = context.getApplicationContext();
+        this.context = applicationContext;
         this.transactionDao = transactionDao;
         this.categoryDao = categoryDao;
         this.settingsStore = settingsStore;
     }
 
     public static void createNotificationChannel(Context context) {
+        Context localized = AppLocale.localizedContext(context);
         NotificationChannel channel = new NotificationChannel(
-            CHANNEL_ID, "Ghi chú giao dịch", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("Ghi lý do và chọn danh mục ngay sau mỗi giao dịch");
+            CHANNEL_ID, localized.getString(R.string.channel_quick_note_name),
+            NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription(localized.getString(R.string.channel_quick_note_description));
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) manager.createNotificationChannel(channel);
     }
@@ -65,6 +70,7 @@ public class QuickNoteNotifier {
     }
 
     private void show(MoneyTransaction transaction, boolean onlyAlertOnce) {
+        context = AppLocale.localizedContext(applicationContext);
         if (!settingsStore.get().quickNoteEnabled || !hasNotificationPermission(context)) return;
         createNotificationChannel(context);
 
@@ -73,8 +79,8 @@ public class QuickNoteNotifier {
             .setSmallIcon(R.drawable.ic_finmana_notification_status)
             .setColor(NotificationVisualTheme.colorPrimary(context))
             .setContentTitle(formatTitle(transaction))
-            .setContentText("Chạm để ghi lý do")
-            .setSubText(transaction.category)
+            .setContentText(context.getString(R.string.quick_note_tap_to_note))
+            .setSubText(DisplayLabels.category(context, transaction.category))
             .setContentIntent(createContentIntent(transaction.id, notificationId))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -95,13 +101,14 @@ public class QuickNoteNotifier {
                 31 * notificationId + 3, splitIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             builder.addAction(new NotificationCompat.Action.Builder(
-                R.drawable.ic_split, "Tách", splitPendingIntent).build());
+                R.drawable.ic_split, context.getString(R.string.quick_note_split_action),
+                splitPendingIntent).build());
         }
 
         try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build());
         } catch (SecurityException e) {
-            Log.w(TAG, "Notification permission was revoked", e);
+            Log.w(TAG, context.getString(R.string.notification_permission_revoked), e);
         }
     }
 
@@ -125,7 +132,7 @@ public class QuickNoteNotifier {
 
     private NotificationCompat.Action createReplyAction(long transactionId, int requestCode) {
         RemoteInput remoteInput = new RemoteInput.Builder(KEY_NOTE)
-            .setLabel("Ghi lý do")
+            .setLabel(context.getString(R.string.quick_note_reply_label))
             .build();
         Intent intent = new Intent(context, QuickNoteReceiver.class)
             .setAction(QuickNoteReceiver.ACTION_REPLY)
@@ -133,7 +140,8 @@ public class QuickNoteNotifier {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         return new NotificationCompat.Action.Builder(
-            R.drawable.ic_notifications, "Ghi lý do", pendingIntent)
+            R.drawable.ic_notifications, context.getString(R.string.quick_note_reply_label),
+            pendingIntent)
             .addRemoteInput(remoteInput)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .build();
@@ -148,7 +156,7 @@ public class QuickNoteNotifier {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Action.Builder(
-            R.drawable.ic_category, category, pendingIntent).build();
+            R.drawable.ic_category, DisplayLabels.category(context, category), pendingIntent).build();
     }
 
     private PendingIntent createContentIntent(long transactionId, int requestCode) {
@@ -173,8 +181,9 @@ public class QuickNoteNotifier {
 
     private String formatTitle(MoneyTransaction transaction) {
         String source = transaction.sourceName.isEmpty()
-            ? transaction.sourcePackage : transaction.sourceName;
-        return MoneyFormat.signed(transaction.amount,
-            transaction.type == TransactionType.INCOME) + " · " + source;
+            ? transaction.sourcePackage : DisplayLabels.sourceName(context, transaction.sourceName);
+        return context.getString(R.string.quick_note_title,
+            MoneyFormat.signed(transaction.amount, transaction.type == TransactionType.INCOME),
+            source);
     }
 }

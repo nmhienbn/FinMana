@@ -28,7 +28,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Quyền thông báo"
+                    android:text="@string/settings_notification_permissions_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -36,7 +36,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Cho phép đọc giao dịch và hiển thị lời nhắc từ FinMana"
+                    android:text="@string/settings_notification_permissions_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -67,7 +67,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Đọc thông báo"
+                            android:text="@string/settings_notification_read_title"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -86,7 +86,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Mở quyền đọc thông báo" />
+                    android:text="@string/settings_notification_open_read_access" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -107,7 +107,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Gửi thông báo"
+                            android:text="@string/settings_notification_post_title"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -126,7 +126,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Cấp quyền gửi thông báo" />
+                    android:text="@string/settings_notification_grant_post" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -147,7 +147,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ghi chú sau giao dịch"
+                    android:text="@string/settings_notification_notes_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -156,7 +156,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Ghi lý do để luôn nhớ tại sao tiền đã được chuyển"
+                    android:text="@string/settings_notification_notes_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -181,7 +181,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Thông báo ghi chú nhanh"
+                            android:text="@string/settings_notification_quick_note"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -190,14 +190,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingEnd="12dp"
-                            android:text="Hiển thị lời nhắc thêm ghi chú sau giao dịch"
+                            android:text="@string/settings_notification_quick_note_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchQuickNote"
-                        android:contentDescription="Thông báo ghi chú nhanh"
+                        android:contentDescription="@string/settings_notification_quick_note"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -224,7 +224,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Nhắc ghi chú hằng ngày"
+                            android:text="@string/settings_notification_daily_reminder"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -233,14 +233,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingEnd="12dp"
-                            android:text="Nhắc kiểm tra ghi chú lúc 20:00"
+                            android:text="@string/settings_notification_daily_reminder_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchNoteReminder"
-                        android:contentDescription="Nhắc ghi chú hằng ngày"
+                        android:contentDescription="@string/settings_notification_daily_reminder"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -263,7 +263,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nguồn dữ liệu"
+                    android:text="@string/settings_notification_sources_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -272,7 +272,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Ứng dụng gửi thông báo giao dịch"
+                    android:text="@string/settings_notification_sources_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -299,7 +299,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Bộ lọc"
+                    android:text="@string/settings_notification_filters_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface"
                     android:layout_marginBottom="8dp" />
@@ -321,13 +321,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Chỉ đọc giao dịch tiền"
+                        android:text="@string/settings_notification_money_only"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchMoneyOnly"
-                        android:contentDescription="Chỉ đọc giao dịch tiền"
+                        android:contentDescription="@string/settings_notification_money_only"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -350,13 +350,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Bỏ qua OTP"
+                        android:text="@string/settings_notification_skip_otp"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchSkipOtp"
-                        android:contentDescription="Bỏ qua OTP"
+                        android:contentDescription="@string/settings_notification_skip_otp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -379,13 +379,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Bỏ qua quảng cáo"
+                        android:text="@string/settings_notification_skip_ads"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchSkipAds"
-                        android:contentDescription="Bỏ qua quảng cáo"
+                        android:contentDescription="@string/settings_notification_skip_ads"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />

@@ -214,9 +214,9 @@ public class TransactionsFragment extends Fragment {
                     return;
                 }
                 viewModel.softDelete(transaction);
-                Snackbar.make(root, "Đã chuyển vào thùng rác", Snackbar.LENGTH_LONG)
+                Snackbar.make(root, R.string.transaction_moved_to_recycle_bin, Snackbar.LENGTH_LONG)
                     .setAnchorView(fabAddTransaction)
-                    .setAction("Hoàn tác", v -> viewModel.restore(transaction))
+                    .setAction(R.string.action_undo, v -> viewModel.restore(transaction))
                     .show();
             }
 
@@ -289,10 +289,10 @@ public class TransactionsFragment extends Fragment {
     }
 
     private void setupFilterChips() {
-        chipAll = createFilterChip("Tất cả", this::clearFilters);
+        chipAll = createFilterChip(getString(R.string.transactions_filter_all), this::clearFilters);
         chipGroupFilter.addView(chipAll);
 
-        Chip chipUncategorized = createFilterChip("Chưa phân loại", () -> {
+        Chip chipUncategorized = createFilterChip(getString(R.string.category_uncategorized), () -> {
             selectChip(chipGroupFilter.getChildAt(1) instanceof Chip
                 ? (Chip) chipGroupFilter.getChildAt(1) : chipAll);
             filterType = FILTER_UNCATEGORIZED;
@@ -301,10 +301,10 @@ public class TransactionsFragment extends Fragment {
         });
         chipGroupFilter.addView(chipUncategorized);
 
-        chipMissingNote = createFilterChip("Chưa ghi chú", this::showMissingNoteFilter);
+        chipMissingNote = createFilterChip(getString(R.string.note_missing), this::showMissingNoteFilter);
         chipGroupFilter.addView(chipMissingNote);
 
-        Chip chipNeedsReview = createFilterChip("Cần kiểm tra", () -> {
+        Chip chipNeedsReview = createFilterChip(getString(R.string.transactions_filter_needs_review), () -> {
             filterType = FILTER_NEEDS_REVIEW;
             filterCategoryName = null;
             applyFilters();
@@ -336,7 +336,8 @@ public class TransactionsFragment extends Fragment {
 
     private Chip createFilterChip(String label, Runnable action) {
         Chip chip = new Chip(requireContext());
-        chip.setText(label);
+        chip.setTag(label);
+        chip.setText(DisplayLabels.category(requireContext(), label));
         chip.setCheckable(true);
         chip.setOnClickListener(v -> {
             selectChip(chip);
@@ -363,18 +364,21 @@ public class TransactionsFragment extends Fragment {
             result.add(tx);
         }
         adapter.setItems(result, parts);
-        textTransactionCount.setText(result.size() + " giao dịch"
-            + (result.size() != topLevel.size() ? " đang hiển thị" : ""));
+        int count = result.size();
+        int countResource = count == topLevel.size() ? R.plurals.transaction_count
+            : R.plurals.transaction_count_filtered;
+        textTransactionCount.setText(getResources().getQuantityString(countResource, count, count));
         boolean empty = result.isEmpty();
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             boolean noTransactions = topLevel.isEmpty();
-            textEmptyTitle.setText(noTransactions ? "Chưa có giao dịch nào" : "Không tìm thấy giao dịch");
+            textEmptyTitle.setText(noTransactions ? R.string.transactions_empty_title
+                : R.string.transactions_no_results_title);
             textEmptyDescription.setText(noTransactions
-                ? "Thêm giao dịch thủ công để bắt đầu theo dõi dòng tiền"
-                : "Thử thay đổi từ khóa hoặc xóa bộ lọc hiện tại");
-            buttonEmptyAction.setText(noTransactions ? "Thêm giao dịch" : "Xóa bộ lọc");
+                ? R.string.transactions_empty_description : R.string.transactions_no_results_description);
+            buttonEmptyAction.setText(noTransactions ? R.string.transactions_add_transaction
+                : R.string.transactions_clear_filters);
         }
     }
 
@@ -501,12 +505,17 @@ public class TransactionsFragment extends Fragment {
             Row row = rows.get(position);
             if (row.day != null) {
                 LocalDate today = LocalDate.now();
-                String label = row.day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-                if (row.day.equals(today)) label = "Hôm nay · " + label;
-                else if (row.day.equals(today.minusDays(1))) label = "Hôm qua · " + label;
+                String date = row.day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+                String label = date;
+                if (row.day.equals(today)) {
+                    label = holder.itemView.getContext().getString(R.string.date_today, date);
+                } else if (row.day.equals(today.minusDays(1))) {
+                    label = holder.itemView.getContext().getString(R.string.date_yesterday, date);
+                }
                 holder.textDayHeader.setText(label);
-                holder.textDayNet.setText((row.dayNet >= 0 ? "+" : "−")
-                    + MoneyFormat.format(Math.abs(row.dayNet)));
+                holder.textDayNet.setText(holder.itemView.getContext().getString(
+                    R.string.amount_with_sign, row.dayNet >= 0 ? "+" : "−",
+                    MoneyFormat.format(Math.abs(row.dayNet))));
                 holder.itemView.setOnClickListener(null);
                 return;
             }
@@ -516,8 +525,9 @@ public class TransactionsFragment extends Fragment {
                 TextView category = holder.itemView.findViewById(R.id.textPartCategory);
                 TextView note = holder.itemView.findViewById(R.id.textPartNote);
                 TextView amount = holder.itemView.findViewById(R.id.textPartAmount);
-                category.setText(tx.category);
-                note.setText(tx.note.trim().isEmpty() ? "Chưa ghi chú" : tx.note.trim());
+                category.setText(DisplayLabels.category(holder.itemView.getContext(), tx.category));
+                note.setText(tx.note.trim().isEmpty() ? holder.itemView.getContext().getString(
+                    R.string.note_missing) : tx.note.trim());
                 boolean income = tx.type == TransactionType.INCOME;
                 amount.setText(MoneyFormat.signed(tx.amount, income));
                 amount.setTextColor(income

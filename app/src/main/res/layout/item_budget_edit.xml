@@ -30,14 +30,14 @@
                 style="@style/Widget.FinMana.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sửa" />
+                android:text="@string/budget_edit_action" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonDeleteBudget"
                 style="@style/Widget.FinMana.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Xóa"
+                android:text="@string/action_delete"
                 android:textColor="@color/expense" />
         </LinearLayout>
     </LinearLayout>

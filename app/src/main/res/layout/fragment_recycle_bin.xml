@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:text="Tự xóa sau 30 ngày"
+        android:text="@string/recycle_bin_auto_delete"
         android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -58,7 +58,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Thùng rác trống"
+                android:text="@string/recycle_bin_empty"
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -67,7 +67,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:text="Các giao dịch bạn xóa sẽ xuất hiện tại đây"
+                android:text="@string/recycle_bin_empty_state_description"
                 android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -77,7 +77,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Quay lại" />
+                android:text="@string/action_back" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

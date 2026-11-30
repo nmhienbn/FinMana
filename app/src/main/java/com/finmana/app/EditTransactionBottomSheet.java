@@ -51,7 +51,9 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private final List<MoneyTransaction> allTransactions = new ArrayList<>();
     private final List<Category> categories = new ArrayList<>();
     private final Map<String, String> debtOptions = new LinkedHashMap<>();
+    private final List<DisplayLabels.PurposeOption> purposeOptions = new ArrayList<>();
     private String selectedCategory;
+    private String selectedPurpose = DisplayLabels.PURPOSE_REGULAR;
 
     private TextInputEditText editNote;
     private ChipGroup chipGroupCategories;
@@ -202,11 +204,12 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         amount.setText(MoneyFormat.signed(transaction.amount, income));
         amount.setTextColor(income ? ContextCompat.getColor(requireContext(), R.color.color_income)
             : MaterialColors.getColor(amount, com.google.android.material.R.attr.colorOnSurface));
-        String type = income ? "Thu nhập" : "Chi tiêu";
+        String type = getString(income ? R.string.transaction_income : R.string.transaction_expense);
         String time = new SimpleDateFormat("HH:mm · dd/MM/yyyy", Locale.getDefault())
             .format(new Date(transaction.occurredAt));
         ((TextView) requireView().findViewById(R.id.textEditMeta)).setText(
-            type + " · " + transaction.sourceName + "\n" + time);
+            getString(R.string.transaction_details_multiline, type,
+                DisplayLabels.sourceName(requireContext(), transaction.sourceName), time));
         editNote.setText(transaction.note);
         editNote.setSelection(editNote.length());
     }
@@ -218,18 +221,17 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         splitButton.setOnClickListener(v -> {
             if (hasRepaymentLinks()) {
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Tách khoản có liên kết công nợ?")
-                    .setMessage("Chi hộ của giao dịch gốc sẽ được chuyển sang phần 1 (đã đánh dấu sẵn). "
-                        + "Các khoản hoàn ứng đang trỏ vào giao dịch này sẽ chuyển sang phần Chi hộ đầu tiên; "
-                        + "nếu không có, chúng vẫn trỏ vào giao dịch gốc. Hoàn ứng trên khoản thu cũng được chuyển sang phần 1.")
-                    .setPositiveButton("Tiếp tục", (d, w) -> openSplitEditor(true))
-                    .setNegativeButton("Hủy", null)
+                    .setTitle(R.string.split_linked_debt_title)
+                    .setMessage(R.string.split_linked_debt_edit_message)
+                    .setPositiveButton(R.string.action_continue, (d, w) -> openSplitEditor(true))
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show();
             } else openSplitEditor();
         });
         requireView().findViewById(R.id.buttonEditSplitDetails).setOnClickListener(v -> openSplitEditor());
         if (transaction.isSplitParent()) {
-            ((TextInputLayout) requireView().findViewById(R.id.inputEditNote)).setHint("Ghi chú chung");
+            ((TextInputLayout) requireView().findViewById(R.id.inputEditNote)).setHint(
+                R.string.split_shared_note);
             requireView().findViewById(R.id.label_transaction_category).setVisibility(View.GONE);
             View chips = requireView().findViewById(R.id.chipGroupCategories);
             if (chips.getParent() instanceof View) ((View) chips.getParent()).setVisibility(View.GONE);
@@ -273,8 +275,10 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         if (parts == null) return;
         for (MoneyTransaction part : parts) {
             TextView row = new TextView(requireContext());
-            String note = part.note.trim().isEmpty() ? "Chưa ghi chú" : part.note.trim();
-            row.setText("●  " + part.category + " · " + note + " · " + MoneyFormat.format(part.amount));
+            String note = part.note.trim().isEmpty() ? getString(R.string.note_missing) : part.note.trim();
+            row.setText(getString(R.string.split_part_summary,
+                DisplayLabels.category(requireContext(), part.category), note,
+                MoneyFormat.format(part.amount)));
             row.setTextAppearance(R.style.TextAppearance_FinMana_Body);
             row.setTextColor(MaterialColors.getColor(row,
                 com.google.android.material.R.attr.colorOnSurfaceVariant));
@@ -292,20 +296,31 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         editAccountFrom.setText(transaction.accountFrom);
         editAccountTo.setText(transaction.accountTo);
 
-        List<String> purposes = new ArrayList<>();
-        purposes.add("Thu/chi thông thường");
-        purposes.add(transaction.type == TransactionType.EXPENSE
-            ? "Ứng hộ / chia bill" : "Tiền hoàn ứng");
-        purposes.add("Chuyển khoản nội bộ");
+        purposeOptions.clear();
+        List<String> purposeLabels = new ArrayList<>();
+        for (DisplayLabels.PurposeOption option : DisplayLabels.purposes(requireContext())) {
+            boolean included = DisplayLabels.PURPOSE_REGULAR.equals(option.canonicalValue)
+                || DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(option.canonicalValue)
+                || (transaction.type == TransactionType.EXPENSE
+                    ? DisplayLabels.PURPOSE_ADVANCE.equals(option.canonicalValue)
+                    : DisplayLabels.PURPOSE_REIMBURSEMENT.equals(option.canonicalValue));
+            if (included) {
+                purposeOptions.add(option);
+                purposeLabels.add(option.displayLabel);
+            }
+        }
         editPurpose.setAdapter(new NonFilteringArrayAdapter<>(requireContext(),
-            android.R.layout.simple_dropdown_item_1line, purposes));
-        String initialPurpose = transaction.internalTransfer ? "Chuyển khoản nội bộ"
-            : transaction.isAdvance() ? "Ứng hộ / chia bill"
-            : transaction.isReimbursement() ? "Tiền hoàn ứng" : purposes.get(0);
-        editPurpose.setText(initialPurpose, false);
-        showPurpose(initialPurpose);
-        editPurpose.setOnItemClickListener((parent, selectedView, position, id) ->
-            showPurpose(parent.getItemAtPosition(position).toString()));
+            android.R.layout.simple_dropdown_item_1line, purposeLabels));
+        selectedPurpose = transaction.internalTransfer ? DisplayLabels.PURPOSE_INTERNAL_TRANSFER
+            : transaction.isAdvance() ? DisplayLabels.PURPOSE_ADVANCE
+            : transaction.isReimbursement() ? DisplayLabels.PURPOSE_REIMBURSEMENT
+            : DisplayLabels.PURPOSE_REGULAR;
+        editPurpose.setText(DisplayLabels.purpose(requireContext(), selectedPurpose), false);
+        showPurpose(selectedPurpose);
+        editPurpose.setOnItemClickListener((parent, selectedView, position, id) -> {
+            selectedPurpose = purposeOptions.get(position).canonicalValue;
+            showPurpose(selectedPurpose);
+        });
 
         boolean expanded = transaction.isAdvance() || transaction.isReimbursement()
             || transaction.internalTransfer;
@@ -318,13 +333,14 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         TransitionManager.beginDelayedTransition(editContent);
         advancedContent.setVisibility(expanded ? View.VISIBLE : View.GONE);
         imageAdvancedChevron.animate().rotation(expanded ? 270f : 90f).start();
-        buttonAdvanced.setContentDescription(expanded ? "Thu gọn tùy chọn nâng cao" : "Mở tùy chọn nâng cao");
+        buttonAdvanced.setContentDescription(getString(expanded
+            ? R.string.advanced_options_collapse : R.string.advanced_options_expand));
     }
 
     private void showPurpose(String purpose) {
-        boolean advance = "Ứng hộ / chia bill".equals(purpose);
-        boolean reimbursement = "Tiền hoàn ứng".equals(purpose);
-        boolean internal = "Chuyển khoản nội bộ".equals(purpose);
+        boolean advance = DisplayLabels.PURPOSE_ADVANCE.equals(purpose);
+        boolean reimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(purpose);
+        boolean internal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(purpose);
         layoutAdvance.setVisibility(advance ? View.VISIBLE : View.GONE);
         inputReimbursement.setVisibility(reimbursement ? View.VISIBLE : View.GONE);
         layoutInternal.setVisibility(internal ? View.VISIBLE : View.GONE);
@@ -338,7 +354,8 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             TransitionManager.beginDelayedTransition(editContent);
             textRaw.setVisibility(showing ? View.GONE : View.VISIBLE);
             imageRawChevron.animate().rotation(showing ? 90f : 270f).start();
-            buttonRaw.setContentDescription(showing ? "Hiện thông báo gốc" : "Ẩn thông báo gốc");
+            buttonRaw.setContentDescription(getString(showing ? R.string.show_raw_notification
+                : R.string.hide_raw_notification));
         });
     }
 
@@ -351,7 +368,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         requireView().findViewById(R.id.buttonConfirmCategory).setOnClickListener(v -> {
             String name = editNewCategory.getText() == null ? ""
                 : editNewCategory.getText().toString().trim();
-            inputNewCategory.setError(name.isEmpty() ? "Nhập tên danh mục" : null);
+            inputNewCategory.setError(name.isEmpty() ? getString(R.string.category_name_required) : null);
             if (name.isEmpty()) return;
             viewModel.addCategory(name, transaction.type);
             selectedCategory = name;
@@ -387,7 +404,8 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         for (String name : ordered) {
             Chip chip = new Chip(requireContext());
             chip.setId(View.generateViewId());
-            chip.setText(name);
+            chip.setTag(name);
+            chip.setText(DisplayLabels.category(requireContext(), name));
             chip.setCheckable(true);
             chip.setCheckedIconVisible(true);
             chip.setOnClickListener(v -> selectedCategory = name);
@@ -397,7 +415,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         if (selectedId != View.NO_ID) chipGroupCategories.check(selectedId);
 
         Chip add = new Chip(requireContext());
-        add.setText("+ Thêm");
+        add.setText(R.string.add_category);
         add.setCheckable(false);
         add.setOnClickListener(v -> {
             layoutAddCategory.setVisibility(View.VISIBLE);
@@ -417,10 +435,9 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         String note = editNote.getText() == null ? "" : editNote.getText().toString();
         String category = selectedCategory == null || selectedCategory.trim().isEmpty()
             ? "Chưa phân loại" : selectedCategory.trim();
-        String purpose = editPurpose.getText() == null ? "" : editPurpose.getText().toString();
-        boolean isAdvance = "Ứng hộ / chia bill".equals(purpose);
-        boolean isReimbursement = "Tiền hoàn ứng".equals(purpose);
-        boolean isInternal = "Chuyển khoản nội bộ".equals(purpose);
+        boolean isAdvance = DisplayLabels.PURPOSE_ADVANCE.equals(selectedPurpose);
+        boolean isReimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(selectedPurpose);
+        boolean isInternal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(selectedPurpose);
         long advanced = isAdvance ? AmountInputFormatter.parse(editAdvancedAmount.getText() == null
             ? "" : editAdvancedAmount.getText().toString()) : 0;
         String debtParty = editDebtParty.getText() == null ? "" : editDebtParty.getText().toString();

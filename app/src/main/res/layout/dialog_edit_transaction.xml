@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:text="Chỉnh sửa giao dịch"
+            android:text="@string/edit_transaction_title"
             android:textAppearance="@style/TextAppearance.FinMana.Title"
             android:textColor="?attr/colorOnSurface" />
 
@@ -82,7 +82,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Tách khoản"
+            android:text="@string/split_transaction_title"
             app:icon="@drawable/ic_split" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -91,7 +91,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Lý do / ghi chú">
+            android:hint="@string/edit_transaction_note_hint">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editNote"
@@ -118,7 +118,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Chi tiết tách"
+                    android:text="@string/edit_transaction_split_details"
                     android:textAppearance="@style/TextAppearance.FinMana.Title" />
 
                 <LinearLayout
@@ -134,7 +134,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Sửa tách khoản"
+                    android:text="@string/edit_transaction_edit_split"
                     app:icon="@drawable/ic_split" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -145,7 +145,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
-            android:text="Danh mục"
+            android:text="@string/category_label"
             android:textAppearance="@style/TextAppearance.FinMana.Title"
             android:textColor="?attr/colorOnSurface" />
 
@@ -177,7 +177,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Tên danh mục mới">
+                android:hint="@string/edit_transaction_new_category_hint">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/editNewCategory"
@@ -199,7 +199,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
-                    android:text="Hủy" />
+                    android:text="@string/action_cancel" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonConfirmCategory"
@@ -207,7 +207,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
-                    android:text="Thêm danh mục" />
+                    android:text="@string/add_category" />
             </LinearLayout>
         </LinearLayout>
 
@@ -218,7 +218,7 @@
             android:layout_marginTop="8dp"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:contentDescription="Mở tùy chọn nâng cao"
+            android:contentDescription="@string/advanced_options_expand"
             android:focusable="true"
             android:gravity="center_vertical"
             android:minHeight="56dp"
@@ -229,7 +229,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Nâng cao"
+                android:text="@string/edit_transaction_advanced"
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -254,7 +254,7 @@
                 style="@style/Widget.FinMana.TextInputLayout.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Phân loại nghiệp vụ"
+                android:hint="@string/edit_transaction_purpose_hint"
                 app:endIconMode="dropdown_menu">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -277,8 +277,8 @@
                     style="?attr/textInputOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Tổng tiền ứng hộ"
-                    app:suffixText="₫">
+                    android:hint="@string/edit_transaction_advance_total_hint"
+                    app:suffixText="@string/amount_suffix_dong">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editAdvancedAmount"
@@ -295,7 +295,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Nguồn nợ (ví dụ: An, Bình)">
+                    android:hint="@string/edit_transaction_debt_party_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editDebtParty"
@@ -312,7 +312,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Hoàn cho khoản ứng"
+                android:hint="@string/reimbursement_hint"
                 android:visibility="gone"
                 app:endIconMode="dropdown_menu">
 
@@ -335,7 +335,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Khoản này chỉ di chuyển tiền giữa tài khoản của bạn và không được tính là thu nhập hoặc chi tiêu."
+                    android:text="@string/edit_transaction_internal_transfer_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -343,7 +343,7 @@
                     style="?attr/textInputOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Từ tài khoản">
+                    android:hint="@string/edit_transaction_from_account_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editAccountFrom"
@@ -357,7 +357,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Đến tài khoản">
+                    android:hint="@string/edit_transaction_to_account_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editAccountTo"
@@ -374,7 +374,7 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:contentDescription="Hiện thông báo gốc"
+            android:contentDescription="@string/edit_transaction_show_raw_description"
             android:focusable="true"
             android:gravity="center_vertical"
             android:minHeight="56dp"
@@ -385,7 +385,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Thông báo gốc"
+                android:text="@string/edit_transaction_raw_title"
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -423,7 +423,7 @@
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:minHeight="48dp"
-                android:text="Hủy" />
+                android:text="@string/action_cancel" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonSaveEdit"
@@ -433,7 +433,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:minHeight="48dp"
-                android:text="Lưu" />
+                android:text="@string/action_save" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

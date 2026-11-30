@@ -1,7 +1,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@id/split_menu_divide_evenly"
-        android:title="Chia đều" app:showAsAction="never" />
+        android:title="@string/split_divide_evenly_action" app:showAsAction="never" />
     <item android:id="@id/split_menu_unsplit"
-        android:title="Gộp lại (bỏ tách)" android:visible="false" app:showAsAction="never" />
+        android:title="@string/split_unsplit_action" android:visible="false" app:showAsAction="never" />
 </menu>

@@ -147,7 +147,8 @@ public class SplitTransactionActivity extends AppCompatActivity {
             TextView raw = findViewById(R.id.textSplitRaw);
             boolean showing = raw.getVisibility() == View.VISIBLE;
             raw.setVisibility(showing ? View.GONE : View.VISIBLE);
-            ((MaterialButton) v).setText(showing ? "Xem thông báo gốc" : "Ẩn thông báo gốc");
+            ((MaterialButton) v).setText(showing ? R.string.show_raw_notification
+                : R.string.hide_raw_notification);
         });
         parentNote.addTextChangedListener(new SimpleWatcher() {
             @Override public void afterTextChanged(Editable s) {
@@ -236,11 +237,12 @@ public class SplitTransactionActivity extends AppCompatActivity {
         total.setText(MoneyFormat.format(parent.amount));
         total.setTextColor(ContextCompat.getColor(this,
             income ? R.color.income : R.color.expense));
-        String type = income ? "Thu nhập" : "Chi tiêu";
+        String type = getString(income ? R.string.transaction_income : R.string.transaction_expense);
         String time = new SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault())
             .format(new Date(parent.occurredAt));
         ((TextView) findViewById(R.id.textSplitMeta)).setText(
-            type + " · " + parent.sourceName + " · " + time);
+            getString(R.string.transaction_details_inline, type,
+                DisplayLabels.sourceName(this, parent.sourceName), time));
         parentNote.setText(parent.note);
         TextView raw = findViewById(R.id.textSplitRaw);
         raw.setText(parent.rawNotification);
@@ -272,7 +274,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
     private void refreshPartTitles() {
         for (int i = 0; i < controllers.size(); i++) {
             PartController controller = controllers.get(i);
-            controller.title.setText("Phần " + (i + 1));
+            controller.title.setText(getString(R.string.split_part_title, i + 1));
             controller.remove.setVisibility(drafts.size() > 2 ? View.VISIBLE : View.GONE);
             controller.amountLayout.setHelperTextEnabled(false);
         }
@@ -313,7 +315,8 @@ public class SplitTransactionActivity extends AppCompatActivity {
             note.setText(draft.note);
             debtParty.setText(draft.debtParty);
             boolean income = parent.type == TransactionType.INCOME;
-            purpose.setText(income ? "Hoàn ứng" : "Chi hộ");
+            purpose.setText(DisplayLabels.purpose(SplitTransactionActivity.this, income
+                ? DisplayLabels.PURPOSE_REIMBURSEMENT : DisplayLabels.PURPOSE_ADVANCE));
             purpose.setChecked(income ? !draft.reimbursementFor.isEmpty() : draft.advance);
             updatePurposeVisibility();
             debtOptions = DebtOptionsHelper.bind(SplitTransactionActivity.this, reimbursement,
@@ -385,7 +388,8 @@ public class SplitTransactionActivity extends AppCompatActivity {
             for (String name : names) {
                 Chip chip = new Chip(SplitTransactionActivity.this);
                 chip.setId(View.generateViewId());
-                chip.setText(name);
+                chip.setTag(name);
+                chip.setText(DisplayLabels.category(SplitTransactionActivity.this, name));
                 chip.setCheckable(true);
                 chip.setOnClickListener(v -> {
                     draft.category = name;
@@ -396,7 +400,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
             }
             if (selected != View.NO_ID) categoryGroup.check(selected);
             Chip other = new Chip(SplitTransactionActivity.this);
-            other.setText("+ Khác");
+            other.setText(R.string.split_other_category);
             other.setCheckable(false);
             other.setOnClickListener(v -> showAddCategory(this));
             categoryGroup.addView(other);
@@ -405,13 +409,13 @@ public class SplitTransactionActivity extends AppCompatActivity {
 
     private void showAddCategory(PartController controller) {
         TextInputEditText input = new TextInputEditText(this);
-        input.setHint("Tên danh mục mới");
+        input.setHint(R.string.category_name);
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         input.setPadding(padding, padding, padding, padding);
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Thêm danh mục")
+            .setTitle(R.string.add_category)
             .setView(input)
-            .setPositiveButton("Thêm", (dialog, which) -> {
+            .setPositiveButton(R.string.action_add, (dialog, which) -> {
                 String name = input.getText() == null ? "" : input.getText().toString().trim();
                 if (name.isEmpty() || MoneyTransaction.SPLIT_CATEGORY.equals(name)) return;
                 executor.execute(() -> app.getRepository().insertCategory(
@@ -421,7 +425,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
                 controller.renderCategoryChips();
                 markDirty();
             })
-            .setNegativeButton("Hủy", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show();
     }
 
@@ -493,10 +497,10 @@ public class SplitTransactionActivity extends AppCompatActivity {
         };
         if (hasLinkedRepayments(controller.draft)) {
             new MaterialAlertDialogBuilder(this)
-                .setTitle("Xóa phần có khoản hoàn ứng?")
-                .setMessage("Các khoản thu đang liên kết với phần này sẽ vẫn được giữ, nhưng liên kết công nợ cần được kiểm tra lại.")
-                .setPositiveButton("Xóa phần", (d, w) -> remove.run())
-                .setNegativeButton("Hủy", null)
+                .setTitle(R.string.split_remove_linked_part_title)
+                .setMessage(R.string.split_remove_linked_part_message)
+                .setPositiveButton(R.string.split_remove_part_action, (d, w) -> remove.run())
+                .setNegativeButton(R.string.action_cancel, null)
                 .show();
         } else remove.run();
     }
@@ -552,7 +556,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
             color = MaterialColors.getColor(remainingText,
                 com.google.android.material.R.attr.colorPrimary);
         }
-        remainingText.setText(strip.message);
+        remainingText.setText(formatStripMessage(strip));
         remainingText.setTextColor(color);
         progress.setIndicatorColor(color);
         long allocated = parent.amount - Math.max(0, remaining);
@@ -563,14 +567,33 @@ public class SplitTransactionActivity extends AppCompatActivity {
         SplitSupport.ValidationError error = SplitSupport.validate(parent.amount, amounts);
         saveButton.setEnabled(error == null && !saving);
         String message = null;
-        if (error == SplitSupport.ValidationError.ZERO_AMOUNT) message = "Nhập số tiền > 0";
-        else if (error == SplitSupport.ValidationError.OVER_ALLOCATED) {
-            message = "Vượt " + MoneyFormat.format(Math.abs(remaining));
+        if (error == SplitSupport.ValidationError.ZERO_AMOUNT) {
+            message = getString(R.string.split_amount_positive_required);
+        } else if (error == SplitSupport.ValidationError.OVER_ALLOCATED) {
+            message = getString(R.string.split_excess_amount, MoneyFormat.format(Math.abs(remaining)));
         } else if (error == SplitSupport.ValidationError.UNDER_ALLOCATED) {
-            message = "Tổng các phần phải bằng " + MoneyFormat.format(parent.amount);
-        } else if (error == SplitSupport.ValidationError.TOO_MANY) message = "Tối đa 20 phần";
+            message = getString(R.string.split_total_required, MoneyFormat.format(parent.amount));
+        } else if (error == SplitSupport.ValidationError.TOO_MANY) {
+            message = getString(R.string.split_too_many_parts, SplitSupport.MAX_PARTS);
+        }
         errorText.setText(message);
         errorText.setVisibility(message == null ? View.GONE : View.VISIBLE);
+    }
+
+    private String formatStripMessage(SplitStripState strip) {
+        switch (strip.kind) {
+            case MISSING_AMOUNT:
+                return strip.missingPartPosition > 0
+                    ? getString(R.string.split_missing_part_amount, strip.missingPartPosition)
+                    : getString(R.string.split_check_parts);
+            case UNDER_ALLOCATED:
+                return getString(R.string.split_remaining_amount, MoneyFormat.format(strip.remaining));
+            case OVER_ALLOCATED:
+                return getString(R.string.split_excess_amount, MoneyFormat.format(strip.excess));
+            case COMPLETE:
+            default:
+                return getString(R.string.split_complete);
+        }
     }
 
     private void save() {
@@ -591,7 +614,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
                 app.getRepository().saveSplit(parentId, note, copy);
                 runOnUiThread(() -> {
                     dirty = false;
-                    Toast.makeText(this, "Đã lưu tách khoản", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.split_saved, Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } catch (Exception e) {
@@ -599,7 +622,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
                     saving = false;
                     addButton.setEnabled(true);
                     updateEditorMath();
-                    Toast.makeText(this, "Không thể lưu tách khoản", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.split_save_error, Toast.LENGTH_SHORT).show();
                 });
             }
         });
@@ -615,12 +638,10 @@ public class SplitTransactionActivity extends AppCompatActivity {
 
     private void confirmLinkedSplit() {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Tách khoản có liên kết công nợ?")
-            .setMessage("Khoản chi hộ/hoàn ứng của giao dịch gốc sẽ được chuyển sang phần 1. "
-                + "Các khoản hoàn ứng đang trỏ vào giao dịch gốc sẽ chuyển sang phần Chi hộ đầu tiên; "
-                + "nếu không có phần Chi hộ, chúng vẫn trỏ vào giao dịch gốc.")
-            .setPositiveButton("Tiếp tục", null)
-            .setNegativeButton("Hủy", (dialog, which) -> {
+            .setTitle(R.string.split_linked_debt_title)
+            .setMessage(R.string.split_linked_debt_message)
+            .setPositiveButton(R.string.action_continue, null)
+            .setNegativeButton(R.string.action_cancel, (dialog, which) -> {
                 dirty = false;
                 finish();
             })
@@ -629,21 +650,21 @@ public class SplitTransactionActivity extends AppCompatActivity {
 
     private void confirmUnsplit() {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Gộp lại (bỏ tách)?")
-            .setMessage("Các phần sẽ bị xóa. Giao dịch gốc dùng danh mục của phần có số tiền lớn nhất.")
-            .setPositiveButton("Gộp lại", (dialog, which) -> {
+            .setTitle(R.string.unsplit_title)
+            .setMessage(R.string.unsplit_message)
+            .setPositiveButton(R.string.unsplit_action, (dialog, which) -> {
                 if (saving) return;
                 saving = true;
                 executor.execute(() -> {
                     app.getRepository().unsplit(parentId);
                     runOnUiThread(() -> {
                         dirty = false;
-                        Toast.makeText(this, "Đã gộp giao dịch", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.unsplit_saved, Toast.LENGTH_SHORT).show();
                         finish();
                     });
                 });
             })
-            .setNegativeButton("Hủy", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show();
     }
 
@@ -663,13 +684,13 @@ public class SplitTransactionActivity extends AppCompatActivity {
             return;
         }
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Bỏ thay đổi?")
-            .setMessage("Nội dung tách khoản chưa được lưu.")
-            .setPositiveButton("Bỏ thay đổi", (dialog, which) -> {
+            .setTitle(R.string.split_discard_title)
+            .setMessage(R.string.split_discard_message)
+            .setPositiveButton(R.string.split_discard_action, (dialog, which) -> {
                 dirty = false;
                 finish();
             })
-            .setNegativeButton("Tiếp tục sửa", null)
+            .setNegativeButton(R.string.split_continue_editing, null)
             .show();
     }
 

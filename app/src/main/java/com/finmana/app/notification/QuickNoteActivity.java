@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.finmana.app.DisplayLabels;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.MoneyFormat;
 import com.finmana.app.R;
@@ -57,7 +58,7 @@ public class QuickNoteActivity extends AppCompatActivity {
         setTheme(ThemeHelper.getQuickNoteThemeResId(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_quick_note);
-        setTitle("Ghi chú giao dịch");
+        setTitle(R.string.quick_note_activity_title);
 
         transactionId = getIntent().getLongExtra(EXTRA_TRANSACTION_ID, -1);
         if (transactionId < 0) {
@@ -134,10 +135,11 @@ public class QuickNoteActivity extends AppCompatActivity {
         textAmount.setTextColor(ContextCompat.getColor(this,
             income ? R.color.color_income : R.color.color_expense));
 
-        String type = income ? "Thu nhập" : "Chi tiêu";
+        String type = getString(income ? R.string.transaction_income : R.string.transaction_expense);
         String time = new SimpleDateFormat("HH:mm · dd/MM/yyyy", Locale.getDefault())
             .format(new Date(transaction.occurredAt));
-        textDetails.setText(type + " · " + transaction.sourceName + "\n" + time);
+        textDetails.setText(getString(R.string.transaction_details_multiline, type,
+            DisplayLabels.sourceName(this, transaction.sourceName), time));
         editNote.setText(transaction.note);
         editNote.setSelection(editNote.length());
         textRawNotification.setText(transaction.rawNotification);
@@ -148,7 +150,8 @@ public class QuickNoteActivity extends AppCompatActivity {
         for (String name : categoryNames) {
             Chip chip = new Chip(this);
             chip.setId(View.generateViewId());
-            chip.setText(name);
+            chip.setTag(name);
+            chip.setText(DisplayLabels.category(this, name));
             chip.setCheckable(true);
             chip.setCheckedIconVisible(true);
             chipGroupCategories.addView(chip);
@@ -171,7 +174,8 @@ public class QuickNoteActivity extends AppCompatActivity {
     private void toggleRawNotification() {
         boolean showing = textRawNotification.getVisibility() == View.VISIBLE;
         textRawNotification.setVisibility(showing ? View.GONE : View.VISIBLE);
-        buttonRawNotification.setText(showing ? "Xem thông báo gốc" : "Ẩn thông báo gốc");
+        buttonRawNotification.setText(showing ? R.string.show_raw_notification
+            : R.string.hide_raw_notification);
     }
 
     private void save() {
@@ -180,7 +184,9 @@ public class QuickNoteActivity extends AppCompatActivity {
         String category = transaction.category;
         int checkedId = chipGroupCategories.getCheckedChipId();
         Chip checkedChip = checkedId == View.NO_ID ? null : chipGroupCategories.findViewById(checkedId);
-        if (checkedChip != null) category = checkedChip.getText().toString();
+        if (checkedChip != null && checkedChip.getTag() instanceof String) {
+            category = (String) checkedChip.getTag();
+        }
 
         buttonSave.setEnabled(false);
         buttonSkip.setEnabled(false);
@@ -198,7 +204,7 @@ public class QuickNoteActivity extends AppCompatActivity {
                     if (isFinishing() || isDestroyed()) return;
                     buttonSave.setEnabled(true);
                     buttonSkip.setEnabled(true);
-                    Toast.makeText(this, "Không thể lưu ghi chú", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.quick_note_save_error, Toast.LENGTH_SHORT).show();
                 });
             }
         });

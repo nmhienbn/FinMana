@@ -26,10 +26,12 @@ final class DebtOptionsHelper {
             if (!source.isAdvance() || source.deleted) continue;
             long remaining = FinanceCalculator.remainingDebt(source, transactions);
             if (remaining == 0) continue;
-            String party = source.debtParty.isEmpty() ? "Không rõ người nợ" : source.debtParty;
-            String label = party + " · còn " + MoneyFormat.format(remaining) + " · "
-                + new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                    .format(new Date(source.occurredAt));
+            String party = source.debtParty.isEmpty()
+                ? context.getString(R.string.debt_unknown_party) : source.debtParty;
+            String date = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                .format(new Date(source.occurredAt));
+            String label = context.getString(R.string.debt_option_label, party,
+                MoneyFormat.format(remaining), date);
             options.put(label, source.syncId);
             if (source.syncId.equals(selectedSyncId)) selectedLabel = label;
         }

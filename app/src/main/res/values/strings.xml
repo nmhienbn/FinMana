@@ -1,4 +1,611 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FinMana</string>
     <string name="notification_listener_label">Đọc biến động số dư</string>
+
+    <!-- ==================== common ==================== -->
+<!-- Common actions and transaction labels -->
+    <string name="action_add">Thêm</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_continue">Tiếp tục</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_grant_permission">Cấp quyền</string>
+    <string name="action_restore">Khôi phục</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_undo">Hoàn tác</string>
+    <string name="transaction_income">Thu nhập</string>
+    <string name="transaction_expense">Chi tiêu</string>
+    <string name="note_missing">Chưa ghi chú</string>
+    <string name="show_raw_notification">Xem thông báo gốc</string>
+    <string name="hide_raw_notification">Ẩn thông báo gốc</string>
+    <string name="add_category">Thêm danh mục</string>
+    <string name="category_name">Tên danh mục</string>
+
+    <!-- Canonical default categories: display labels only -->
+    <string name="category_salary">Lương</string>
+    <string name="category_bonus">Thưởng</string>
+    <string name="category_investment">Đầu tư</string>
+    <string name="category_sales">Bán hàng</string>
+    <string name="category_collection_on_behalf">Thu hộ</string>
+    <string name="category_other_income">Khác (thu)</string>
+    <string name="category_food_drink">Ăn uống</string>
+    <string name="category_transport">Đi lại</string>
+    <string name="category_shopping">Mua sắm</string>
+    <string name="category_entertainment">Giải trí</string>
+    <string name="category_health">Sức khỏe</string>
+    <string name="category_education">Giáo dục</string>
+    <string name="category_bills">Hóa đơn</string>
+    <string name="category_housing">Nhà cửa</string>
+    <string name="category_payment_on_behalf">Chi hộ</string>
+    <string name="category_uncategorized">Chưa phân loại</string>
+    <string name="category_other_expense">Khác (chi)</string>
+    <string name="category_multiple">Nhiều danh mục</string>
+    <string name="source_manual">Thủ công</string>
+
+    <!-- Canonical business purposes: display labels only -->
+    <string name="purpose_regular">Thu/chi thông thường</string>
+    <string name="purpose_advance">Ứng hộ / chia bill</string>
+    <string name="purpose_reimbursement">Tiền hoàn ứng</string>
+    <string name="purpose_internal_transfer">Chuyển khoản nội bộ</string>
+    <string name="purpose_split">Tách khoản</string>
+
+    <!-- ==================== layout_menu ==================== -->
+<!-- Shared layout and navigation labels -->
+    <string name="amount_hint">Số tiền</string>
+    <string name="category_label">Danh mục</string>
+    <string name="reimbursement_hint">Hoàn cho khoản ứng</string>
+    <string name="amount_suffix_d">đ</string>
+    <string name="amount_suffix_dong">₫</string>
+    <string name="dashboard_title">Tổng quan</string>
+    <string name="transactions_title">Giao dịch</string>
+    <string name="settings_title">Cài đặt</string>
+    <string name="split_transaction_title">Tách khoản</string>
+    <string name="settings_notification_permissions_title">Quyền thông báo</string>
+
+    <!-- Add transaction -->
+    <string name="add_transaction_description">Ghi lại tiền mặt hoặc giao dịch không có thông báo.</string>
+    <string name="add_transaction_category_required">Chọn danh mục</string>
+    <string name="add_transaction_note_hint">Ghi chú (không bắt buộc)</string>
+    <string name="add_transaction_date_hint">Ngày</string>
+    <string name="add_transaction_time_hint">Giờ</string>
+
+    <!-- Quick note -->
+    <string name="quick_note_screen_title">Ghi chú nhanh</string>
+    <string name="quick_note_reason_hint">Lý do chuyển tiền</string>
+    <string name="quick_note_skip">Bỏ qua</string>
+
+    <!-- Account and sync settings -->
+    <string name="settings_account_sheets_title">Google Sheets</string>
+    <string name="settings_account_sheets_description">Kết nối tài khoản để đồng bộ giao dịch và danh mục</string>
+    <string name="settings_account_auto_sync_title">Tự động đồng bộ</string>
+    <string name="settings_account_auto_sync_description">Chọn điều kiện đồng bộ phù hợp với bạn</string>
+    <string name="settings_account_sync_on_transaction">Khi có giao dịch mới</string>
+    <string name="settings_account_sync_on_transaction_description">Đồng bộ ngay sau khi ghi nhận giao dịch</string>
+    <string name="settings_account_wifi_only">Chỉ dùng Wi-Fi</string>
+    <string name="settings_account_wifi_only_description">Không đồng bộ bằng dữ liệu di động</string>
+    <string name="settings_account_sync_on_low_battery">Đồng bộ khi pin yếu</string>
+    <string name="settings_account_sync_on_low_battery_description">Tiếp tục đồng bộ ngay cả khi pin thấp</string>
+
+    <!-- AI settings -->
+    <string name="settings_ai_categorisation_title">AI phân loại</string>
+    <string name="settings_ai_categorisation_description">Chỉ gọi AI khi bộ phân tích cục bộ không nhận dạng được thông báo</string>
+    <string name="settings_ai_enable">Bật AI phân loại</string>
+    <string name="settings_ai_provider_title">Nhà cung cấp AI</string>
+    <string name="settings_ai_provider_description">Thiết lập endpoint và model tương thích</string>
+    <string name="settings_ai_endpoint_hint">API Endpoint</string>
+    <string name="settings_ai_api_key_hint">API Key</string>
+    <string name="settings_ai_model_hint">Model</string>
+    <string name="settings_ai_test_connection">Kiểm tra kết nối</string>
+    <string name="settings_ai_save_configuration">Lưu cấu hình</string>
+    <string name="settings_ai_excluded_apps_title">Ứng dụng loại trừ</string>
+    <string name="settings_ai_excluded_apps_description">Bỏ qua thông báo từ các ứng dụng này</string>
+    <string name="settings_ai_add_excluded_app">Thêm ứng dụng loại trừ</string>
+
+    <!-- Budget settings -->
+    <string name="settings_budget_screen_description">Theo dõi hạn mức chi tiêu của bạn</string>
+    <string name="settings_budget_total_this_month">Tổng ngân sách tháng này</string>
+    <string name="settings_budget_category_limits_title">Hạn mức theo danh mục</string>
+    <string name="settings_budget_category_limits_description">Đặt hạn mức chi tiêu áp dụng cho tháng hiện tại</string>
+    <string name="settings_budget_set">Đặt ngân sách</string>
+    <string name="settings_budget_empty_title">Chưa có ngân sách nào</string>
+    <string name="settings_budget_empty_description">Tạo hạn mức để kiểm soát chi tiêu hằng tháng</string>
+
+    <!-- Category settings -->
+    <string name="settings_category_screen_title">Danh mục giao dịch</string>
+    <string name="settings_category_screen_description">Nhóm thu nhập và chi tiêu theo cách bạn muốn</string>
+
+    <!-- Data settings -->
+    <string name="settings_data_export_title">Xuất dữ liệu</string>
+    <string name="settings_data_export_description">Lưu giao dịch ở định dạng phù hợp với bạn</string>
+    <string name="settings_data_export_excel_action">Xuất Excel</string>
+    <string name="settings_data_export_sheets_action">Xuất Google Sheet</string>
+    <string name="settings_data_export_csv_action">Xuất CSV</string>
+    <string name="settings_data_cleanup_title">Dọn dữ liệu</string>
+    <string name="settings_data_recycle_bin_description">Xem và khôi phục giao dịch đã xóa</string>
+    <string name="settings_data_restore_deleted">Khôi phục giao dịch đã xóa</string>
+    <string name="settings_data_backup_title">Sao lưu</string>
+    <string name="settings_data_backup_description">Giữ một bản sao dữ liệu để khôi phục khi cần</string>
+    <string name="settings_data_restore_file">Khôi phục từ file</string>
+    <string name="settings_data_create_backup">Tạo bản sao lưu</string>
+
+    <!-- Notification settings -->
+    <string name="settings_notification_permissions_description">Cho phép đọc giao dịch và hiển thị lời nhắc từ FinMana</string>
+    <string name="settings_notification_read_title">Đọc thông báo</string>
+    <string name="settings_notification_open_read_access">Mở quyền đọc thông báo</string>
+    <string name="settings_notification_post_title">Gửi thông báo</string>
+    <string name="settings_notification_notes_title">Ghi chú sau giao dịch</string>
+    <string name="settings_notification_notes_description">Ghi lý do để luôn nhớ tại sao tiền đã được chuyển</string>
+    <string name="settings_notification_quick_note">Thông báo ghi chú nhanh</string>
+    <string name="settings_notification_quick_note_description">Hiển thị lời nhắc thêm ghi chú sau giao dịch</string>
+    <string name="settings_notification_daily_reminder">Nhắc ghi chú hằng ngày</string>
+    <string name="settings_notification_daily_reminder_description">Nhắc kiểm tra ghi chú lúc 20:00</string>
+    <string name="settings_notification_sources_title">Nguồn dữ liệu</string>
+    <string name="settings_notification_sources_description">Ứng dụng gửi thông báo giao dịch</string>
+    <string name="settings_notification_filters_title">Bộ lọc</string>
+    <string name="settings_notification_money_only">Chỉ đọc giao dịch tiền</string>
+    <string name="settings_notification_skip_otp">Bỏ qua OTP</string>
+    <string name="settings_notification_skip_ads">Bỏ qua quảng cáo</string>
+
+    <!-- Security settings -->
+    <string name="settings_security_app_lock_title">Khóa ứng dụng</string>
+    <string name="settings_security_app_lock_description">Chọn phương thức sinh trắc học để mở khóa</string>
+    <string name="settings_security_fingerprint">Vân tay</string>
+    <string name="settings_security_face">Nhận diện khuôn mặt</string>
+    <string name="settings_security_auth_title">Yêu cầu xác thực</string>
+    <string name="settings_security_auth_description">Chọn thời điểm FinMana yêu cầu mở khóa lại</string>
+
+    <!-- Split transaction editor and menu -->
+    <string name="split_add_part">+ Thêm phần</string>
+    <string name="split_part_note_hint">Ghi chú phần</string>
+    <string name="split_part_recipient_hint">Cho ai</string>
+    <string name="split_part_use_remaining">Lấy phần còn lại</string>
+    <string name="split_divide_evenly_action">Chia đều</string>
+    <string name="split_unsplit_action">Gộp lại (bỏ tách)</string>
+
+    <!-- Add category dialog -->
+    <string name="add_category_type_hint">Loại danh mục</string>
+
+    <!-- Budget dialog and rows -->
+    <string name="budget_category_hint">Danh mục chi tiêu</string>
+    <string name="budget_monthly_limit_hint">Hạn mức mỗi tháng</string>
+    <string name="budget_edit_action">Sửa</string>
+
+    <!-- Edit transaction -->
+    <string name="edit_transaction_title">Chỉnh sửa giao dịch</string>
+    <string name="edit_transaction_note_hint">Lý do / ghi chú</string>
+    <string name="edit_transaction_split_details">Chi tiết tách</string>
+    <string name="edit_transaction_edit_split">Sửa tách khoản</string>
+    <string name="edit_transaction_new_category_hint">Tên danh mục mới</string>
+    <string name="edit_transaction_advanced">Nâng cao</string>
+    <string name="edit_transaction_purpose_hint">Phân loại nghiệp vụ</string>
+    <string name="edit_transaction_advance_total_hint">Tổng tiền ứng hộ</string>
+    <string name="edit_transaction_debt_party_hint">Nguồn nợ (ví dụ: An, Bình)</string>
+    <string name="edit_transaction_internal_transfer_description">Khoản này chỉ di chuyển tiền giữa tài khoản của bạn và không được tính là thu nhập hoặc chi tiêu.</string>
+    <string name="edit_transaction_from_account_hint">Từ tài khoản</string>
+    <string name="edit_transaction_to_account_hint">Đến tài khoản</string>
+    <string name="edit_transaction_show_raw_description">Hiện thông báo gốc</string>
+    <string name="edit_transaction_raw_title">Thông báo gốc</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_description">Dòng tiền, công nợ và tích lũy của bạn</string>
+    <string name="dashboard_period_day">Ngày</string>
+    <string name="dashboard_period_week">Tuần</string>
+    <string name="dashboard_period_month">Tháng</string>
+    <string name="dashboard_period_quarter">Quý</string>
+    <string name="dashboard_period_year">Năm</string>
+    <string name="dashboard_previous_period">Kỳ trước</string>
+    <string name="dashboard_previous_period_symbol">‹</string>
+    <string name="dashboard_next_period">Kỳ sau</string>
+    <string name="dashboard_next_period_symbol">›</string>
+    <string name="dashboard_net_cash_flow">Thu chi thực trong kỳ</string>
+    <string name="dashboard_internal_transfer">Chuyển sang tài khoản tích lũy</string>
+    <string name="dashboard_hide_proxy">Ẩn thu hộ / chi hộ</string>
+    <string name="dashboard_missing_notes_description">Chạm để bổ sung ghi chú trong kỳ này</string>
+    <string name="dashboard_budget_this_month">Ngân sách tháng này</string>
+    <string name="dashboard_top_expense_categories">Top danh mục chi tiêu</string>
+    <string name="dashboard_debt_receivable">Công nợ phải thu</string>
+    <string name="dashboard_income_expense_chart">Biểu đồ thu / chi</string>
+
+    <!-- Recycle bin -->
+    <string name="recycle_bin_auto_delete">Tự xóa sau 30 ngày</string>
+    <string name="recycle_bin_empty">Thùng rác trống</string>
+    <string name="recycle_bin_empty_state_description">Các giao dịch bạn xóa sẽ xuất hiện tại đây</string>
+    <string name="recycle_bin_restore_transaction_description">Khôi phục giao dịch</string>
+    <string name="recycle_bin_delete_transaction_description">Xóa vĩnh viễn giao dịch</string>
+    <string name="recycle_bin_empty_action_description">Dọn sạch thùng rác</string>
+
+    <!-- Settings overview -->
+    <string name="settings_overview_description">Quản lý tài khoản, dữ liệu và trải nghiệm</string>
+    <string name="settings_permission_required_title">Cần cấp quyền thông báo</string>
+    <string name="settings_permission_checking">Đang kiểm tra quyền</string>
+    <string name="settings_permission_explanation">FinMana cần quyền đọc và đăng thông báo để ghi nhận biến động số dư và gửi nhắc nhở.</string>
+    <string name="settings_permission_ready_short">Đã cấp đủ quyền · Sẵn sàng ghi nhận</string>
+    <string name="settings_categories_budget_title">Danh mục &amp; ngân sách</string>
+    <string name="settings_ai_section_title">AI</string>
+    <string name="settings_data_section_title">Dữ liệu</string>
+
+    <!-- Transactions -->
+    <string name="transactions_search_description">Tìm giao dịch</string>
+    <string name="transactions_options_description">Tùy chọn giao dịch</string>
+    <string name="transactions_description">Quản lý dòng tiền của bạn</string>
+    <string name="transactions_search_hint">Tìm giao dịch...</string>
+    <string name="transactions_no_matches_title">Chưa có giao dịch phù hợp</string>
+    <string name="transactions_no_matches_description">Thử thay đổi từ khóa hoặc bộ lọc</string>
+
+    <!-- ==================== settings_ui ==================== -->
+<!-- Settings and account -->
+    <string name="settings_account_title">Tài khoản &amp; đồng bộ</string>
+    <string name="settings_account_signed_out">Chưa đăng nhập</string>
+    <string name="settings_account_folder_connected">Đã kết nối thư mục FinMana</string>
+    <string name="settings_account_syncing">Đang đồng bộ...</string>
+    <string name="settings_account_sync_now">Đồng bộ ngay</string>
+    <string name="settings_account_connected">Đã kết nối</string>
+    <string name="settings_account_not_connected">Chưa kết nối</string>
+    <string name="settings_account_change_account">Đổi tài khoản</string>
+    <string name="settings_account_sign_in_google">Đăng nhập Google</string>
+
+    <!-- AI settings -->
+    <string name="settings_ai_title">AI &amp; tự động phân loại</string>
+    <string name="settings_ai_summary">Phân loại giao dịch thông minh</string>
+    <string name="settings_ai_provider_openai">OpenAI</string>
+    <string name="settings_ai_provider_gemini">Gemini</string>
+    <string name="settings_ai_provider_openai_compatible">OpenAI Compatible</string>
+    <string name="settings_ai_configuration_saved">Đã lưu cấu hình AI</string>
+    <string name="settings_ai_testing_connection">Đang test kết nối...</string>
+    <string name="settings_ai_remove_excluded_description">Bỏ loại trừ %1$s</string>
+    <string name="settings_ai_no_apps">Chưa có ứng dụng nào gửi thông báo</string>
+    <string name="settings_ai_select_excluded_title">Chọn ứng dụng loại trừ</string>
+    <string name="settings_ai_exclude">Loại trừ</string>
+    <string name="settings_ai_enter_credentials">Nhập API URL và API Key trước</string>
+    <string name="settings_ai_loading">Đang tải...</string>
+    <string name="settings_ai_fetch_models">Lấy danh sách model</string>
+    <string name="settings_ai_fetch_models_failed">Không lấy được danh sách model</string>
+
+    <!-- Categories and budget -->
+    <string name="settings_category_title">Danh mục</string>
+    <string name="settings_category_summary">Thêm, xóa nhãn phân loại</string>
+    <string name="settings_category_delete_description">Xóa danh mục %1$s</string>
+    <string name="settings_category_delete_title">Xóa danh mục?</string>
+    <string name="settings_category_delete_message">Xóa "%1$s"?</string>
+    <string name="settings_budget_title">Ngân sách tháng</string>
+    <string name="settings_budget_row_title">Ngân sách</string>
+    <string name="settings_budget_summary">Hạn mức chi tiêu theo danh mục</string>
+
+    <!-- Data and sync diagnostics -->
+    <string name="settings_data_title">Dữ liệu &amp; sao lưu</string>
+    <string name="settings_data_summary">Xuất, sao lưu và khôi phục dữ liệu</string>
+    <string name="settings_data_export_csv">Xuất CSV...</string>
+    <string name="settings_data_export_excel">Xuất Excel...</string>
+    <string name="settings_data_export_sheets">Xuất Google Sheet...</string>
+    <string name="settings_data_creating_backup">Tạo bản sao lưu...</string>
+    <string name="settings_data_restoring_file">Khôi phục từ file...</string>
+    <string name="settings_data_restoring_transactions">Khôi phục giao dịch...</string>
+    <string name="settings_data_checking_sync">Đang kiểm tra...</string>
+    <string name="settings_data_sync_check_started">Bắt đầu kiểm tra đồng bộ…</string>
+    <string name="settings_data_sync_step">[%1$d/%2$d] %3$s</string>
+    <string name="settings_data_sync_complete">HOÀN TẤT: %1$s</string>
+    <string name="settings_data_sync_failed">THẤT BẠI: %1$s</string>
+    <string name="settings_data_check_sync">Kiểm tra đồng bộ</string>
+
+    <!-- Settings overview -->
+    <string name="settings_notifications_summary">Ghi chú nhanh, nhắc nhở và bộ lọc</string>
+    <string name="settings_recycle_bin_summary">Khôi phục giao dịch đã xóa trong 30 ngày</string>
+    <string name="settings_appearance_title">Giao diện</string>
+    <string name="settings_appearance_description">Màu sắc và chế độ sáng tối</string>
+    <string name="settings_security_summary">Khóa ứng dụng và xác thực</string>
+    <string name="settings_app_version">FinMana · Phiên bản %1$s</string>
+    <string name="settings_about_message">Ứng dụng quản lý thu chi từ thông báo biến động số dư.\nPhiên bản %1$s</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_system">Theo hệ thống</string>
+    <string name="settings_appearance_summary">%1$s · Tùy chọn màu và hiển thị</string>
+    <string name="settings_permission_ready">Đã cấp đủ quyền · Sẵn sàng ghi nhận giao dịch</string>
+    <string name="settings_permission_granted_notifications">Đã cấp quyền · Tùy chỉnh thông báo</string>
+    <string name="settings_permission_read_and_post_required">Cần cấp quyền đọc và đăng thông báo</string>
+    <string name="settings_permission_read_required">Cần cấp quyền đọc thông báo</string>
+    <string name="settings_permission_post_required">Cần cấp quyền đăng thông báo</string>
+    <string name="recycle_bin_title">Thùng rác</string>
+
+    <!-- Notifications -->
+    <string name="settings_notification_title">Thông báo</string>
+    <string name="settings_notification_read_granted">Đã cấp quyền đọc thông báo</string>
+    <string name="settings_notification_read_not_granted">Chưa cấp quyền đọc thông báo</string>
+    <string name="settings_notification_post_allowed">Đã cho phép gửi thông báo</string>
+    <string name="settings_notification_post_not_allowed">Chưa cho phép gửi thông báo</string>
+    <string name="settings_notification_grant_post">Cấp quyền gửi thông báo</string>
+    <string name="settings_notification_open_settings">Mở cài đặt thông báo</string>
+
+    <!-- Security -->
+    <string name="settings_security_title">Bảo mật</string>
+    <string name="settings_auth_every_open">Mỗi lần mở</string>
+    <string name="settings_auth_after_5_minutes">Sau 5 phút</string>
+    <string name="settings_auth_after_30_minutes">Sau 30 phút</string>
+    <string name="settings_auth_selected">Xác thực: %1$s</string>
+
+    <!-- Main notification permission prompt -->
+    <string name="main_notification_permission_title">Cấp quyền thông báo</string>
+    <string name="main_notification_permission_message">FinMana cần quyền đọc thông báo để nhận biến động số dư từ ngân hàng và ví điện tử.</string>
+    <string name="main_action_later">Để sau</string>
+
+    <!-- ==================== transaction_ui ==================== -->
+<!-- Transaction creation, details, and rows -->
+    <string name="add_manual_transaction_title">Thêm giao dịch thủ công</string>
+    <string name="amount_greater_than_zero">Nhập số tiền lớn hơn 0</string>
+    <string name="transaction_added">Đã thêm giao dịch</string>
+    <string name="transaction_details_multiline">%1$s · %2$s\n%3$s</string>
+    <string name="transaction_details_inline">%1$s · %2$s · %3$s</string>
+    <string name="transaction_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="transaction_advance_amount">Ứng hộ %1$s</string>
+    <string name="transaction_advance_amount_party">Ứng hộ %1$s · %2$s</string>
+    <string name="transaction_pending_sync">Chờ đồng bộ</string>
+    <string name="transaction_deleted">Đã xóa</string>
+    <string name="amount_percent">%1$d%%</string>
+    <string name="amount_with_sign">%1$s%2$s</string>
+    <plurals name="split_part_count">
+        <item quantity="one">%1$d phần  ›</item>
+        <item quantity="other">%1$d phần  ›</item>
+    </plurals>
+
+    <!-- Chart and dashboard -->
+    <string name="chart_accessibility_summary">Biểu đồ thu %1$s, chi %2$s</string>
+    <string name="chart_no_period_data">Chưa có dữ liệu trong kỳ</string>
+    <string name="chart_actual_expense">Chi tiêu thực</string>
+    <string name="dashboard_no_budgets_title">Chưa đặt ngân sách</string>
+    <string name="dashboard_no_budgets_description">Tạo hạn mức chi tiêu cho tháng này</string>
+    <string name="dashboard_set_up">Thiết lập</string>
+    <string name="dashboard_no_categories_title">Chưa có danh mục chi tiêu</string>
+    <string name="dashboard_no_categories_description">Dữ liệu sẽ xuất hiện khi bạn có giao dịch trong kỳ</string>
+    <string name="dashboard_no_debt_title">Không có khoản nào đang chờ hoàn</string>
+    <string name="dashboard_no_debt_description">Các khoản ứng hộ sẽ được theo dõi tại đây</string>
+    <string name="dashboard_no_chart_title">Chưa có dữ liệu biểu đồ</string>
+    <string name="dashboard_no_chart_description">Thêm giao dịch để xem thu chi trong kỳ</string>
+    <string name="dashboard_view_transactions">Xem giao dịch</string>
+    <string name="dashboard_previous_period_comparison">%1$s %2$.0f%% so với kỳ trước</string>
+    <plurals name="missing_notes_count">
+        <item quantity="one">Cần ghi chú (%1$d)</item>
+        <item quantity="other">Cần ghi chú (%1$d)</item>
+    </plurals>
+    <string name="transaction_internal_transfer_short">Chuyển nội bộ</string>
+    <string name="transaction_reimbursement_short">Hoàn ứng</string>
+    <string name="period_today">Hôm nay, %1$s</string>
+    <string name="period_week">Tuần %1$s – %2$s</string>
+    <string name="period_month">Tháng %1$s</string>
+    <string name="period_quarter">Quý %1$d %2$d</string>
+    <string name="period_year">Năm %1$d</string>
+    <string name="debt_unknown_party">Không rõ người nợ</string>
+    <string name="debt_remaining">Còn nợ</string>
+
+    <!-- Budgets -->
+    <string name="budget_total_limit">Tổng hạn mức %1$s</string>
+    <string name="budget_amount_pair">%1$s / %2$s</string>
+    <string name="budget_delete_title">Xóa ngân sách?</string>
+    <string name="budget_add_title">Thêm ngân sách</string>
+    <string name="budget_edit_title">Sửa ngân sách</string>
+    <string name="budget_category_required">Chọn hoặc nhập danh mục</string>
+    <string name="budget_limit_required">Nhập hạn mức lớn hơn 0</string>
+
+    <!-- Advanced transaction editing -->
+    <string name="split_shared_note">Ghi chú chung</string>
+    <string name="split_part_summary">●  %1$s · %2$s · %3$s</string>
+    <string name="advanced_options_collapse">Thu gọn tùy chọn nâng cao</string>
+    <string name="advanced_options_expand">Mở tùy chọn nâng cao</string>
+    <string name="category_name_required">Nhập tên danh mục</string>
+    <string name="debt_option_label">%1$s · còn %2$s · %3$s</string>
+    <string name="split_mismatch_amount">Lệch %1$s</string>
+
+    <!-- Split editor -->
+    <string name="split_linked_debt_title">Tách khoản có liên kết công nợ?</string>
+    <string name="split_linked_debt_edit_message">Chi hộ của giao dịch gốc sẽ được chuyển sang phần 1 (đã đánh dấu sẵn). Các khoản hoàn ứng đang trỏ vào giao dịch này sẽ chuyển sang phần Chi hộ đầu tiên; nếu không có, chúng vẫn trỏ vào giao dịch gốc. Hoàn ứng trên khoản thu cũng được chuyển sang phần 1.</string>
+    <string name="split_linked_debt_message">Khoản chi hộ/hoàn ứng của giao dịch gốc sẽ được chuyển sang phần 1. Các khoản hoàn ứng đang trỏ vào giao dịch gốc sẽ chuyển sang phần Chi hộ đầu tiên; nếu không có phần Chi hộ, chúng vẫn trỏ vào giao dịch gốc.</string>
+    <string name="split_part_title">Phần %1$d</string>
+    <string name="split_other_category">+ Khác</string>
+    <string name="split_remove_linked_part_title">Xóa phần có khoản hoàn ứng?</string>
+    <string name="split_remove_linked_part_message">Các khoản thu đang liên kết với phần này sẽ vẫn được giữ, nhưng liên kết công nợ cần được kiểm tra lại.</string>
+    <string name="split_remove_part_action">Xóa phần</string>
+    <string name="split_amount_positive_required">Nhập số tiền > 0</string>
+    <string name="split_excess_amount">Vượt %1$s</string>
+    <string name="split_total_required">Tổng các phần phải bằng %1$s</string>
+    <string name="split_too_many_parts">Tối đa %1$d phần</string>
+    <string name="split_missing_part_amount">Nhập số tiền cho Phần %1$d</string>
+    <string name="split_check_parts">Kiểm tra các phần đã nhập</string>
+    <string name="split_remaining_amount">Còn lại %1$s</string>
+    <string name="split_complete">Đã chia đủ ✓</string>
+    <string name="split_saved">Đã lưu tách khoản</string>
+    <string name="split_save_error">Không thể lưu tách khoản</string>
+    <string name="unsplit_title">Gộp lại (bỏ tách)?</string>
+    <string name="unsplit_message">Các phần sẽ bị xóa. Giao dịch gốc dùng danh mục của phần có số tiền lớn nhất.</string>
+    <string name="unsplit_action">Gộp lại</string>
+    <string name="unsplit_saved">Đã gộp giao dịch</string>
+    <string name="split_discard_title">Bỏ thay đổi?</string>
+    <string name="split_discard_message">Nội dung tách khoản chưa được lưu.</string>
+    <string name="split_discard_action">Bỏ thay đổi</string>
+    <string name="split_continue_editing">Tiếp tục sửa</string>
+
+    <!-- Transaction filters and empty states -->
+    <string name="transaction_moved_to_recycle_bin">Đã chuyển vào thùng rác</string>
+    <string name="transactions_filter_all">Tất cả</string>
+    <string name="transactions_filter_needs_review">Cần kiểm tra</string>
+    <plurals name="transaction_count">
+        <item quantity="one">%1$d giao dịch</item>
+        <item quantity="other">%1$d giao dịch</item>
+    </plurals>
+    <plurals name="transaction_count_filtered">
+        <item quantity="one">%1$d giao dịch đang hiển thị</item>
+        <item quantity="other">%1$d giao dịch đang hiển thị</item>
+    </plurals>
+    <string name="transactions_empty_title">Chưa có giao dịch nào</string>
+    <string name="transactions_no_results_title">Không tìm thấy giao dịch</string>
+    <string name="transactions_empty_description">Thêm giao dịch thủ công để bắt đầu theo dõi dòng tiền</string>
+    <string name="transactions_no_results_description">Thử thay đổi từ khóa hoặc xóa bộ lọc hiện tại</string>
+    <string name="transactions_add_transaction">Thêm giao dịch</string>
+    <string name="transactions_clear_filters">Xóa bộ lọc</string>
+    <string name="date_today">Hôm nay · %1$s</string>
+    <string name="date_yesterday">Hôm qua · %1$s</string>
+
+    <!-- Recycle bin -->
+    <string name="transaction_delete_permanently_title">Xóa vĩnh viễn?</string>
+    <string name="transaction_delete_permanently_message">Không thể khôi phục giao dịch này.</string>
+    <string name="transaction_delete_permanently_action">Xóa vĩnh viễn</string>
+    <string name="transaction_restore_or_delete">Khôi phục hay xóa vĩnh viễn?</string>
+    <string name="recycle_bin_empty_title">Dọn sạch thùng rác?</string>
+    <string name="recycle_bin_empty_message">Toàn bộ giao dịch sẽ bị xóa vĩnh viễn và không thể khôi phục.</string>
+    <string name="recycle_bin_empty_action">Dọn sạch</string>
+
+    <!-- Quick note -->
+    <string name="quick_note_activity_title">Ghi chú giao dịch</string>
+    <string name="quick_note_save_error">Không thể lưu ghi chú</string>
+
+    <!-- ==================== background_ui ==================== -->
+<!-- Background notifications -->
+    <string name="channel_budget_alert_name">Cảnh báo ngân sách</string>
+    <string name="channel_budget_alert_description">Thông báo khi chi tiêu đạt 80%% hoặc vượt ngân sách</string>
+    <string name="budget_alert_exceeded_title">Đã vượt ngân sách %1$s</string>
+    <string name="budget_alert_near_title">Sắp đạt ngân sách %1$s</string>
+    <string name="budget_alert_detail">%1$s / %2$s · %3$d%%</string>
+    <string name="channel_note_reminder_name">Nhắc ghi chú giao dịch</string>
+    <string name="channel_note_reminder_description">Nhắc ghi lý do cho các giao dịch trong ngày</string>
+    <plurals name="note_reminder_missing_transactions_title">
+        <item quantity="other">Bạn có %1$d giao dịch chưa ghi lý do</item>
+    </plurals>
+    <string name="note_reminder_text">Chạm để xem và ghi chú các giao dịch hôm nay</string>
+    <string name="channel_quick_note_name">Ghi chú giao dịch</string>
+    <string name="channel_quick_note_description">Ghi lý do và chọn danh mục ngay sau mỗi giao dịch</string>
+    <string name="quick_note_tap_to_note">Chạm để ghi lý do</string>
+    <string name="quick_note_split_action">Tách</string>
+    <string name="quick_note_reply_label">Ghi lý do</string>
+    <string name="quick_note_title">%1$s · %2$s</string>
+    <string name="notification_permission_revoked">Quyền gửi thông báo đã bị thu hồi</string>
+
+    <!-- View model status and sync state -->
+    <string name="sync_waiting_retry">Đang chờ thử lại...</string>
+    <string name="sync_waiting_queue">Đang xếp hàng đồng bộ...</string>
+    <string name="sync_in_progress">Đang đồng bộ...</string>
+    <string name="sync_completed">Đồng bộ hoàn tất</string>
+    <string name="sync_try_again">Vui lòng thử lại</string>
+    <string name="sync_failed">Lỗi đồng bộ: %1$s</string>
+    <string name="status_transaction_updated">Đã cập nhật giao dịch</string>
+    <string name="status_transaction_debt_updated">Đã cập nhật giao dịch và công nợ</string>
+    <string name="status_moved_to_trash">Đã chuyển vào thùng rác</string>
+    <string name="status_transaction_restored">Đã khôi phục giao dịch</string>
+    <string name="status_permanently_deleted">Đã xóa vĩnh viễn</string>
+    <string name="status_ai_settings_saved">Đã lưu cấu hình AI</string>
+    <string name="status_budget_saved">Đã lưu ngân sách</string>
+    <string name="status_budget_deleted">Đã xóa ngân sách</string>
+    <string name="status_category_added">Đã thêm danh mục</string>
+    <string name="status_category_deleted">Đã xóa danh mục</string>
+    <string name="status_app_excluded">Đã loại trừ %1$s</string>
+    <string name="status_app_exclusion_removed">Đã bỏ loại trừ</string>
+    <string name="sync_background_failed">Đồng bộ trong nền thất bại</string>
+    <string name="sync_unable">Không thể đồng bộ</string>
+
+    <!-- Repository sync progress, diagnostics, and result -->
+    <string name="error_split_advance_required">Một phần phải mang khoản chi hộ của giao dịch gốc</string>
+    <string name="sync_step_create_spreadsheet">Tạo spreadsheet năm %1$d...</string>
+    <string name="sync_step_pull_transactions">Kéo giao dịch năm %1$d...</string>
+    <string name="sync_step_merge_transactions">Gộp giao dịch năm %1$d...</string>
+    <string name="sync_step_sync_splits">Đồng bộ tách khoản...</string>
+    <string name="sync_step_push_transactions">Đẩy giao dịch lên Sheet...</string>
+    <string name="sync_step_sync_categories">Đồng bộ danh mục...</string>
+    <string name="sync_prev_year_skipped">Đã bỏ qua đồng bộ năm trước</string>
+    <string name="sync_prev_year_split_skipped">Đã bỏ qua đồng bộ tách khoản năm trước</string>
+    <string name="sync_skip_invalid_split">Bỏ merge split có dòng lỗi: %1$s</string>
+    <string name="sync_result_no_changes">Không có thay đổi mới</string>
+    <string name="sync_result_summary">Đã đẩy: %1$s; kéo từ Sheet: %2$s; cập nhật: %3$s; danh mục đã đẩy: %4$s; danh mục đã kéo: %5$s%6$s</string>
+    <string name="sync_update_details_format"> (%1$s)</string>
+    <plurals name="sync_pushed_transactions">
+        <item quantity="other">%1$d gd</item>
+    </plurals>
+    <plurals name="sync_pulled_transactions">
+        <item quantity="other">%1$d gd</item>
+    </plurals>
+    <plurals name="sync_updated_transactions">
+        <item quantity="other">%1$d gd</item>
+    </plurals>
+    <plurals name="sync_pushed_categories">
+        <item quantity="other">%1$d danh mục</item>
+    </plurals>
+    <plurals name="sync_pulled_categories">
+        <item quantity="other">%1$d danh mục</item>
+    </plurals>
+
+    <!-- Google Sheets diagnostics. Sheet titles and protocol/data values stay canonical in code. -->
+    <string name="sync_log_error_with_detail">%1$s: %2$s</string>
+    <string name="sync_google_sign_in_required">Bạn cần đăng nhập Google trước.</string>
+    <string name="sync_found_spreadsheet_saved">Đã tìm thấy spreadsheet FinMana %1$d từ ID đã lưu (%2$s)</string>
+    <string name="sync_found_spreadsheet">Đã tìm thấy spreadsheet FinMana %1$d trong thư mục FinMana</string>
+    <string name="sync_created_spreadsheet">Đã tạo spreadsheet FinMana %1$d trong thư mục FinMana</string>
+    <string name="sync_metadata_read">Đã đọc metadata %1$s: %2$d sheet, múi giờ %3$s</string>
+    <string name="sync_add_sheet_empty_response">addSheet có phản hồi trống: %1$s</string>
+    <string name="sync_sheet_created">Đã tạo sheet %1$s</string>
+    <string name="sync_month_table_created">Sheet %1$s: đã tạo bảng %2$s A1:Q2</string>
+    <string name="sync_month_table_init_failed">Sheet %1$s: không thể khởi tạo bảng mới; sync vẫn tiếp tục</string>
+    <string name="sync_aux_init_failed">Sheet %1$s: không thể khởi tạo tiêu đề/định dạng</string>
+    <string name="sync_split_table_created">Sheet %1$s: đã tạo bảng A1:K2</string>
+    <string name="sync_split_table_normalized">Sheet %1$s: bảng A1:K%2$d, 11 cột chuẩn; xóa %3$d dòng trống bên trong</string>
+    <string name="sync_number_format_failed">Sheet %1$s: định dạng số thất bại; sync vẫn tiếp tục</string>
+    <string name="sync_month_table_normalized">Sheet %1$s: bảng A1:Q%2$d, 17 cột chuẩn; xóa %3$d dòng trống bên trong</string>
+    <string name="sync_month_normalize_failed">Sheet %1$s: chuẩn hóa bảng thất bại; sync vẫn tiếp tục</string>
+    <string name="sync_add_table_empty_response">addTable có phản hồi trống</string>
+    <string name="sync_add_table_missing_id">addTable không trả về tableId</string>
+    <string name="sync_seed_categories_failed">Không thể sao chép danh mục từ năm %1$d</string>
+    <string name="sync_transactions_pushed">Sheet %1$s: đẩy mới %2$d giao dịch, cập nhật %3$d dòng</string>
+    <string name="sync_split_transactions_pushed">Sheet %1$s (%2$d): cập nhật %3$d, xóa %4$d, thêm %5$d phần</string>
+    <string name="sync_invalid_split_row">Bỏ toàn bộ phần của %1$s do dòng %2$d có số tiền không hợp lệ</string>
+    <string name="sync_invalid_splits_skipped">Bỏ merge các split có dòng lỗi: %1$s</string>
+    <string name="sync_split_parts_read">Sheet %1$s: đọc được %2$d phần</string>
+    <string name="sync_sheet_not_found">Không tìm thấy sheet: %1$s</string>
+    <string name="sync_row_skipped">Bỏ dòng %1$s</string>
+    <string name="sync_row_skipped_detail">Bỏ dòng %1$s: %2$s</string>
+    <string name="sync_transactions_read">Sheet %1$s: đọc được %2$d giao dịch</string>
+    <string name="sync_invalid_rows_skipped">Tổng số dòng Sheet bị bỏ qua do dữ liệu không hợp lệ: %1$d</string>
+    <string name="sync_push_categories_failed">Không thể đẩy danh mục cho năm %1$d</string>
+    <string name="sync_categories_updated">Danh mục: cập nhật A1:B%1$d</string>
+    <string name="sync_categories_updated_cleared">Danh mục: cập nhật A1:B%1$d, xóa phần dư bên dưới</string>
+    <string name="sync_parse_zero_amount">số tiền = 0 trên Sheet (giữ nguyên dữ liệu trong app)</string>
+    <string name="sync_parse_invalid_amount">Số tiền không hợp lệ</string>
+    <string name="sync_parse_invalid_type">Loại giao dịch không hợp lệ: %1$s</string>
+    <string name="sync_parse_invalid_time">Thời gian không hợp lệ; không dùng thời gian hiện tại thay thế</string>
+    <string name="sync_api_request">Yêu cầu: %1$s %2$s</string>
+    <string name="sync_api_rate_limited">HTTP 429 giới hạn tần suất, thử lại lần %1$d sau %2$d ms</string>
+    <string name="sync_api_http_error">HTTP %1$d cho %2$s: %3$s</string>
+    <string name="sync_stats_summary">%1$s; %2$s; %3$s; %4$s; %5$s; %6$s</string>
+    <plurals name="sync_stats_sheets_normalized">
+        <item quantity="other">Bảng chuẩn hóa: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_appended">
+        <item quantity="other">đẩy mới: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_remote_rows_updated">
+        <item quantity="other">cập nhật dòng Sheet: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_rows_pulled">
+        <item quantity="other">đọc từ Sheet: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_sync_ids_written">
+        <item quantity="other">ghi syncId: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_errors">
+        <item quantity="other">lỗi: %1$d</item>
+    </plurals>
+
+    <!-- ==================== appearance_language ==================== -->
+<!-- Appearance: app language -->
+    <string name="settings_language_title">Ngôn ngữ / Language</string>
+    <string name="settings_language_description">Chọn ngôn ngữ hiển thị của ứng dụng</string>
+    <string name="settings_language_vietnamese">Tiếng Việt</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_display_mode">Chế độ hiển thị</string>
+    <string name="settings_display_mode_description">Chọn giao diện sáng, tối hoặc theo thiết bị</string>
+    <string name="settings_primary_color">Màu chủ đạo</string>
+    <string name="settings_primary_color_description">Chọn màu nhấn cho toàn bộ ứng dụng</string>
+    <string name="color_green">Xanh lá</string>
+    <string name="color_blue">Xanh dương</string>
+    <string name="color_purple">Tím</string>
+    <string name="color_orange">Cam</string>
+    <string name="settings_display_section">Hiển thị</string>
+    <string name="settings_motion_effects">Hiệu ứng chuyển động</string>
+    <string name="settings_category_icons">Biểu tượng danh mục</string>
+    <string name="settings_prominent_balance">Số dư nổi bật</string>
 </resources>

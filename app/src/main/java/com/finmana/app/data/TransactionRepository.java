@@ -1,7 +1,11 @@
 package com.finmana.app.data;
 
+import android.content.Context;
+
 import androidx.lifecycle.LiveData;
 
+import com.finmana.app.AppLocale;
+import com.finmana.app.R;
 import com.finmana.app.google.GoogleSheetsSync;
 import com.finmana.app.google.SplitMergeDecision;
 import com.finmana.app.notification.BudgetAlertNotifier;
@@ -39,6 +43,10 @@ public class TransactionRepository {
         this.sheetsSync = sheetsSync;
         this.quickNoteNotifier = quickNoteNotifier;
         this.budgetAlertNotifier = budgetAlertNotifier;
+    }
+
+    private String text(int resourceId, Object... args) {
+        return sheetsSync.localizedContext().getString(resourceId, args);
     }
 
     public LiveData<List<MoneyTransaction>> getActiveTransactions() {
@@ -223,7 +231,7 @@ public class TransactionRepository {
                 if (draft.advance && draft.amount > 0) advanceAssigned = true;
             }
             if (!advanceAssigned) {
-                throw new IllegalArgumentException("Một phần phải mang khoản chi hộ của giao dịch gốc");
+                throw new IllegalArgumentException(text(R.string.error_split_advance_required));
             }
         }
         List<MoneyTransaction> previous = transactionDao.getParts(parent.syncId);
@@ -319,20 +327,23 @@ public class TransactionRepository {
         sheetsSync.beginSync(message -> progress.onStep(0, totalSteps, message));
         try {
         String token = sheetsSync.token();
-        SyncResult result = new SyncResult();
+        SyncResult result = new SyncResult(sheetsSync.localizedContext());
 
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
         int step = 0;
 
-        step++; progress.onStep(step, totalSteps, "Tạo spreadsheet năm " + currentYear + "...");
+        step++; progress.onStep(step, totalSteps,
+            text(R.string.sync_step_create_spreadsheet, currentYear));
         boolean created = sheetsSync.ensureYearlySpreadsheet(token, currentYear);
         if (created) transactionDao.resetAllSynced();
 
-        step++; progress.onStep(step, totalSteps, "Kéo giao dịch năm " + currentYear + "...");
+        step++; progress.onStep(step, totalSteps,
+            text(R.string.sync_step_pull_transactions, currentYear));
         List<GoogleSheetsSync.SheetRow> sheetRows = sheetsSync.pullTransactions(token, currentYear);
         sheetsSync.writeBackSyncIds(token, currentYear, sheetRows);
 
-        step++; progress.onStep(step, totalSteps, "Gộp giao dịch năm " + currentYear + "...");
+        step++; progress.onStep(step, totalSteps,
+            text(R.string.sync_step_merge_transactions, currentYear));
         Map<String, String> currentSplitAliases = mergeSheetRows(sheetRows, result);
         Map<String, String> previousSplitAliases = new LinkedHashMap<>();
 
@@ -350,7 +361,8 @@ public class TransactionRepository {
 
         int prevYear = currentYear - 1;
         List<GoogleSheetsSync.SheetRow> prevRows = new ArrayList<>();
-        step++; progress.onStep(step, totalSteps, "Kéo giao dịch năm " + prevYear + "...");
+        step++; progress.onStep(step, totalSteps,
+            text(R.string.sync_step_pull_transactions, prevYear));
         try {
             sheetsSync.ensureYearlySpreadsheet(token, prevYear);
             prevRows = sheetsSync.pullTransactions(token, prevYear);
@@ -368,10 +380,10 @@ public class TransactionRepository {
                 } catch (Exception ignored) {}
             }
         } catch (Exception e) {
-            android.util.Log.w("FinMana-Sync", "Prev year sync skipped", e);
+            android.util.Log.w("FinMana-Sync", text(R.string.sync_prev_year_skipped), e);
         }
 
-        step++; progress.onStep(step, totalSteps, "Đồng bộ tách khoản...");
+        step++; progress.onStep(step, totalSteps, text(R.string.sync_step_sync_splits));
         List<GoogleSheetsSync.SplitSyncRow> currentSplitRows =
             sheetsSync.pullSplitRows(token, currentYear);
         mergeSplitRows(currentSplitRows, currentYear, result, sheetRows, currentSplitAliases,
@@ -380,7 +392,7 @@ public class TransactionRepository {
             mergeSplitRows(sheetsSync.pullSplitRows(token, prevYear), prevYear, result,
                 prevRows, previousSplitAliases, sheetsSync.getInvalidSplitParentIds(prevYear));
         } catch (Exception e) {
-            android.util.Log.w("FinMana-Sync", "Previous-year split sync skipped", e);
+            android.util.Log.w("FinMana-Sync", text(R.string.sync_prev_year_split_skipped), e);
         }
         List<MoneyTransaction> splitUnsynced = transactionDao.unsynced();
         Map<String, List<MoneyTransaction>> desiredParts = new LinkedHashMap<>();
@@ -393,7 +405,7 @@ public class TransactionRepository {
         splitAliases.putAll(currentSplitAliases);
         sheetsSync.pushSplitTransactions(token, splitUnsynced, desiredParts, splitAliases);
 
-        step++; progress.onStep(step, totalSteps, "Đẩy giao dịch lên Sheet...");
+        step++; progress.onStep(step, totalSteps, text(R.string.sync_step_push_transactions));
         List<MoneyTransaction> unsynced = transactionDao.unsynced();
         List<MoneyTransaction> toPush = new java.util.ArrayList<>();
         for (MoneyTransaction tx : unsynced) {
@@ -411,7 +423,7 @@ public class TransactionRepository {
             result.pushed = toPush.size();
         }
 
-        step++; progress.onStep(step, totalSteps, "Đồng bộ danh mục...");
+        step++; progress.onStep(step, totalSteps, text(R.string.sync_step_sync_categories));
         List<Category> unsyncedCats = categoryDao.getAllList();
         List<Category> catsToPush = new java.util.ArrayList<>();
         for (Category cat : unsyncedCats) {
@@ -589,7 +601,8 @@ public class TransactionRepository {
 
         for (String parentId : parentsToCheck) {
             if (invalid.contains(parentId)) {
-                android.util.Log.w("FinMana-Sync", "Bỏ merge split có dòng lỗi: " + parentId);
+                android.util.Log.w("FinMana-Sync",
+                    text(R.string.sync_skip_invalid_split, parentId));
                 continue;
             }
             MoneyTransaction parent = transactionDao.getBySyncId(parentId);
@@ -701,12 +714,21 @@ public class TransactionRepository {
     }
 
     public static class SyncResult {
+        private final Context context;
         public int pushed = 0;
         public int pulled = 0;
         public int updated = 0;
         public int categoriesPushed = 0;
         public int categoriesPulled = 0;
         private final java.util.Set<String> updatedIds = new java.util.LinkedHashSet<>();
+
+        public SyncResult() {
+            this(null);
+        }
+
+        SyncResult(Context context) {
+            this.context = context;
+        }
 
         /** syncId prefix + first differing field, so the sync report can explain each update. */
         public final java.util.List<String> updateDetails = new java.util.ArrayList<>();
@@ -725,7 +747,33 @@ public class TransactionRepository {
             }
         }
 
+        private Context localizedContext() {
+            return AppLocale.localizedContext(context);
+        }
+
+        private String quantity(int resourceId, int count) {
+            return localizedContext().getResources().getQuantityString(resourceId, count, count);
+        }
+
         public String summary() {
+            // The no-context constructor is used by local JVM tests; production results always
+            // carry the repository's localized application context.
+            if (context == null) return legacySummary();
+            if (pushed == 0 && pulled == 0 && updated == 0
+                    && categoriesPushed == 0 && categoriesPulled == 0) {
+                return localizedContext().getString(R.string.sync_result_no_changes);
+            }
+            String details = updateDetails.isEmpty() ? "" : localizedContext().getString(
+                R.string.sync_update_details_format, String.join("; ", updateDetails));
+            return localizedContext().getString(R.string.sync_result_summary,
+                quantity(R.plurals.sync_pushed_transactions, pushed),
+                quantity(R.plurals.sync_pulled_transactions, pulled),
+                quantity(R.plurals.sync_updated_transactions, updated),
+                quantity(R.plurals.sync_pushed_categories, categoriesPushed),
+                quantity(R.plurals.sync_pulled_categories, categoriesPulled), details);
+        }
+
+        private String legacySummary() {
             StringBuilder sb = new StringBuilder();
             if (pushed > 0) sb.append("Đã đẩy ").append(pushed).append(" gd");
             if (pulled > 0) {

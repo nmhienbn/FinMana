@@ -3,6 +3,10 @@ package com.finmana.app;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.RadioGroup;
+
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 
 import com.finmana.app.data.AppSettings;
 import com.finmana.app.data.SettingsStore;
@@ -26,7 +30,7 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_appearance; }
     @Override
-    protected String getToolbarTitle() { return "Giao diện"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_appearance_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,7 +43,10 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
             findViewById(R.id.cardThemeDark),
             findViewById(R.id.cardThemeSystem)
         };
-        String[] themeLabels = {"Sáng", "Tối", "Theo hệ thống"};
+        String[] themeLabels = {
+            getString(R.string.settings_theme_light), getString(R.string.settings_theme_dark),
+            getString(R.string.settings_theme_system)
+        };
         for (int i = 0; i < themeCards.length; i++) {
             int index = i;
             themeCards[i].setContentDescription(themeLabels[i]);
@@ -65,6 +72,7 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
         }
         updateColorSelection(settings.colorSeed);
 
+        bindLanguageSelection();
         bindSwitchRow(R.id.rowAnimation, R.id.switchAnimation);
         bindSwitchRow(R.id.rowCategoryIcon, R.id.switchCategoryIcon);
         bindSwitchRow(R.id.rowProminentBalance, R.id.switchProminentBalance);
@@ -103,6 +111,22 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
             colorCards[i].setChecked(selected);
             colorChecks[i].setVisibility(selected ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void bindLanguageSelection() {
+        RadioGroup languages = findViewById(R.id.radioGroupLanguage);
+        String languageTags = AppCompatDelegate.getApplicationLocales().toLanguageTags();
+        languages.check(languageTags.startsWith("en") ? R.id.radioLanguageEnglish
+            : languageTags.startsWith("vi") ? R.id.radioLanguageVietnamese
+            : R.id.radioLanguageSystem);
+        languages.setOnCheckedChangeListener((group, checkedId) -> {
+            String tags = checkedId == R.id.radioLanguageEnglish ? "en"
+                : checkedId == R.id.radioLanguageVietnamese ? "vi" : "";
+            if (tags.equals(AppCompatDelegate.getApplicationLocales().toLanguageTags())) return;
+            AppCompatDelegate.setApplicationLocales(tags.isEmpty()
+                ? LocaleListCompat.getEmptyLocaleList()
+                : LocaleListCompat.forLanguageTags(tags));
+        });
     }
 
     private void bindSwitchRow(int rowId, int switchId) {

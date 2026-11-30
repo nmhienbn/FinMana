@@ -34,7 +34,7 @@ public class SettingsAiActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_ai; }
     @Override
-    protected String getToolbarTitle() { return "AI & tự động phân loại"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_ai_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,7 +48,11 @@ public class SettingsAiActivity extends BaseSettingsActivity {
         chipGroupExcluded = findViewById(R.id.chipGroupExcluded);
 
         ChipGroup chipGroupProvider = findViewById(R.id.chipGroupProvider);
-        String[] providers = {"OpenAI", "Gemini", "OpenAI Compatible"};
+        String[] providers = {
+            getString(R.string.settings_ai_provider_openai),
+            getString(R.string.settings_ai_provider_gemini),
+            getString(R.string.settings_ai_provider_openai_compatible)
+        };
         for (String p : providers) {
             Chip chip = new Chip(this);
             chip.setText(p);
@@ -65,12 +69,12 @@ public class SettingsAiActivity extends BaseSettingsActivity {
             String key = getText(editApiKey);
             String model = getText(spinnerModel);
             viewModel.saveAi(url, key, model);
-            Toast.makeText(this, "Đã lưu cấu hình AI", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.settings_ai_configuration_saved, Toast.LENGTH_SHORT).show();
         });
 
         Button btnTestAi = findViewById(R.id.btnTestAi);
         btnTestAi.setOnClickListener(v ->
-            Toast.makeText(this, "Đang test kết nối...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_ai_testing_connection, Toast.LENGTH_SHORT).show());
 
         Button btnAddExcluded = findViewById(R.id.btnAddExcluded);
         btnAddExcluded.setOnClickListener(v -> showAddExcludedDialog());
@@ -100,7 +104,8 @@ public class SettingsAiActivity extends BaseSettingsActivity {
             Chip chip = new Chip(this);
             chip.setText(app.appName);
             chip.setCloseIconVisible(true);
-            chip.setCloseIconContentDescription("Bỏ loại trừ " + app.appName);
+            chip.setCloseIconContentDescription(
+                getString(R.string.settings_ai_remove_excluded_description, app.appName));
             chip.setOnCloseIconClickListener(v -> viewModel.removeExcludedApp(app.packageName));
             chipGroupExcluded.addView(chip);
         }
@@ -118,20 +123,20 @@ public class SettingsAiActivity extends BaseSettingsActivity {
                     checked[i] = false;
                 }
                 if (items.length == 0) {
-                    Toast.makeText(this, "Chưa có ứng dụng nào gửi thông báo", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.settings_ai_no_apps, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 new MaterialAlertDialogBuilder(this)
-                    .setTitle("Chọn ứng dụng loại trừ")
+                    .setTitle(R.string.settings_ai_select_excluded_title)
                     .setMultiChoiceItems(items, checked, (d, which, isChecked) -> {})
-                    .setPositiveButton("Loại trừ", (d, w) -> {
+                    .setPositiveButton(R.string.settings_ai_exclude, (d, w) -> {
                         for (int i = 0; i < known.size(); i++) {
                             if (checked[i]) {
                                 viewModel.addExcludedApp(known.get(i).sourcePackage, known.get(i).sourceName);
                             }
                         }
                     })
-                    .setNegativeButton("Hủy", null)
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show();
             });
         });
@@ -141,20 +146,20 @@ public class SettingsAiActivity extends BaseSettingsActivity {
         String url = getText(editApiUrl);
         String key = getText(editApiKey);
         if (url.isEmpty() || key.isEmpty()) {
-            Toast.makeText(this, "Nhập API URL và API Key trước", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.settings_ai_enter_credentials, Toast.LENGTH_SHORT).show();
             return;
         }
         btnFetchModels.setEnabled(false);
-        btnFetchModels.setText("Đang tải...");
+        btnFetchModels.setText(R.string.settings_ai_loading);
         executor.execute(() -> {
             var aiParser = ((FinManaApplication) getApplication()).getAiParser();
             List<String> models = aiParser.fetchModels(url, key);
             if (isDestroyed()) return;
             runOnUiThread(() -> {
                 btnFetchModels.setEnabled(true);
-                btnFetchModels.setText("Lấy danh sách model");
+                btnFetchModels.setText(R.string.settings_ai_fetch_models);
                 if (models == null || models.isEmpty()) {
-                    Toast.makeText(this, "Không lấy được danh sách model", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.settings_ai_fetch_models_failed, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 NonFilteringArrayAdapter<String> adapter = new NonFilteringArrayAdapter<>(this,

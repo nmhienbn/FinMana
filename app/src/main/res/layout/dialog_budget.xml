@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:hint="Danh mục chi tiêu"
+        android:hint="@string/budget_category_hint"
         app:endIconMode="dropdown_menu">
 
         <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -29,8 +29,8 @@
         style="@style/Widget.FinMana.TextInputLayout.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Hạn mức mỗi tháng"
-        app:suffixText="đ">
+        android:hint="@string/budget_monthly_limit_hint"
+        app:suffixText="@string/amount_suffix_d">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editBudgetLimit"

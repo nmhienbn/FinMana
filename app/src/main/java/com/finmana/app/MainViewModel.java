@@ -1,6 +1,7 @@
 package com.finmana.app;
 
 import android.app.Application;
+import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -26,6 +27,7 @@ import java.util.concurrent.Executors;
 
 public class MainViewModel extends AndroidViewModel {
     private final FinManaApplication app;
+    private final Context context;
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
 
     public final LiveData<List<MoneyTransaction>> activeTransactions;
@@ -67,6 +69,7 @@ public class MainViewModel extends AndroidViewModel {
     public MainViewModel(@NonNull Application application) {
         super(application);
         app = (FinManaApplication) application;
+        context = application.getApplicationContext();
         activeTransactions = app.getRepository().getActiveTransactions();
         deletedTransactions = app.getRepository().getDeletedTransactions();
         deletedParts = app.getRepository().getDeletedParts();
@@ -83,22 +86,23 @@ public class MainViewModel extends AndroidViewModel {
             }
             WorkInfo.State state = selected.getState();
             if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) {
-                String waitingMessage = selected.getRunAttemptCount() > 0
-                    ? "Đang chờ thử lại..." : "Đang xếp hàng đồng bộ...";
+                String waitingMessage = AppLocale.localizedContext(context).getString(selected.getRunAttemptCount() > 0
+                    ? R.string.sync_waiting_retry : R.string.sync_waiting_queue);
                 syncState.setValue(SyncState.running(0, 0, waitingMessage));
             } else if (state == WorkInfo.State.RUNNING) {
                 int step = selected.getProgress().getInt(SyncWorker.KEY_STEP, 0);
                 int total = selected.getProgress().getInt(SyncWorker.KEY_TOTAL, 0);
                 String message = selected.getProgress().getString(SyncWorker.KEY_MESSAGE);
                 syncState.setValue(SyncState.running(step, total,
-                    message == null ? "Đang đồng bộ..." : message));
+                    message == null ? AppLocale.localizedContext(context).getString(R.string.sync_in_progress) : message));
             } else if (state == WorkInfo.State.SUCCEEDED) {
                 String summary = selected.getOutputData().getString(SyncWorker.KEY_SUMMARY);
-                syncState.setValue(SyncState.done(summary == null ? "Đồng bộ hoàn tất" : summary));
+                syncState.setValue(SyncState.done(summary == null
+                    ? AppLocale.localizedContext(context).getString(R.string.sync_completed) : summary));
             } else if (state == WorkInfo.State.FAILED) {
                 String error = selected.getOutputData().getString(SyncWorker.KEY_ERROR);
-                syncState.setValue(SyncState.done("Lỗi đồng bộ: "
-                    + (error == null ? "Vui lòng thử lại" : error)));
+                String detail = error == null ? AppLocale.localizedContext(context).getString(R.string.sync_try_again) : error;
+                syncState.setValue(SyncState.done(AppLocale.localizedContext(context).getString(R.string.sync_failed, detail)));
             }
         });
     }
@@ -113,7 +117,7 @@ public class MainViewModel extends AndroidViewModel {
             transaction.note = note.trim();
             transaction.category = category.trim();
             app.getRepository().update(transaction);
-            status.postValue("Đã cập nhật giao dịch");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_transaction_updated));
         });
     }
 
@@ -125,35 +129,35 @@ public class MainViewModel extends AndroidViewModel {
             app.getRepository().updateFinancialDetails(transaction, note, category,
                 advancedAmount, debtParty, reimbursementForSyncId,
                 internalTransfer, accountFrom, accountTo);
-            status.postValue("Đã cập nhật giao dịch và công nợ");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_transaction_debt_updated));
         });
     }
 
     public void softDelete(MoneyTransaction transaction) {
         executor.execute(() -> {
             app.getRepository().softDelete(transaction.id);
-            status.postValue("Đã chuyển vào thùng rác");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_moved_to_trash));
         });
     }
 
     public void restore(MoneyTransaction transaction) {
         executor.execute(() -> {
             app.getRepository().restore(transaction.id);
-            status.postValue("Đã khôi phục giao dịch");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_transaction_restored));
         });
     }
 
     public void permanentDelete(MoneyTransaction transaction) {
         executor.execute(() -> {
             app.getRepository().permanentDelete(transaction);
-            status.postValue("Đã xóa vĩnh viễn");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_permanently_deleted));
         });
     }
 
     public void saveAi(String apiUrl, String apiKey, String model) {
         executor.execute(() -> {
             app.getSettingsStore().saveAi(apiUrl, apiKey, model);
-            status.postValue("Đã lưu cấu hình AI");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_ai_settings_saved));
         });
     }
 
@@ -172,42 +176,42 @@ public class MainViewModel extends AndroidViewModel {
     public void saveBudget(String category, long monthlyLimit) {
         executor.execute(() -> {
             app.getDatabase().budgetDao().upsert(new Budget(category.trim(), monthlyLimit));
-            status.postValue("Đã lưu ngân sách");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_budget_saved));
         });
     }
 
     public void removeBudget(String category) {
         executor.execute(() -> {
             app.getDatabase().budgetDao().delete(category);
-            status.postValue("Đã xóa ngân sách");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_budget_deleted));
         });
     }
 
     public void addCategory(String name, TransactionType type) {
         executor.execute(() -> {
             app.getRepository().insertCategory(new Category(name, type));
-            status.postValue("Đã thêm danh mục");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_category_added));
         });
     }
 
     public void removeCategory(String name, TransactionType type) {
         executor.execute(() -> {
             app.getRepository().deleteCategory(name, type.name());
-            status.postValue("Đã xóa danh mục");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_category_deleted));
         });
     }
 
     public void addExcludedApp(String packageName, String appName) {
         executor.execute(() -> {
             app.getDatabase().excludedAppDao().insert(new ExcludedApp(packageName, appName));
-            status.postValue("Đã loại trừ " + appName);
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_app_excluded, appName));
         });
     }
 
     public void removeExcludedApp(String packageName) {
         executor.execute(() -> {
             app.getDatabase().excludedAppDao().delete(packageName);
-            status.postValue("Đã bỏ loại trừ");
+            status.postValue(AppLocale.localizedContext(context).getString(R.string.status_app_exclusion_removed));
         });
     }
 

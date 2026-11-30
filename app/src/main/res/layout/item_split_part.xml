@@ -30,7 +30,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Xóa phần"
+                android:contentDescription="@string/split_remove_part_action"
                 android:src="@drawable/ic_close"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -40,11 +40,11 @@
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:hint="Số tiền"
-            app:endIconContentDescription="Lấy phần còn lại"
+            android:hint="@string/amount_hint"
+            app:endIconContentDescription="@string/split_part_use_remaining"
             app:endIconDrawable="@drawable/ic_download"
             app:endIconMode="custom"
-            app:suffixText="₫">
+            app:suffixText="@string/amount_suffix_dong">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editSplitPartAmount"
@@ -79,7 +79,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Ghi chú phần">
+            android:hint="@string/split_part_note_hint">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editSplitPartNote"
@@ -100,7 +100,7 @@
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Cho ai"
+            android:hint="@string/split_part_recipient_hint"
             android:visibility="gone">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -116,7 +116,7 @@
             style="@style/Widget.FinMana.TextInputLayout.Dropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Hoàn cho khoản ứng"
+            android:hint="@string/reimbursement_hint"
             android:visibility="gone"
             app:endIconMode="dropdown_menu">
 

@@ -20,29 +20,29 @@ public class SettingsDataActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_data; }
     @Override
-    protected String getToolbarTitle() { return "Dữ liệu & sao lưu"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_data_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         findViewById(R.id.btnExportCsv).setOnClickListener(v ->
-            Toast.makeText(this, "Xuất CSV...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_export_csv, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.btnExportExcel).setOnClickListener(v ->
-            Toast.makeText(this, "Xuất Excel...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_export_excel, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.btnExportSheets).setOnClickListener(v ->
-            Toast.makeText(this, "Xuất Google Sheet...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_export_sheets, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.btnBackup).setOnClickListener(v ->
-            Toast.makeText(this, "Tạo bản sao lưu...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_creating_backup, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.btnRestore).setOnClickListener(v ->
-            Toast.makeText(this, "Khôi phục từ file...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_restoring_file, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.btnRestoreAll).setOnClickListener(v ->
-            Toast.makeText(this, "Khôi phục giao dịch...", Toast.LENGTH_SHORT).show());
+            Toast.makeText(this, R.string.settings_data_restoring_transactions, Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.cardRecycleBin).setOnClickListener(v ->
             startActivity(new android.content.Intent(this, RecycleBinActivity.class)));
@@ -55,9 +55,9 @@ public class SettingsDataActivity extends BaseSettingsActivity {
         if (syncCheckRunning) return;
         syncCheckRunning = true;
         btnCheckSync.setEnabled(false);
-        btnCheckSync.setText("Đang kiểm tra...");
+        btnCheckSync.setText(R.string.settings_data_checking_sync);
         List<String> lines = new ArrayList<>();
-        lines.add("Bắt đầu kiểm tra đồng bộ…");
+        lines.add(getString(R.string.settings_data_sync_check_started));
 
         new Thread(() -> {
             try {
@@ -65,22 +65,24 @@ public class SettingsDataActivity extends BaseSettingsActivity {
                 TransactionRepository.SyncResult result = app.getRepository().syncAll(
                     (step, total, message) -> {
                         synchronized (lines) {
-                            lines.add(step > 0 ? "[" + step + "/" + total + "] " + message : message);
+                            lines.add(step > 0
+                                ? getString(R.string.settings_data_sync_step, step, total, message)
+                                : message);
                         }
                     });
                 synchronized (lines) {
-                    lines.add("HOÀN TẤT: " + result.summary());
+                    lines.add(getString(R.string.settings_data_sync_complete, result.summary()));
                 }
             } catch (Exception e) {
                 android.util.Log.e("FinMana-Sync", "Sync diagnostic failed", e);
                 synchronized (lines) {
-                    lines.add("THẤT BẠI: " + diagnosticMessage(e));
+                    lines.add(getString(R.string.settings_data_sync_failed, diagnosticMessage(e)));
                 }
             }
             runOnUiThread(() -> {
                 syncCheckRunning = false;
                 btnCheckSync.setEnabled(true);
-                btnCheckSync.setText("Kiểm tra đồng bộ");
+                btnCheckSync.setText(R.string.settings_data_check_sync);
                 if (!isFinishing() && !isDestroyed()) showDiagnosticDialog(lines);
             });
         }, "FinMana-Sync-Diagnostic").start();
@@ -108,9 +110,9 @@ public class SettingsDataActivity extends BaseSettingsActivity {
         ScrollView scrollView = new ScrollView(this);
         scrollView.addView(logView);
         new AlertDialog.Builder(this)
-            .setTitle("Kiểm tra đồng bộ")
+            .setTitle(R.string.settings_data_check_sync)
             .setView(scrollView)
-            .setPositiveButton("Đóng", null)
+            .setPositiveButton(R.string.action_close, null)
             .show();
     }
 }

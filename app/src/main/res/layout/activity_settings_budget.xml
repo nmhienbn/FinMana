@@ -24,7 +24,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Ngân sách"
+                android:text="@string/settings_budget_row_title"
                 android:textAppearance="@style/TextAppearance.FinMana.Headline"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -32,7 +32,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Theo dõi hạn mức chi tiêu của bạn"
+                android:text="@string/settings_budget_screen_description"
                 android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -59,7 +59,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Tổng ngân sách tháng này"
+                        android:text="@string/settings_budget_total_this_month"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -118,7 +118,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hạn mức theo danh mục"
+                    android:text="@string/settings_budget_category_limits_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -127,7 +127,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Đặt hạn mức chi tiêu áp dụng cho tháng hiện tại"
+                    android:text="@string/settings_budget_category_limits_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -136,7 +136,7 @@
                     style="@style/Widget.FinMana.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Đặt ngân sách"
+                    android:text="@string/settings_budget_set"
                     app:icon="@drawable/ic_add" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -177,7 +177,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Chưa có ngân sách nào"
+                    android:text="@string/settings_budget_empty_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -187,7 +187,7 @@
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
                     android:gravity="center"
-                    android:text="Tạo hạn mức để kiểm soát chi tiêu hằng tháng"
+                    android:text="@string/settings_budget_empty_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -196,7 +196,7 @@
                     style="@style/Widget.FinMana.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Đặt ngân sách" />
+                    android:text="@string/settings_budget_set" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

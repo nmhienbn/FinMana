@@ -23,7 +23,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tổng quan"
+                android:text="@string/dashboard_title"
                 android:textAppearance="@style/TextAppearance.FinMana.Headline"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="20dp"
-                android:text="Dòng tiền, công nợ và tích lũy của bạn"
+                android:text="@string/dashboard_description"
                 android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -49,7 +49,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Ngày" />
+                    android:text="@string/dashboard_period_day" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/periodWeek"
@@ -57,7 +57,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Tuần" />
+                    android:text="@string/dashboard_period_week" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/periodMonth"
@@ -65,7 +65,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Tháng" />
+                    android:text="@string/dashboard_period_month" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/periodQuarter"
@@ -73,7 +73,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Quý" />
+                    android:text="@string/dashboard_period_quarter" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/periodYear"
@@ -81,7 +81,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Năm" />
+                    android:text="@string/dashboard_period_year" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <LinearLayout
@@ -96,12 +96,12 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:contentDescription="Kỳ trước"
+                    android:contentDescription="@string/dashboard_previous_period"
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
                     android:minWidth="48dp"
                     android:padding="0dp"
-                    android:text="‹"
+                    android:text="@string/dashboard_previous_period_symbol"
                     android:textSize="28sp" />
 
                 <TextView
@@ -118,12 +118,12 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:contentDescription="Kỳ sau"
+                    android:contentDescription="@string/dashboard_next_period"
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
                     android:minWidth="48dp"
                     android:padding="0dp"
-                    android:text="›"
+                    android:text="@string/dashboard_next_period_symbol"
                     android:textSize="28sp" />
             </LinearLayout>
 
@@ -142,7 +142,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Thu chi thực trong kỳ"
+                        android:text="@string/dashboard_net_cash_flow"
                         android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -207,7 +207,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Thu nhập"
+                                    android:text="@string/transaction_income"
                                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -258,7 +258,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Chi tiêu"
+                                    android:text="@string/transaction_expense"
                                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -291,7 +291,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chuyển sang tài khoản tích lũy"
+                            android:text="@string/dashboard_internal_transfer"
                             android:textAppearance="@style/TextAppearance.FinMana.Label"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -312,7 +312,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:minHeight="48dp"
-                        android:text="Ẩn thu hộ / chi hộ"
+                        android:text="@string/dashboard_hide_proxy"
                         android:textAppearance="@style/TextAppearance.FinMana.BodySmall" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -374,7 +374,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Chạm để bổ sung ghi chú trong kỳ này"
+                            android:text="@string/dashboard_missing_notes_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="@color/warning" />
                     </LinearLayout>
@@ -411,7 +411,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Ngân sách tháng này"
+                            android:text="@string/dashboard_budget_this_month"
                             android:textAppearance="@style/TextAppearance.FinMana.Title"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -421,7 +421,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:minHeight="48dp"
-                            android:text="Thiết lập" />
+                            android:text="@string/dashboard_set_up" />
                     </LinearLayout>
 
                     <include
@@ -454,7 +454,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:text="Top danh mục chi tiêu"
+                        android:text="@string/dashboard_top_expense_categories"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -488,7 +488,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Công nợ phải thu"
+                        android:text="@string/dashboard_debt_receivable"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -531,7 +531,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:text="Biểu đồ thu / chi"
+                        android:text="@string/dashboard_income_expense_chart"
                         android:textAppearance="@style/TextAppearance.FinMana.Title"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -563,7 +563,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Thêm giao dịch"
-        android:text="Thêm"
+        android:contentDescription="@string/transactions_add_transaction"
+        android:text="@string/action_add"
         app:icon="@drawable/ic_add" />
 </FrameLayout>

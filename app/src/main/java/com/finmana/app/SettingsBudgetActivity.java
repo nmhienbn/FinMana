@@ -16,7 +16,7 @@ public class SettingsBudgetActivity extends AppCompatActivity {
         setContentView(R.layout.activity_settings_base);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle("Ngân sách tháng");
+        toolbar.setTitle(R.string.settings_budget_title);
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         if (savedInstanceState == null) {

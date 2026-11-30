@@ -63,7 +63,7 @@
                     android:background="@drawable/bg_warning_badge"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
-                    android:text="Chưa ghi chú"
+                    android:text="@string/note_missing"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="@color/warning"
                     android:visibility="gone" />
@@ -126,7 +126,7 @@
                 android:layout_height="14dp"
                 android:layout_gravity="end"
                 android:layout_marginTop="6dp"
-                android:contentDescription="Chờ đồng bộ"
+                android:contentDescription="@string/transaction_pending_sync"
                 android:src="@drawable/ic_cloud_off"
                 android:visibility="gone"
                 app:tint="?attr/colorOnSurfaceVariant" />

@@ -4,6 +4,6 @@
     <item
         android:id="@+id/action_recycle_bin"
         android:icon="@drawable/ic_recycle_bin"
-        android:title="Thùng rác"
+        android:title="@string/recycle_bin_title"
         app:showAsAction="never" />
 </menu>

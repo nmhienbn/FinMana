@@ -26,7 +26,7 @@ public class SettingsCategoryActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_category; }
     @Override
-    protected String getToolbarTitle() { return "Danh mục"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_category_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,16 +54,19 @@ public class SettingsCategoryActivity extends BaseSettingsActivity {
         chipGroupIncome.removeAllViews();
         chipGroupExpense.removeAllViews();
         for (Category cat : categories) {
+            String displayName = DisplayLabels.category(this, cat.name);
             Chip chip = new Chip(this);
-            chip.setText(cat.name);
+            chip.setText(displayName);
             chip.setCloseIconVisible(true);
-            chip.setCloseIconContentDescription("Xóa danh mục " + cat.name);
+            chip.setCloseIconContentDescription(
+                getString(R.string.settings_category_delete_description, displayName));
             chip.setOnCloseIconClickListener(v ->
                 new MaterialAlertDialogBuilder(this)
-                    .setTitle("Xóa danh mục?")
-                    .setMessage("Xóa \"" + cat.name + "\"?")
-                    .setPositiveButton("Xóa", (d, w) -> viewModel.removeCategory(cat.name, cat.getType()))
-                    .setNegativeButton("Hủy", null)
+                    .setTitle(R.string.settings_category_delete_title)
+                    .setMessage(getString(R.string.settings_category_delete_message, displayName))
+                    .setPositiveButton(R.string.action_delete,
+                        (d, w) -> viewModel.removeCategory(cat.name, cat.getType()))
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show());
             if (cat.typeStr.equals(TransactionType.INCOME.name())) {
                 chipGroupIncome.addView(chip);
@@ -79,16 +82,18 @@ public class SettingsCategoryActivity extends BaseSettingsActivity {
         TextInputEditText editName = dialogView.findViewById(R.id.editCategoryName);
         AutoCompleteTextView spinnerType = dialogView.findViewById(R.id.spinnerCategoryType);
 
-        String[] typeLabels = {"Thu nhập", "Chi tiêu"};
+        String[] typeLabels = {
+            getString(R.string.transaction_income), getString(R.string.transaction_expense)
+        };
         NonFilteringArrayAdapter<String> typeAdapter = new NonFilteringArrayAdapter<>(this,
             android.R.layout.simple_dropdown_item_1line, Arrays.asList(typeLabels));
         spinnerType.setAdapter(typeAdapter);
         spinnerType.setText(typeLabels[1], false);
 
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Thêm danh mục")
+            .setTitle(R.string.add_category)
             .setView(dialogView)
-            .setPositiveButton("Thêm", (d, w) -> {
+            .setPositiveButton(R.string.action_add, (d, w) -> {
                 String name = editName.getText() != null ? editName.getText().toString().trim() : "";
                 String typeLabel = spinnerType.getText().toString();
                 if (name.isEmpty()) return;
@@ -96,7 +101,7 @@ public class SettingsCategoryActivity extends BaseSettingsActivity {
                     ? TransactionType.INCOME : TransactionType.EXPENSE;
                 viewModel.addCategory(name, type);
             })
-            .setNegativeButton("Hủy", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show();
     }
 }

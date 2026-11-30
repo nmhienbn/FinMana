@@ -28,7 +28,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Xuất dữ liệu"
+                    android:text="@string/settings_data_export_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Lưu giao dịch ở định dạng phù hợp với bạn"
+                    android:text="@string/settings_data_export_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -46,7 +46,7 @@
                     style="@style/Widget.FinMana.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Xuất Excel" />
+                    android:text="@string/settings_data_export_excel_action" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportSheets"
@@ -54,7 +54,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Xuất Google Sheet" />
+                    android:text="@string/settings_data_export_sheets_action" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportCsv"
@@ -62,7 +62,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Xuất CSV" />
+                    android:text="@string/settings_data_export_csv_action" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -81,7 +81,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Dọn dữ liệu"
+                    android:text="@string/settings_data_cleanup_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface"
                     android:layout_marginBottom="12dp" />
@@ -120,7 +120,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Thùng rác"
+                                android:text="@string/recycle_bin_title"
                                 android:textAppearance="@style/TextAppearance.FinMana.Body"
                                 android:textColor="?attr/colorOnSurface" />
 
@@ -128,7 +128,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Xem và khôi phục giao dịch đã xóa"
+                                android:text="@string/settings_data_recycle_bin_description"
                                 android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
@@ -149,7 +149,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Khôi phục giao dịch đã xóa" />
+                    android:text="@string/settings_data_restore_deleted" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -167,7 +167,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sao lưu"
+                    android:text="@string/settings_data_backup_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -176,7 +176,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Giữ một bản sao dữ liệu để khôi phục khi cần"
+                    android:text="@string/settings_data_backup_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -185,7 +185,7 @@
                     style="@style/Widget.FinMana.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Khôi phục từ file" />
+                    android:text="@string/settings_data_restore_file" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBackup"
@@ -193,7 +193,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Tạo bản sao lưu" />
+                    android:text="@string/settings_data_create_backup" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCheckSync"
@@ -201,7 +201,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Kiểm tra đồng bộ" />
+                    android:text="@string/settings_data_check_sync" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

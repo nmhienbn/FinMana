@@ -3,6 +3,8 @@ package com.finmana.app.google;
 import android.accounts.Account;
 import android.content.Context;
 
+import com.finmana.app.AppLocale;
+import com.finmana.app.R;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SettingsStore;
@@ -80,6 +82,7 @@ public class GoogleSheetsSync {
     }
 
     public static class SyncStats {
+        private final Context context;
         public int sheetsNormalized;
         public int appended;
         public int remotelyUpdated;
@@ -87,13 +90,25 @@ public class GoogleSheetsSync {
         public int syncIdsWritten;
         public int errors;
 
+        SyncStats(Context context) {
+            this.context = context;
+        }
+
+        private String quantity(int resourceId, int count) {
+            return AppLocale.localizedContext(context).getResources()
+                .getQuantityString(resourceId, count, count);
+        }
+
         public String summary() {
-            return "Bảng chuẩn hóa: " + sheetsNormalized
-                + "; đẩy mới: " + appended
-                + "; cập nhật dòng Sheet: " + remotelyUpdated
-                + "; đọc từ Sheet: " + pulled
-                + "; ghi syncId: " + syncIdsWritten
-                + "; lỗi: " + errors;
+            synchronized (this) {
+                return context.getString(R.string.sync_stats_summary,
+                    quantity(R.plurals.sync_stats_sheets_normalized, sheetsNormalized),
+                    quantity(R.plurals.sync_stats_appended, appended),
+                    quantity(R.plurals.sync_stats_remote_rows_updated, remotelyUpdated),
+                    quantity(R.plurals.sync_stats_rows_pulled, pulled),
+                    quantity(R.plurals.sync_stats_sync_ids_written, syncIdsWritten),
+                    quantity(R.plurals.sync_stats_errors, errors));
+            }
         }
     }
 
@@ -149,12 +164,21 @@ public class GoogleSheetsSync {
     private final OkHttpClient client = new OkHttpClient();
     private final Map<String, SpreadsheetState> spreadsheetStates = new HashMap<>();
     private final Map<Integer, Set<String>> invalidSplitParentsByYear = new HashMap<>();
-    private final SyncStats stats = new SyncStats();
+    private final SyncStats stats;
     private DiagnosticListener diagnosticListener;
 
     public GoogleSheetsSync(Context context, SettingsStore settingsStore) {
-        this.context = context;
+        this.context = context.getApplicationContext();
         this.settingsStore = settingsStore;
+        stats = new SyncStats(this.context);
+    }
+
+    public Context localizedContext() {
+        return AppLocale.localizedContext(context);
+    }
+
+    private String text(int resourceId, Object... args) {
+        return localizedContext().getString(resourceId, args);
     }
 
     /** Starts one cache/logging scope for TransactionRepository.syncAll(). */
@@ -189,7 +213,8 @@ public class GoogleSheetsSync {
         synchronized (stats) { stats.errors++; }
         android.util.Log.w(LOG_TAG, message, error);
         String detail = error.getMessage();
-        log(message + (detail == null || detail.isEmpty() ? "" : ": " + detail));
+        log(detail == null || detail.isEmpty() ? message
+            : text(R.string.sync_log_error_with_detail, message, detail));
     }
 
     private static String sheetRange(String sheetName, String cellRange) {
@@ -209,7 +234,9 @@ public class GoogleSheetsSync {
 
     public String token() throws Exception {
         GoogleSignInAccount signedIn = GoogleSignIn.getLastSignedInAccount(context);
-        if (signedIn == null) throw new IllegalStateException("Bạn cần đăng nhập Google trước.");
+        if (signedIn == null) {
+            throw new IllegalStateException(text(R.string.sync_google_sign_in_required));
+        }
         Account account = signedIn.getAccount();
         if (account == null) account = new Account(signedIn.getEmail(), GoogleAuthUtil.GOOGLE_ACCOUNT_TYPE);
         StringBuilder scopeStr = new StringBuilder("oauth2:");
@@ -258,7 +285,7 @@ public class GoogleSheetsSync {
                     + existing + "?fields=id,trashed");
                 if (file.optBoolean("trashed", false)) throw new IOException("trashed");
                 prepareSpreadsheet(token, existing, year, false);
-                log("Đã tìm thấy spreadsheet FinMana " + year + " từ ID đã lưu (" + existing + ")");
+                log(text(R.string.sync_found_spreadsheet_saved, year, existing));
                 return false;
             } catch (IOException e) {
                 if (isFileGoneError(e)) {
@@ -284,7 +311,7 @@ public class GoogleSheetsSync {
             String foundId = files.getJSONObject(0).getString("id");
             settingsStore.saveSpreadsheetIdForYear(year, foundId);
             prepareSpreadsheet(token, foundId, year, false);
-            log("Đã tìm thấy spreadsheet FinMana " + year + " trong thư mục FinMana");
+            log(text(R.string.sync_found_spreadsheet, year));
             return false;
         }
 
@@ -293,7 +320,7 @@ public class GoogleSheetsSync {
             .put("mimeType", "application/vnd.google-apps.spreadsheet")
             .put("parents", new JSONArray().put(folderId)));
         settingsStore.saveSpreadsheetIdForYear(year, spreadsheetId);
-        log("Đã tạo spreadsheet FinMana " + year + " trong thư mục FinMana");
+        log(text(R.string.sync_created_spreadsheet, year));
 
         // A newly-created Google spreadsheet has one grid sheet whose ID is zero.
         renameDefaultSheet(token, spreadsheetId, "01");
@@ -335,8 +362,7 @@ public class GoogleSheetsSync {
             }
         }
         spreadsheetStates.put(spreadsheetId, state);
-        log("Đã đọc metadata " + spreadsheetId + ": " + state.sheets.size()
-            + " sheet, múi giờ " + state.timeZone);
+        log(text(R.string.sync_metadata_read, spreadsheetId, state.sheets.size(), state.timeZone));
         return state;
     }
 
@@ -368,11 +394,13 @@ public class GoogleSheetsSync {
             new JSONObject().put("addSheet", new JSONObject().put(
                 "properties", new JSONObject().put("title", title)))));
         JSONArray replies = response.optJSONArray("replies");
-        if (replies == null || replies.length() == 0) throw new IOException("addSheet có phản hồi trống: " + title);
+        if (replies == null || replies.length() == 0) {
+            throw new IOException(text(R.string.sync_add_sheet_empty_response, title));
+        }
         JSONObject properties = replies.getJSONObject(0).getJSONObject("addSheet").getJSONObject("properties");
         SheetInfo info = new SheetInfo(properties.getInt("sheetId"), properties.getString("title"));
         state.sheets.put(info.title, info);
-        log("Đã tạo sheet " + title);
+        log(text(R.string.sync_sheet_created, title));
         return info;
     }
 
@@ -388,9 +416,9 @@ public class GoogleSheetsSync {
             applyAddedTable(info, response);
             state.normalizedMonths.add(info.title);
             synchronized (stats) { stats.sheetsNormalized++; }
-            log("Sheet " + info.title + ": đã tạo bảng GiaoDich_" + info.title + " A1:Q2");
+            log(text(R.string.sync_month_table_created, info.title, "GiaoDich_" + info.title));
         } catch (Exception e) {
-            logError("Sheet " + info.title + ": không thể khởi tạo bảng mới; sync vẫn tiếp tục", e);
+            logError(text(R.string.sync_month_table_init_failed, info.title), e);
         }
         applyMonthlyNumberFormats(token, state, info);
     }
@@ -412,7 +440,7 @@ public class GoogleSheetsSync {
                     boldHeader, "userEnteredFormat.textFormat"));
             batchUpdate(token, spreadsheetId, requests);
         } catch (Exception e) {
-            logError("Sheet " + info.title + ": không thể khởi tạo tiêu đề/định dạng", e);
+            logError(text(R.string.sync_aux_init_failed, info.title), e);
         }
     }
 
@@ -477,7 +505,7 @@ public class GoogleSheetsSync {
         applyAddedTable(info, response);
         state.splitSheetNormalized = true;
         synchronized (stats) { stats.sheetsNormalized++; }
-        log("Sheet " + SPLIT_SHEET + ": đã tạo bảng A1:K2");
+        log(text(R.string.sync_split_table_created, SPLIT_SHEET));
     }
 
     private void normalizeSplitSheet(String token, SpreadsheetState state,
@@ -515,8 +543,8 @@ public class GoogleSheetsSync {
         }
         state.splitSheetNormalized = true;
         synchronized (stats) { stats.sheetsNormalized++; }
-        log("Sheet " + SPLIT_SHEET + ": bảng A1:K" + tableEndRow
-            + ", 11 cột chuẩn; xóa " + deletedRows + " dòng trống bên trong");
+        log(text(R.string.sync_split_table_normalized,
+            SPLIT_SHEET, tableEndRow, deletedRows));
     }
 
     private JSONArray readSplitValues(String token, SpreadsheetState state) throws Exception {
@@ -609,7 +637,7 @@ public class GoogleSheetsSync {
             settingsStore.markSheetNumberFormatApplied(state.spreadsheetId, info.title,
                 NUMBER_FORMAT_VERSION);
         } catch (Exception e) {
-            logError("Sheet " + info.title + ": định dạng số thất bại; sync vẫn tiếp tục", e);
+            logError(text(R.string.sync_number_format_failed, info.title), e);
         }
     }
 
@@ -668,10 +696,10 @@ public class GoogleSheetsSync {
                 for (int row = block.endIndex - 1; row >= block.startIndex; row--) values.remove(row);
             }
             synchronized (stats) { stats.sheetsNormalized++; }
-            log("Sheet " + info.title + ": bảng A1:Q" + tableEndRow
-                + ", 17 cột chuẩn; xóa " + deletedRows + " dòng trống bên trong");
+            log(text(R.string.sync_month_table_normalized,
+                info.title, tableEndRow, deletedRows));
         } catch (Exception e) {
-            logError("Sheet " + info.title + ": chuẩn hóa bảng thất bại; sync vẫn tiếp tục", e);
+            logError(text(R.string.sync_month_normalize_failed, info.title), e);
         }
         applyMonthlyNumberFormats(token, state, info);
         return values;
@@ -833,14 +861,18 @@ public class GoogleSheetsSync {
         return table;
     }
 
-    private static void applyAddedTable(SheetInfo info, JSONObject response) throws Exception {
+    private void applyAddedTable(SheetInfo info, JSONObject response) throws Exception {
         JSONArray replies = response.optJSONArray("replies");
-        if (replies == null || replies.length() == 0) throw new IOException("addTable có phản hồi trống");
+        if (replies == null || replies.length() == 0) {
+            throw new IOException(text(R.string.sync_add_table_empty_response));
+        }
         // addTable is the final request in both initialization and normalization batches.
         JSONObject reply = replies.getJSONObject(replies.length() - 1);
         JSONObject table = reply.getJSONObject("addTable").getJSONObject("table");
         info.readTable(table);
-        if (info.tableId.isEmpty()) throw new IOException("addTable không trả về tableId");
+        if (info.tableId.isEmpty()) {
+            throw new IOException(text(R.string.sync_add_table_missing_id));
+        }
     }
 
     private void repairHeadersIfNeeded(String token, String spreadsheetId,
@@ -929,7 +961,7 @@ public class GoogleSheetsSync {
             settingsStore.markSheetNumberFormatApplied(state.spreadsheetId, info.title,
                 NUMBER_FORMAT_VERSION);
         } catch (Exception e) {
-            logError("Sheet " + info.title + ": định dạng số thất bại; sync vẫn tiếp tục", e);
+            logError(text(R.string.sync_number_format_failed, info.title), e);
         }
     }
 
@@ -973,7 +1005,7 @@ public class GoogleSheetsSync {
             }
             putValues(token, newSpreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:B" + rows.length()), rows);
         } catch (Exception e) {
-            logError("Không thể sao chép danh mục từ năm " + (year - 1), e);
+            logError(text(R.string.sync_seed_categories_failed, year - 1), e);
         }
     }
 
@@ -1046,8 +1078,8 @@ public class GoogleSheetsSync {
                     for (MoneyTransaction tx : appendedTransactions) pushedCallback.onPushed(tx);
                 }
             }
-            log("Sheet " + info.title + ": đẩy mới " + appendedTransactions.size()
-                + " giao dịch, cập nhật " + updated + " dòng");
+            log(text(R.string.sync_transactions_pushed,
+                info.title, appendedTransactions.size(), updated));
         }
     }
 
@@ -1142,8 +1174,8 @@ public class GoogleSheetsSync {
                 }
                 synchronized (stats) { stats.appended += plan.appends.size(); }
             }
-            log("Sheet " + SPLIT_SHEET + " (" + year + "): cập nhật " + plan.updates.size()
-                + ", xóa " + plan.removals.size() + ", thêm " + plan.appends.size() + " phần");
+            log(text(R.string.sync_split_transactions_pushed, SPLIT_SHEET, year,
+                plan.updates.size(), plan.removals.size(), plan.appends.size()));
         }
     }
 
@@ -1227,8 +1259,7 @@ public class GoogleSheetsSync {
             if (amount == null || amount <= 0) {
                 invalidParents.add(parentId);
                 synchronized (stats) { stats.errors++; }
-                log("Bỏ toàn bộ phần của " + parentId + " do dòng " + (r + 1)
-                    + " có số tiền không hợp lệ");
+                log(text(R.string.sync_invalid_split_row, parentId, r + 1));
                 continue;
             }
 
@@ -1253,7 +1284,8 @@ public class GoogleSheetsSync {
         if (!invalidParents.isEmpty()) {
             final Set<String> skipped = invalidParents;
             result.removeIf(row -> skipped.contains(row.transaction.parentSyncId));
-            android.util.Log.w(LOG_TAG, "Bỏ merge các split có dòng lỗi: " + skipped);
+            android.util.Log.w(LOG_TAG,
+                text(R.string.sync_invalid_splits_skipped, skipped));
         }
         if (idWrites.length() > 0) {
             post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
@@ -1262,7 +1294,7 @@ public class GoogleSheetsSync {
             synchronized (stats) { stats.syncIdsWritten += generatedIds; }
         }
         synchronized (stats) { stats.pulled += result.size(); }
-        log("Sheet " + SPLIT_SHEET + ": đọc được " + result.size() + " phần");
+        log(text(R.string.sync_split_parts_read, SPLIT_SHEET, result.size()));
         return result;
     }
 
@@ -1350,7 +1382,9 @@ public class GoogleSheetsSync {
                                int rowIndex, MoneyTransaction tx) throws Exception {
         SpreadsheetState state = getSpreadsheetState(token, spreadsheetId);
         SheetInfo info = state.sheets.get(sheetName);
-        if (info == null) throw new IOException("Sheet not found: " + sheetName);
+        if (info == null) {
+            throw new IOException(text(R.string.sync_sheet_not_found, sheetName));
+        }
         List<GoogleSheetsUtils.CellValue> cells = GoogleSheetsUtils.buildCellDataRow(tx, state.timeZone);
         JSONObject update = new JSONObject()
             .put("range", new JSONObject().put("sheetId", info.sheetId)
@@ -1393,18 +1427,19 @@ public class GoogleSheetsSync {
                     } catch (SheetRowParseException e) {
                         skipped++;
                         synchronized (stats) { stats.errors++; }
-                        android.util.Log.w(LOG_TAG, "Bỏ dòng " + monthLabel + "!" + (r + 1), e);
-                        log("Bỏ dòng " + monthLabel + "!" + (r + 1) + ": " + e.getMessage());
+                        String rowLocation = monthLabel + "!" + (r + 1);
+                        android.util.Log.w(LOG_TAG, text(R.string.sync_row_skipped, rowLocation), e);
+                        log(text(R.string.sync_row_skipped_detail, rowLocation, e.getMessage()));
                     }
                 }
                 synchronized (stats) { stats.pulled += monthRows; }
-                log("Sheet " + monthLabel + ": đọc được " + monthRows + " giao dịch");
+                log(text(R.string.sync_transactions_read, monthLabel, monthRows));
             } catch (IOException e) {
                 if (isMissingSheetError(e)) continue;
                 throw e;
             }
         }
-        if (skipped > 0) log("Tổng số dòng Sheet bị bỏ qua do dữ liệu không hợp lệ: " + skipped);
+        if (skipped > 0) log(text(R.string.sync_invalid_rows_skipped, skipped));
         return result;
     }
 
@@ -1450,7 +1485,7 @@ public class GoogleSheetsSync {
             try {
                 pushCategoriesToSpreadsheet(token, categories, spreadsheetId);
             } catch (Exception e) {
-                logError("Không thể đẩy danh mục cho năm " + year, e);
+                logError(text(R.string.sync_push_categories_failed, year), e);
             }
         }
     }
@@ -1476,8 +1511,9 @@ public class GoogleSheetsSync {
             post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
                 + "/values/" + clearRange + ":clear", new JSONObject());
         }
-        log("Danh mục: cập nhật A1:B" + newRowCount
-            + (oldRowCount > newRowCount ? ", xóa phần dư bên dưới" : ""));
+        log(text(oldRowCount > newRowCount
+            ? R.string.sync_categories_updated_cleared : R.string.sync_categories_updated,
+            newRowCount));
     }
 
     public void pushHelper(String token, List<Category> categories,
@@ -1525,22 +1561,25 @@ public class GoogleSheetsSync {
     private SheetRow parseSheetRow(JSONArray row, String timeZone) throws SheetRowParseException {
         Long amount = GoogleSheetsUtils.parseVndAmount(cellValue(row, COL_AMOUNT));
         if (amount != null && amount == 0) {
-            throw new SheetRowParseException(
-                "số tiền = 0 trên Sheet (giữ nguyên dữ liệu trong app)");
+            throw new SheetRowParseException(text(R.string.sync_parse_zero_amount));
         }
-        if (amount == null || amount < 0) throw new SheetRowParseException("Số tiền không hợp lệ");
+        if (amount == null || amount < 0) {
+            throw new SheetRowParseException(text(R.string.sync_parse_invalid_amount));
+        }
         String typeText = cellText(row, COL_TYPE, "");
         TransactionType type;
         try {
             type = TransactionType.valueOf(typeText.toUpperCase(Locale.ROOT));
         } catch (Exception e) {
-            throw new SheetRowParseException("Loại giao dịch không hợp lệ: " + typeText);
+            throw new SheetRowParseException(text(R.string.sync_parse_invalid_type, typeText));
         }
 
         Object rawTime = cellValue(row, COL_TIME);
         Long occurredAt = GoogleSheetsUtils.numberAsDateMillis(rawTime, timeZone);
         if (occurredAt == null) occurredAt = parseLegacyDate(cellText(row, COL_TIME, ""), timeZone);
-        if (occurredAt == null) throw new SheetRowParseException("Thời gian không hợp lệ; không dùng thờigian hiện tại thay thế");
+        if (occurredAt == null) {
+            throw new SheetRowParseException(text(R.string.sync_parse_invalid_time));
+        }
 
         long advanced = 0;
         Long parsedAdvanced = GoogleSheetsUtils.parseVndAmount(cellValue(row, COL_ADVANCED));
@@ -1656,7 +1695,8 @@ public class GoogleSheetsSync {
         for (int attempt = 0; ; attempt++) {
             Request request = builder.header("Authorization", "Bearer " + token).build();
             String url = request.url().toString();
-            android.util.Log.d("FinMana-API", "Request: " + request.method() + " " + url);
+            android.util.Log.d("FinMana-API",
+                text(R.string.sync_api_request, request.method(), url));
             try (Response response = client.newCall(request).execute()) {
                 String body = response.body() != null ? response.body().string() : "";
                 if (response.code() == 429 && attempt < maxRetries) {
@@ -1667,13 +1707,14 @@ public class GoogleSheetsSync {
                             wait = Math.max(1000, Long.parseLong(retryAfter.trim()) * 1000);
                         } catch (NumberFormatException ignored) {}
                     }
-                    android.util.Log.w("FinMana-API", "429 rate limited, retry "
-                        + (attempt + 1) + " in " + wait + "ms");
+                    android.util.Log.w("FinMana-API",
+                        text(R.string.sync_api_rate_limited, attempt + 1, wait));
                     Thread.sleep(wait);
                     continue;
                 }
                 if (!response.isSuccessful()) {
-                    android.util.Log.e("FinMana-API", "HTTP " + response.code() + " for " + url + ": " + body);
+                    android.util.Log.e("FinMana-API",
+                        text(R.string.sync_api_http_error, response.code(), url, body));
                     throw new IOException("Google API HTTP " + response.code() + ": " + body);
                 }
                 return body.isEmpty() ? new JSONObject() : new JSONObject(body);

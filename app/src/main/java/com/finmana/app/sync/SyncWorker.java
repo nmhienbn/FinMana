@@ -7,7 +7,9 @@ import androidx.work.Data;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.finmana.app.AppLocale;
 import com.finmana.app.FinManaApplication;
+import com.finmana.app.R;
 import com.finmana.app.data.TransactionRepository;
 
 /** Runs a complete sync independently from any Activity or Fragment lifecycle. */
@@ -26,6 +28,7 @@ public class SyncWorker extends Worker {
     @Override
     public Result doWork() {
         FinManaApplication app = (FinManaApplication) getApplicationContext();
+        Context context = AppLocale.localizedContext(app);
         try {
             TransactionRepository.SyncResult result = app.getRepository().syncAll(
                 (step, total, message) -> setProgressAsync(new Data.Builder()
@@ -37,8 +40,10 @@ public class SyncWorker extends Worker {
                 .putString(KEY_SUMMARY, result.summary())
                 .build());
         } catch (Exception e) {
-            android.util.Log.e("FinMana-Sync", "Background sync failed", e);
-            String message = e.getMessage() == null ? "Không thể đồng bộ" : e.getMessage();
+            android.util.Log.e("FinMana-Sync",
+                context.getString(R.string.sync_background_failed), e);
+            String message = e.getMessage() == null
+                ? context.getString(R.string.sync_unable) : e.getMessage();
             if (message.length() > 200) message = message.substring(0, 200);
             boolean retryable = message.contains("HTTP 429")
                 || message.matches(".*HTTP 5\\d\\d.*")

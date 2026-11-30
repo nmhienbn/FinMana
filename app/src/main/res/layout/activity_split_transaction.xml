@@ -11,7 +11,7 @@
         android:id="@+id/toolbarSplit"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:title="Tách khoản"
+        android:title="@string/split_transaction_title"
         app:navigationIcon="@drawable/ic_close"
         app:menu="@menu/split_transaction_menu" />
 
@@ -82,7 +82,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Ghi chú chung">
+                        android:hint="@string/split_shared_note">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/editSplitParentNote"
@@ -97,7 +97,7 @@
                         style="@style/Widget.FinMana.Button.Text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Xem thông báo gốc" />
+                        android:text="@string/show_raw_notification" />
 
                     <TextView
                         android:id="@+id/textSplitRaw"
@@ -135,7 +135,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:minHeight="48dp"
-                android:text="+ Thêm phần"
+                android:text="@string/split_add_part"
                 app:icon="@drawable/ic_add" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
@@ -146,5 +146,5 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:minHeight="52dp"
-        android:text="Lưu" />
+        android:text="@string/action_save" />
 </LinearLayout>

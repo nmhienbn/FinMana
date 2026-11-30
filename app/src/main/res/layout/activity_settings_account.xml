@@ -28,7 +28,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Google Sheets"
+                    android:text="@string/settings_account_sheets_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -36,7 +36,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Kết nối tài khoản để đồng bộ giao dịch và danh mục"
+                    android:text="@string/settings_account_sheets_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -97,7 +97,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Đăng nhập Google" />
+                    android:text="@string/settings_account_sign_in_google" />
 
                 <LinearLayout
                     android:id="@+id/layoutSyncProgress"
@@ -130,7 +130,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Đồng bộ ngay"
+                    android:text="@string/settings_account_sync_now"
                     app:icon="@drawable/ic_cloud_upload"
                     app:iconGravity="textStart" />
             </LinearLayout>
@@ -152,7 +152,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tự động đồng bộ"
+                    android:text="@string/settings_account_auto_sync_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -161,7 +161,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Chọn điều kiện đồng bộ phù hợp với bạn"
+                    android:text="@string/settings_account_auto_sync_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -186,7 +186,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Khi có giao dịch mới"
+                            android:text="@string/settings_account_sync_on_transaction"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -195,14 +195,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingEnd="12dp"
-                            android:text="Đồng bộ ngay sau khi ghi nhận giao dịch"
+                            android:text="@string/settings_account_sync_on_transaction_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchAutoSync"
-                        android:contentDescription="Khi có giao dịch mới"
+                        android:contentDescription="@string/settings_account_sync_on_transaction"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -229,7 +229,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Chỉ dùng Wi-Fi"
+                            android:text="@string/settings_account_wifi_only"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -238,14 +238,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingEnd="12dp"
-                            android:text="Không đồng bộ bằng dữ liệu di động"
+                            android:text="@string/settings_account_wifi_only_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchWifiOnly"
-                        android:contentDescription="Chỉ dùng Wi-Fi"
+                        android:contentDescription="@string/settings_account_wifi_only"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -272,7 +272,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Đồng bộ khi pin yếu"
+                            android:text="@string/settings_account_sync_on_low_battery"
                             android:textAppearance="@style/TextAppearance.FinMana.Body"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -281,14 +281,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingEnd="12dp"
-                            android:text="Tiếp tục đồng bộ ngay cả khi pin thấp"
+                            android:text="@string/settings_account_sync_on_low_battery_description"
                             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchLowBattery"
-                        android:contentDescription="Đồng bộ khi pin yếu"
+                        android:contentDescription="@string/settings_account_sync_on_low_battery"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />

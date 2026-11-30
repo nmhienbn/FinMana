@@ -45,10 +45,10 @@ public class RecycleBinFragment extends Fragment {
 
             @Override public void onPermanentDelete(MoneyTransaction tx) {
                 new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Xóa vĩnh viễn?")
-                    .setMessage("Không thể khôi phục giao dịch này.")
-                    .setPositiveButton("Xóa", (d, w) -> viewModel.permanentDelete(tx))
-                    .setNegativeButton("Hủy", null)
+                    .setTitle(R.string.transaction_delete_permanently_title)
+                    .setMessage(R.string.transaction_delete_permanently_message)
+                    .setPositiveButton(R.string.action_delete, (d, w) -> viewModel.permanentDelete(tx))
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show();
             }
         });
@@ -74,14 +74,14 @@ public class RecycleBinFragment extends Fragment {
         if (adapter == null || adapter.getItemCount() == 0) return;
         List<MoneyTransaction> transactions = adapter.getItemsSnapshot();
         new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Dọn sạch thùng rác?")
-            .setMessage("Toàn bộ giao dịch sẽ bị xóa vĩnh viễn và không thể khôi phục.")
-            .setPositiveButton("Dọn sạch", (dialog, which) -> {
+            .setTitle(R.string.recycle_bin_empty_title)
+            .setMessage(R.string.recycle_bin_empty_message)
+            .setPositiveButton(R.string.recycle_bin_empty_action, (dialog, which) -> {
                 for (MoneyTransaction transaction : transactions) {
                     viewModel.permanentDelete(transaction);
                 }
             })
-            .setNegativeButton("Hủy", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show();
     }
 
@@ -131,11 +131,12 @@ public class RecycleBinFragment extends Fragment {
             holder.buttonPermanentDelete.setOnClickListener(v -> listener.onPermanentDelete(tx));
             holder.itemView.setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(holder.itemView.getContext())
-                    .setTitle(tx.category)
-                    .setMessage("Khôi phục hay xóa vĩnh viễn?")
-                    .setPositiveButton("Khôi phục", (d, w) -> listener.onRestore(tx))
-                    .setNegativeButton("Xóa vĩnh viễn", (d, w) -> listener.onPermanentDelete(tx))
-                    .setNeutralButton("Hủy", null)
+                    .setTitle(DisplayLabels.category(holder.itemView.getContext(), tx.category))
+                    .setMessage(R.string.transaction_restore_or_delete)
+                    .setPositiveButton(R.string.action_restore, (d, w) -> listener.onRestore(tx))
+                    .setNegativeButton(R.string.transaction_delete_permanently_action,
+                        (d, w) -> listener.onPermanentDelete(tx))
+                    .setNeutralButton(R.string.action_cancel, null)
                     .show());
         }
 

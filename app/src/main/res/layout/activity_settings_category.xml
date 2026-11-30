@@ -27,7 +27,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Danh mục giao dịch"
+                    android:text="@string/settings_category_screen_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -36,7 +36,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Nhóm thu nhập và chi tiêu theo cách bạn muốn"
+                    android:text="@string/settings_category_screen_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -44,7 +44,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Thu nhập"
+                    android:text="@string/transaction_income"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textStyle="bold" />
@@ -59,7 +59,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Chi tiêu"
+                    android:text="@string/transaction_expense"
                     android:textAppearance="@style/TextAppearance.FinMana.Label"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textStyle="bold" />
@@ -75,7 +75,7 @@
                     style="@style/Widget.FinMana.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Thêm danh mục"
+                    android:text="@string/add_category"
                     app:icon="@drawable/ic_add" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

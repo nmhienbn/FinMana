@@ -48,23 +48,23 @@ public class SettingsFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         bindSettingRow(view, R.id.cardAccount, R.drawable.ic_account,
-            "Tài khoản & đồng bộ", "Chưa đăng nhập");
+            R.string.settings_account_title, R.string.settings_account_signed_out);
         bindSettingRow(view, R.id.cardNotifications, R.drawable.ic_notifications,
-            "Thông báo", "Ghi chú nhanh, nhắc nhở và bộ lọc");
+            R.string.settings_notification_title, R.string.settings_notifications_summary);
         bindSettingRow(view, R.id.cardCategory, R.drawable.ic_category,
-            "Danh mục", "Thêm, xóa nhãn phân loại");
+            R.string.settings_category_title, R.string.settings_category_summary);
         bindSettingRow(view, R.id.cardBudget, R.drawable.ic_bar_chart,
-            "Ngân sách", "Hạn mức chi tiêu theo danh mục");
+            R.string.settings_budget_row_title, R.string.settings_budget_summary);
         bindSettingRow(view, R.id.cardAI, R.drawable.ic_ai,
-            "AI & tự động phân loại", "Phân loại giao dịch thông minh");
+            R.string.settings_ai_title, R.string.settings_ai_summary);
         bindSettingRow(view, R.id.cardData, R.drawable.ic_cloud_upload,
-            "Dữ liệu & sao lưu", "Xuất, sao lưu và khôi phục dữ liệu");
+            R.string.settings_data_title, R.string.settings_data_summary);
         bindSettingRow(view, R.id.cardRecycleBin, R.drawable.ic_recycle_bin,
-            "Thùng rác", "Khôi phục giao dịch đã xóa trong 30 ngày");
+            R.string.recycle_bin_title, R.string.settings_recycle_bin_summary);
         bindSettingRow(view, R.id.cardAppearance, R.drawable.ic_palette,
-            "Giao diện", "Màu sắc và chế độ sáng tối");
+            R.string.settings_appearance_title, R.string.settings_appearance_description);
         bindSettingRow(view, R.id.cardSecurity, R.drawable.ic_security,
-            "Bảo mật", "Khóa ứng dụng và xác thực");
+            R.string.settings_security_title, R.string.settings_security_summary);
 
         textAccountSummary = view.findViewById(R.id.cardAccount)
             .findViewById(R.id.textSettingDescription);
@@ -88,7 +88,7 @@ public class SettingsFragment extends Fragment {
         openOnClick(view, R.id.cardSecurity, SettingsSecurityActivity.class);
 
         TextView appVersion = view.findViewById(R.id.textAppVersion);
-        appVersion.setText("FinMana · Phiên bản " + BuildConfig.VERSION_NAME);
+        appVersion.setText(getString(R.string.settings_app_version, BuildConfig.VERSION_NAME));
         appVersion.setOnClickListener(v -> showAboutDialog());
 
         viewModel.status.observe(getViewLifecycleOwner(), msg -> {
@@ -96,7 +96,7 @@ public class SettingsFragment extends Fragment {
         });
     }
 
-    private void bindSettingRow(View root, int rowId, int icon, String title, String description) {
+    private void bindSettingRow(View root, int rowId, int icon, int title, int description) {
         View row = root.findViewById(rowId);
         ((ImageView) row.findViewById(R.id.imageSettingIcon)).setImageResource(icon);
         ((TextView) row.findViewById(R.id.textSettingTitle)).setText(title);
@@ -111,9 +111,8 @@ public class SettingsFragment extends Fragment {
     private void showAboutDialog() {
         new MaterialAlertDialogBuilder(requireContext())
             .setTitle("FinMana")
-            .setMessage("Ứng dụng quản lý thu chi từ thông báo biến động số dư.\nPhiên bản "
-                + BuildConfig.VERSION_NAME)
-            .setPositiveButton("Đóng", null)
+            .setMessage(getString(R.string.settings_about_message, BuildConfig.VERSION_NAME))
+            .setPositiveButton(R.string.action_close, null)
             .show();
     }
 
@@ -147,32 +146,34 @@ public class SettingsFragment extends Fragment {
         if (getActivity() == null || textAccountSummary == null) return;
         var account = GoogleSignIn.getLastSignedInAccount(requireContext());
         textAccountSummary.setText(account != null && account.getEmail() != null
-            ? account.getEmail() : "Chưa đăng nhập");
+            ? account.getEmail() : getString(R.string.settings_account_signed_out));
 
         AppSettings settings = ((FinManaApplication) requireActivity().getApplication())
             .getSettingsStore().get();
-        String theme = settings.themeMode == AppSettings.THEME_DARK ? "Tối"
-            : settings.themeMode == AppSettings.THEME_LIGHT ? "Sáng" : "Theo hệ thống";
+        int themeLabel = settings.themeMode == AppSettings.THEME_DARK
+            ? R.string.settings_theme_dark
+            : settings.themeMode == AppSettings.THEME_LIGHT
+                ? R.string.settings_theme_light : R.string.settings_theme_system;
         View appearance = requireView().findViewById(R.id.cardAppearance);
         ((TextView) appearance.findViewById(R.id.textSettingDescription)).setText(
-            theme + " · Tùy chọn màu và hiển thị");
+            getString(R.string.settings_appearance_summary, getString(themeLabel)));
 
         boolean listenerEnabled = isNotificationListenerEnabled();
         boolean postNotificationsEnabled = hasPostNotificationPermission()
             && NotificationManagerCompat.from(requireContext()).areNotificationsEnabled();
         boolean allPermissionsGranted = listenerEnabled && postNotificationsEnabled;
         if (allPermissionsGranted) {
-            textNotifSummary.setText("Đã cấp đủ quyền · Sẵn sàng ghi nhận giao dịch");
-            textNotificationRowSummary.setText("Đã cấp quyền · Tùy chỉnh thông báo");
+            textNotifSummary.setText(R.string.settings_permission_ready);
+            textNotificationRowSummary.setText(R.string.settings_permission_granted_notifications);
         } else if (!listenerEnabled && !postNotificationsEnabled) {
-            textNotifSummary.setText("Cần cấp quyền đọc và đăng thông báo");
-            textNotificationRowSummary.setText("Cần cấp quyền đọc và đăng thông báo");
+            textNotifSummary.setText(R.string.settings_permission_read_and_post_required);
+            textNotificationRowSummary.setText(R.string.settings_permission_read_and_post_required);
         } else if (!listenerEnabled) {
-            textNotifSummary.setText("Cần cấp quyền đọc thông báo");
-            textNotificationRowSummary.setText("Cần cấp quyền đọc thông báo");
+            textNotifSummary.setText(R.string.settings_permission_read_required);
+            textNotificationRowSummary.setText(R.string.settings_permission_read_required);
         } else {
-            textNotifSummary.setText("Cần cấp quyền đăng thông báo");
-            textNotificationRowSummary.setText("Cần cấp quyền đăng thông báo");
+            textNotifSummary.setText(R.string.settings_permission_post_required);
+            textNotificationRowSummary.setText(R.string.settings_permission_post_required);
         }
 
         layoutPermissionWarning.setVisibility(allPermissionsGranted ? View.GONE : View.VISIBLE);

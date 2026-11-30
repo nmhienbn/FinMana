@@ -3,8 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_empty_recycle_bin"
-        android:contentDescription="Dọn sạch thùng rác"
+        android:contentDescription="@string/recycle_bin_empty_action_description"
         android:icon="@drawable/ic_delete_forever_finmana"
-        android:title="Dọn sạch"
+        android:title="@string/recycle_bin_empty_action"
         app:showAsAction="always" />
 </menu>

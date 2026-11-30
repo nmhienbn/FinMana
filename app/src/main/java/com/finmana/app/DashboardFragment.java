@@ -143,17 +143,22 @@ public class DashboardFragment extends Fragment {
         View.OnClickListener openTransactions = v ->
             ((MainActivity) requireActivity()).openTransactions();
         configureEmptyState(textNoBudgets, R.drawable.ic_bar_chart,
-            "Chưa đặt ngân sách", "Tạo hạn mức chi tiêu cho tháng này", "Thiết lập",
+            getString(R.string.dashboard_no_budgets_title),
+            getString(R.string.dashboard_no_budgets_description),
+            getString(R.string.dashboard_set_up),
             v -> startActivity(new Intent(requireContext(), SettingsBudgetActivity.class)));
         configureEmptyState(textNoCategories, R.drawable.ic_category,
-            "Chưa có danh mục chi tiêu", "Dữ liệu sẽ xuất hiện khi bạn có giao dịch trong kỳ",
-            "Xem giao dịch", openTransactions);
+            getString(R.string.dashboard_no_categories_title),
+            getString(R.string.dashboard_no_categories_description),
+            getString(R.string.dashboard_view_transactions), openTransactions);
         configureEmptyState(textNoDebt, R.drawable.ic_account,
-            "Không có khoản nào đang chờ hoàn", "Các khoản ứng hộ sẽ được theo dõi tại đây",
-            "Xem giao dịch", openTransactions);
+            getString(R.string.dashboard_no_debt_title),
+            getString(R.string.dashboard_no_debt_description),
+            getString(R.string.dashboard_view_transactions), openTransactions);
         configureEmptyState(textNoChart, R.drawable.ic_bar_chart,
-            "Chưa có dữ liệu biểu đồ", "Thêm giao dịch để xem thu chi trong kỳ",
-            "Xem giao dịch", openTransactions);
+            getString(R.string.dashboard_no_chart_title),
+            getString(R.string.dashboard_no_chart_description),
+            getString(R.string.dashboard_view_transactions), openTransactions);
     }
 
     private void configureEmptyState(View container, int iconRes, String title, String description,
@@ -188,24 +193,28 @@ public class DashboardFragment extends Fragment {
 
     private void updatePeriodLabel() {
         ZonedDateTime now = selectedAnchor;
-        Locale vi = new Locale("vi", "VN");
+        Locale locale = Locale.getDefault();
         switch (selectedPeriod) {
             case DAY:
-                textPeriodLabel.setText("Hôm nay, " + now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", vi)));
+                textPeriodLabel.setText(getString(R.string.period_today,
+                    now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
                 break;
             case WEEK:
                 ZonedDateTime start = periodStart(now, Period.WEEK);
-                textPeriodLabel.setText("Tuần " + start.format(DateTimeFormatter.ofPattern("dd/MM", vi))
-                    + " – " + start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", vi)));
+                textPeriodLabel.setText(getString(R.string.period_week,
+                    start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
                 break;
             case MONTH:
-                textPeriodLabel.setText("Tháng " + now.format(DateTimeFormatter.ofPattern("M yyyy", vi)));
+                textPeriodLabel.setText(getString(R.string.period_month,
+                    now.format(DateTimeFormatter.ofPattern("M yyyy", locale))));
                 break;
             case QUARTER:
-                textPeriodLabel.setText("Quý " + (((now.getMonthValue() - 1) / 3) + 1) + " " + now.getYear());
+                textPeriodLabel.setText(getString(R.string.period_quarter,
+                    ((now.getMonthValue() - 1) / 3) + 1, now.getYear()));
                 break;
             default:
-                textPeriodLabel.setText("Năm " + now.getYear());
+                textPeriodLabel.setText(getString(R.string.period_year, now.getYear()));
         }
         btnNextPeriod.setEnabled(periodStart(selectedAnchor, selectedPeriod)
             .isBefore(periodStart(ZonedDateTime.now(), selectedPeriod)));
@@ -239,12 +248,13 @@ public class DashboardFragment extends Fragment {
             if (tx.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(tx);
             else expense += FinanceCalculator.expenseForReport(tx);
         }
-        textIncome.setText("+" + MoneyFormat.format(income));
-        textExpense.setText("−" + MoneyFormat.format(expense));
+        textIncome.setText(getString(R.string.amount_with_sign, "+", MoneyFormat.format(income)));
+        textExpense.setText(getString(R.string.amount_with_sign, "−", MoneyFormat.format(expense)));
         textInternalTransfer.setText(MoneyFormat.format(internalTransfer));
         long net = income - expense;
         String netSign = net >= 0 ? "+" : "−";
-        textNet.setText(netSign + MoneyFormat.format(Math.abs(net)));
+        textNet.setText(getString(R.string.amount_with_sign, netSign,
+            MoneyFormat.format(Math.abs(net))));
 
         List<MoneyTransaction> prevFiltered = previousPeriod(all, selectedPeriod);
         long prevNet = 0;
@@ -257,7 +267,7 @@ public class DashboardFragment extends Fragment {
             long diff = net - prevNet;
             double pct = Math.abs((double) diff / prevNet * 100);
             String arrow = diff >= 0 ? "↑" : "↓";
-            textComparison.setText(arrow + " " + String.format(Locale.getDefault(), "%.0f", pct) + "% so với kỳ trước");
+            textComparison.setText(getString(R.string.dashboard_previous_period_comparison, arrow, pct));
             textComparison.setVisibility(View.VISIBLE);
         } else {
             textComparison.setText("");
@@ -273,7 +283,8 @@ public class DashboardFragment extends Fragment {
             }
         }
         cardMissingNotes.setVisibility(missingNotes > 0 ? View.VISIBLE : View.GONE);
-        textMissingNotes.setText("Cần ghi chú (" + missingNotes + ")");
+        textMissingNotes.setText(getResources().getQuantityString(
+            R.plurals.missing_notes_count, missingNotes, missingNotes));
 
         renderTopCategories(filtered);
         renderDebtOverview(all);
@@ -314,9 +325,9 @@ public class DashboardFragment extends Fragment {
             TextView textAmount = itemView.findViewById(R.id.textCatAmount);
             TextView textPct = itemView.findViewById(R.id.textCatPct);
             View indicator = itemView.findViewById(R.id.catIndicator);
-            textName.setText(entry.getKey());
+            textName.setText(DisplayLabels.category(requireContext(), entry.getKey()));
             textAmount.setText(MoneyFormat.format(amount));
-            textPct.setText(pct + "%");
+            textPct.setText(getString(R.string.amount_percent, pct));
             int color = colors[i % colors.length];
             android.graphics.drawable.GradientDrawable indicatorShape =
                 new android.graphics.drawable.GradientDrawable();
@@ -408,12 +419,14 @@ public class DashboardFragment extends Fragment {
                 : spent * 5L > budget.monthlyLimit * 4L ? warningColor : normalColor;
             View item = LayoutInflater.from(requireContext())
                 .inflate(R.layout.item_budget_progress, layoutBudgetProgress, false);
-            ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(budget.category);
+            ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(
+                DisplayLabels.category(requireContext(), budget.category));
             TextView textPercent = item.findViewById(R.id.textBudgetProgressPercent);
-            textPercent.setText(percent + "%");
+            textPercent.setText(getString(R.string.amount_percent, percent));
             textPercent.setTextColor(color);
             ((TextView) item.findViewById(R.id.textBudgetProgressAmount)).setText(
-                MoneyFormat.format(spent) + " / " + MoneyFormat.format(budget.monthlyLimit));
+                getString(R.string.budget_amount_pair, MoneyFormat.format(spent),
+                    MoneyFormat.format(budget.monthlyLimit)));
             LinearProgressIndicator progress = item.findViewById(R.id.progressBudget);
             progress.setIndicatorColor(color);
             progress.setProgressCompat(Math.min(100, percent), false);
@@ -434,10 +447,11 @@ public class DashboardFragment extends Fragment {
                 View item = LayoutInflater.from(requireContext())
                     .inflate(R.layout.item_category_summary, layoutDebtSources, false);
                 ((TextView) item.findViewById(R.id.textCatName)).setText(
-                    source.debtParty.isEmpty() ? "Không rõ người nợ" : source.debtParty);
+                    source.debtParty.isEmpty() ? getString(R.string.debt_unknown_party)
+                        : source.debtParty);
                 ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(remaining));
                 TextView debtLabel = item.findViewById(R.id.textCatPct);
-                debtLabel.setText("Còn nợ");
+                debtLabel.setText(R.string.debt_remaining);
                 int debtColor = ContextCompat.getColor(requireContext(), R.color.transfer);
                 debtLabel.setTextColor(debtColor);
                 android.graphics.drawable.GradientDrawable debtIndicator =

@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FinMana</string>
+    <string name="notification_listener_label">Read balance changes</string>
+
+    <!-- ==================== common ==================== -->
+<!-- Common actions and transaction labels -->
+    <string name="action_add">Add</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_grant_permission">Grant permission</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_save">Save</string>
+    <string name="action_undo">Undo</string>
+    <string name="transaction_income">Income</string>
+    <string name="transaction_expense">Expense</string>
+    <string name="note_missing">No note</string>
+    <string name="show_raw_notification">Show original notification</string>
+    <string name="hide_raw_notification">Hide original notification</string>
+    <string name="add_category">Add category</string>
+    <string name="category_name">Category name</string>
+
+    <!-- Canonical default categories: display labels only -->
+    <string name="category_salary">Salary</string>
+    <string name="category_bonus">Bonus</string>
+    <string name="category_investment">Investment</string>
+    <string name="category_sales">Sales</string>
+    <string name="category_collection_on_behalf">Collected for others</string>
+    <string name="category_other_income">Other income</string>
+    <string name="category_food_drink">Food &amp; drink</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_health">Health</string>
+    <string name="category_education">Education</string>
+    <string name="category_bills">Bills</string>
+    <string name="category_housing">Housing</string>
+    <string name="category_payment_on_behalf">Paid for others</string>
+    <string name="category_uncategorized">Uncategorised</string>
+    <string name="category_other_expense">Other expense</string>
+    <string name="category_multiple">Multiple categories</string>
+    <string name="source_manual">Manual</string>
+
+    <!-- Canonical business purposes: display labels only -->
+    <string name="purpose_regular">Regular income/expense</string>
+    <string name="purpose_advance">Advance / split bill</string>
+    <string name="purpose_reimbursement">Reimbursement</string>
+    <string name="purpose_internal_transfer">Internal transfer</string>
+    <string name="purpose_split">Split transaction</string>
+
+    <!-- ==================== layout_menu ==================== -->
+<!-- Shared layout and navigation labels -->
+    <string name="amount_hint">Amount</string>
+    <string name="category_label">Category</string>
+    <string name="reimbursement_hint">Advance to repay</string>
+    <string name="amount_suffix_d">đ</string>
+    <string name="amount_suffix_dong">₫</string>
+    <string name="dashboard_title">Overview</string>
+    <string name="transactions_title">Transactions</string>
+    <string name="settings_title">Settings</string>
+    <string name="split_transaction_title">Split transaction</string>
+    <string name="settings_notification_permissions_title">Notification permissions</string>
+
+    <!-- Add transaction -->
+    <string name="add_transaction_description">Record cash payments or transactions without notifications.</string>
+    <string name="add_transaction_category_required">Select a category</string>
+    <string name="add_transaction_note_hint">Note (optional)</string>
+    <string name="add_transaction_date_hint">Date</string>
+    <string name="add_transaction_time_hint">Time</string>
+
+    <!-- Quick note -->
+    <string name="quick_note_screen_title">Quick note</string>
+    <string name="quick_note_reason_hint">Reason for transfer</string>
+    <string name="quick_note_skip">Skip</string>
+
+    <!-- Account and sync settings -->
+    <string name="settings_account_sheets_title">Google Sheets</string>
+    <string name="settings_account_sheets_description">Connect your account to sync transactions and categories</string>
+    <string name="settings_account_auto_sync_title">Automatic sync</string>
+    <string name="settings_account_auto_sync_description">Choose the sync conditions that work for you</string>
+    <string name="settings_account_sync_on_transaction">When a new transaction arrives</string>
+    <string name="settings_account_sync_on_transaction_description">Sync immediately after a transaction is recorded</string>
+    <string name="settings_account_wifi_only">Wi-Fi only</string>
+    <string name="settings_account_wifi_only_description">Don’t sync over mobile data</string>
+    <string name="settings_account_sync_on_low_battery">Sync on low battery</string>
+    <string name="settings_account_sync_on_low_battery_description">Keep syncing even when the battery is low</string>
+
+    <!-- AI settings -->
+    <string name="settings_ai_categorisation_title">AI categorisation</string>
+    <string name="settings_ai_categorisation_description">Use AI only when the local parser can’t recognise a notification</string>
+    <string name="settings_ai_enable">Enable AI categorisation</string>
+    <string name="settings_ai_provider_title">AI provider</string>
+    <string name="settings_ai_provider_description">Set up a compatible endpoint and model</string>
+    <string name="settings_ai_endpoint_hint">API endpoint</string>
+    <string name="settings_ai_api_key_hint">API key</string>
+    <string name="settings_ai_model_hint">Model</string>
+    <string name="settings_ai_test_connection">Test connection</string>
+    <string name="settings_ai_save_configuration">Save configuration</string>
+    <string name="settings_ai_excluded_apps_title">Excluded apps</string>
+    <string name="settings_ai_excluded_apps_description">Ignore notifications from these apps</string>
+    <string name="settings_ai_add_excluded_app">Add excluded app</string>
+
+    <!-- Budget settings -->
+    <string name="settings_budget_screen_description">Track your spending limits</string>
+    <string name="settings_budget_total_this_month">Total budget this month</string>
+    <string name="settings_budget_category_limits_title">Category limits</string>
+    <string name="settings_budget_category_limits_description">Set spending limits for the current month</string>
+    <string name="settings_budget_set">Set budget</string>
+    <string name="settings_budget_empty_title">No budgets yet</string>
+    <string name="settings_budget_empty_description">Create limits to manage monthly spending</string>
+
+    <!-- Category settings -->
+    <string name="settings_category_screen_title">Transaction categories</string>
+    <string name="settings_category_screen_description">Organise income and expenses your way</string>
+
+    <!-- Data settings -->
+    <string name="settings_data_export_title">Export data</string>
+    <string name="settings_data_export_description">Save transactions in your preferred format</string>
+    <string name="settings_data_export_excel_action">Export Excel</string>
+    <string name="settings_data_export_sheets_action">Export Google Sheet</string>
+    <string name="settings_data_export_csv_action">Export CSV</string>
+    <string name="settings_data_cleanup_title">Data cleanup</string>
+    <string name="settings_data_recycle_bin_description">View and restore deleted transactions</string>
+    <string name="settings_data_restore_deleted">Restore deleted transactions</string>
+    <string name="settings_data_backup_title">Backup</string>
+    <string name="settings_data_backup_description">Keep a copy of your data to restore when needed</string>
+    <string name="settings_data_restore_file">Restore from file</string>
+    <string name="settings_data_create_backup">Create backup</string>
+
+    <!-- Notification settings -->
+    <string name="settings_notification_permissions_description">Allow FinMana to read transactions and show reminders</string>
+    <string name="settings_notification_read_title">Read notifications</string>
+    <string name="settings_notification_open_read_access">Open notification access</string>
+    <string name="settings_notification_post_title">Post notifications</string>
+    <string name="settings_notification_notes_title">Notes after transactions</string>
+    <string name="settings_notification_notes_description">Record a reason so you always remember why money was transferred</string>
+    <string name="settings_notification_quick_note">Quick note notification</string>
+    <string name="settings_notification_quick_note_description">Show a reminder to add a note after a transaction</string>
+    <string name="settings_notification_daily_reminder">Daily note reminder</string>
+    <string name="settings_notification_daily_reminder_description">Get a reminder to review notes at 20:00</string>
+    <string name="settings_notification_sources_title">Data sources</string>
+    <string name="settings_notification_sources_description">Apps that send transaction notifications</string>
+    <string name="settings_notification_filters_title">Filters</string>
+    <string name="settings_notification_money_only">Read financial transactions only</string>
+    <string name="settings_notification_skip_otp">Ignore OTPs</string>
+    <string name="settings_notification_skip_ads">Ignore ads</string>
+
+    <!-- Security settings -->
+    <string name="settings_security_app_lock_title">App lock</string>
+    <string name="settings_security_app_lock_description">Choose a biometric method to unlock the app</string>
+    <string name="settings_security_fingerprint">Fingerprint</string>
+    <string name="settings_security_face">Face recognition</string>
+    <string name="settings_security_auth_title">Require authentication</string>
+    <string name="settings_security_auth_description">Choose when FinMana should ask you to unlock it again</string>
+
+    <!-- Split transaction editor and menu -->
+    <string name="split_add_part">+ Add part</string>
+    <string name="split_part_note_hint">Part note</string>
+    <string name="split_part_recipient_hint">For whom</string>
+    <string name="split_part_use_remaining">Use remaining amount</string>
+    <string name="split_divide_evenly_action">Split equally</string>
+    <string name="split_unsplit_action">Combine parts (remove split)</string>
+
+    <!-- Add category dialog -->
+    <string name="add_category_type_hint">Category type</string>
+
+    <!-- Budget dialog and rows -->
+    <string name="budget_category_hint">Expense category</string>
+    <string name="budget_monthly_limit_hint">Monthly limit</string>
+    <string name="budget_edit_action">Edit</string>
+
+    <!-- Edit transaction -->
+    <string name="edit_transaction_title">Edit transaction</string>
+    <string name="edit_transaction_note_hint">Reason / note</string>
+    <string name="edit_transaction_split_details">Split details</string>
+    <string name="edit_transaction_edit_split">Edit split</string>
+    <string name="edit_transaction_new_category_hint">New category name</string>
+    <string name="edit_transaction_advanced">Advanced</string>
+    <string name="edit_transaction_purpose_hint">Transaction purpose</string>
+    <string name="edit_transaction_advance_total_hint">Total advance amount</string>
+    <string name="edit_transaction_debt_party_hint">Borrowers (e.g. An, Bình)</string>
+    <string name="edit_transaction_internal_transfer_description">This only moves money between your accounts and isn’t counted as income or an expense.</string>
+    <string name="edit_transaction_from_account_hint">From account</string>
+    <string name="edit_transaction_to_account_hint">To account</string>
+    <string name="edit_transaction_show_raw_description">Show original notification</string>
+    <string name="edit_transaction_raw_title">Original notification</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_description">Your cash flow, debts and savings</string>
+    <string name="dashboard_period_day">Day</string>
+    <string name="dashboard_period_week">Week</string>
+    <string name="dashboard_period_month">Month</string>
+    <string name="dashboard_period_quarter">Quarter</string>
+    <string name="dashboard_period_year">Year</string>
+    <string name="dashboard_previous_period">Previous period</string>
+    <string name="dashboard_previous_period_symbol">‹</string>
+    <string name="dashboard_next_period">Next period</string>
+    <string name="dashboard_next_period_symbol">›</string>
+    <string name="dashboard_net_cash_flow">Actual income and expenses this period</string>
+    <string name="dashboard_internal_transfer">Transfers to savings accounts</string>
+    <string name="dashboard_hide_proxy">Hide collections and payments for others</string>
+    <string name="dashboard_missing_notes_description">Tap to add notes for this period</string>
+    <string name="dashboard_budget_this_month">This month’s budget</string>
+    <string name="dashboard_top_expense_categories">Top spending categories</string>
+    <string name="dashboard_debt_receivable">Amounts owed to you</string>
+    <string name="dashboard_income_expense_chart">Income/expense chart</string>
+
+    <!-- Recycle bin -->
+    <string name="recycle_bin_auto_delete">Automatically deleted after 30 days</string>
+    <string name="recycle_bin_empty">Recycle bin is empty</string>
+    <string name="recycle_bin_empty_state_description">Transactions you delete will appear here</string>
+    <string name="recycle_bin_restore_transaction_description">Restore transaction</string>
+    <string name="recycle_bin_delete_transaction_description">Permanently delete transaction</string>
+    <string name="recycle_bin_empty_action_description">Empty recycle bin</string>
+
+    <!-- Settings overview -->
+    <string name="settings_overview_description">Manage your account, data and experience</string>
+    <string name="settings_permission_required_title">Notification permission required</string>
+    <string name="settings_permission_checking">Checking permissions</string>
+    <string name="settings_permission_explanation">FinMana needs permission to read and post notifications to detect balance changes and send reminders.</string>
+    <string name="settings_permission_ready_short">All permissions granted · Ready to record</string>
+    <string name="settings_categories_budget_title">Categories &amp; budget</string>
+    <string name="settings_ai_section_title">AI</string>
+    <string name="settings_data_section_title">Data</string>
+
+    <!-- Transactions -->
+    <string name="transactions_search_description">Search transactions</string>
+    <string name="transactions_options_description">Transaction options</string>
+    <string name="transactions_description">Manage your cash flow</string>
+    <string name="transactions_search_hint">Search transactions…</string>
+    <string name="transactions_no_matches_title">No matching transactions</string>
+    <string name="transactions_no_matches_description">Try a different search or filter</string>
+
+    <!-- ==================== settings_ui ==================== -->
+<!-- Settings and account -->
+    <string name="settings_account_title">Account &amp; sync</string>
+    <string name="settings_account_signed_out">Not signed in</string>
+    <string name="settings_account_folder_connected">FinMana folder connected</string>
+    <string name="settings_account_syncing">Syncing…</string>
+    <string name="settings_account_sync_now">Sync now</string>
+    <string name="settings_account_connected">Connected</string>
+    <string name="settings_account_not_connected">Not connected</string>
+    <string name="settings_account_change_account">Change account</string>
+    <string name="settings_account_sign_in_google">Sign in with Google</string>
+
+    <!-- AI settings -->
+    <string name="settings_ai_title">AI &amp; automatic categorisation</string>
+    <string name="settings_ai_summary">Smart transaction categorisation</string>
+    <string name="settings_ai_provider_openai">OpenAI</string>
+    <string name="settings_ai_provider_gemini">Gemini</string>
+    <string name="settings_ai_provider_openai_compatible">OpenAI compatible</string>
+    <string name="settings_ai_configuration_saved">AI settings saved</string>
+    <string name="settings_ai_testing_connection">Testing connection…</string>
+    <string name="settings_ai_remove_excluded_description">Remove %1$s from exclusions</string>
+    <string name="settings_ai_no_apps">No apps have sent notifications yet</string>
+    <string name="settings_ai_select_excluded_title">Select apps to exclude</string>
+    <string name="settings_ai_exclude">Exclude</string>
+    <string name="settings_ai_enter_credentials">Enter the API URL and API key first</string>
+    <string name="settings_ai_loading">Loading…</string>
+    <string name="settings_ai_fetch_models">Fetch models</string>
+    <string name="settings_ai_fetch_models_failed">Unable to fetch models</string>
+
+    <!-- Categories and budget -->
+    <string name="settings_category_title">Categories</string>
+    <string name="settings_category_summary">Add and remove categories</string>
+    <string name="settings_category_delete_description">Delete category %1$s</string>
+    <string name="settings_category_delete_title">Delete category?</string>
+    <string name="settings_category_delete_message">Delete "%1$s"?</string>
+    <string name="settings_budget_title">Monthly budget</string>
+    <string name="settings_budget_row_title">Budget</string>
+    <string name="settings_budget_summary">Spending limits by category</string>
+
+    <!-- Data and sync diagnostics -->
+    <string name="settings_data_title">Data &amp; backup</string>
+    <string name="settings_data_summary">Export, back up and restore data</string>
+    <string name="settings_data_export_csv">Exporting CSV…</string>
+    <string name="settings_data_export_excel">Exporting Excel…</string>
+    <string name="settings_data_export_sheets">Exporting to Google Sheets…</string>
+    <string name="settings_data_creating_backup">Creating backup…</string>
+    <string name="settings_data_restoring_file">Restoring from file…</string>
+    <string name="settings_data_restoring_transactions">Restoring transactions…</string>
+    <string name="settings_data_checking_sync">Checking…</string>
+    <string name="settings_data_sync_check_started">Starting sync check…</string>
+    <string name="settings_data_sync_step">[%1$d/%2$d] %3$s</string>
+    <string name="settings_data_sync_complete">Completed: %1$s</string>
+    <string name="settings_data_sync_failed">Failed: %1$s</string>
+    <string name="settings_data_check_sync">Check sync</string>
+
+    <!-- Settings overview -->
+    <string name="settings_notifications_summary">Quick notes, reminders and filters</string>
+    <string name="settings_recycle_bin_summary">Recover deleted transactions within 30 days</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_description">Colours and light/dark mode</string>
+    <string name="settings_security_summary">App lock and authentication</string>
+    <string name="settings_app_version">FinMana · Version %1$s</string>
+    <string name="settings_about_message">Track income and expenses using balance-change notifications.\nVersion %1$s</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_appearance_summary">%1$s · Colour and display options</string>
+    <string name="settings_permission_ready">All permissions granted · Ready to record transactions</string>
+    <string name="settings_permission_granted_notifications">Permission granted · Customise notifications</string>
+    <string name="settings_permission_read_and_post_required">Permission required to read and post notifications</string>
+    <string name="settings_permission_read_required">Notification access required</string>
+    <string name="settings_permission_post_required">Notification permission required</string>
+    <string name="recycle_bin_title">Recycle bin</string>
+
+    <!-- Notifications -->
+    <string name="settings_notification_title">Notifications</string>
+    <string name="settings_notification_read_granted">Notification access granted</string>
+    <string name="settings_notification_read_not_granted">Notification access not granted</string>
+    <string name="settings_notification_post_allowed">Notifications allowed</string>
+    <string name="settings_notification_post_not_allowed">Notifications not allowed</string>
+    <string name="settings_notification_grant_post">Allow notifications</string>
+    <string name="settings_notification_open_settings">Open notification settings</string>
+
+    <!-- Security -->
+    <string name="settings_security_title">Security</string>
+    <string name="settings_auth_every_open">Every time</string>
+    <string name="settings_auth_after_5_minutes">After 5 minutes</string>
+    <string name="settings_auth_after_30_minutes">After 30 minutes</string>
+    <string name="settings_auth_selected">Authentication: %1$s</string>
+
+    <!-- Main notification permission prompt -->
+    <string name="main_notification_permission_title">Notification access</string>
+    <string name="main_notification_permission_message">FinMana needs notification access to detect balance changes from banks and e-wallets.</string>
+    <string name="main_action_later">Later</string>
+
+    <!-- ==================== transaction_ui ==================== -->
+<!-- Transaction creation, details, and rows -->
+    <string name="add_manual_transaction_title">Add transaction manually</string>
+    <string name="amount_greater_than_zero">Enter an amount greater than 0</string>
+    <string name="transaction_added">Transaction added</string>
+    <string name="transaction_details_multiline">%1$s · %2$s\n%3$s</string>
+    <string name="transaction_details_inline">%1$s · %2$s · %3$s</string>
+    <string name="transaction_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="transaction_advance_amount">Advance %1$s</string>
+    <string name="transaction_advance_amount_party">Advance %1$s · %2$s</string>
+    <string name="transaction_pending_sync">Pending sync</string>
+    <string name="transaction_deleted">Deleted</string>
+    <string name="amount_percent">%1$d%%</string>
+    <string name="amount_with_sign">%1$s%2$s</string>
+    <plurals name="split_part_count">
+        <item quantity="one">%1$d part  ›</item>
+        <item quantity="other">%1$d parts  ›</item>
+    </plurals>
+
+    <!-- Chart and dashboard -->
+    <string name="chart_accessibility_summary">Chart: income %1$s, expenses %2$s</string>
+    <string name="chart_no_period_data">No data for this period</string>
+    <string name="chart_actual_expense">Actual expenses</string>
+    <string name="dashboard_no_budgets_title">No budgets set</string>
+    <string name="dashboard_no_budgets_description">Create spending limits for this month</string>
+    <string name="dashboard_set_up">Set up</string>
+    <string name="dashboard_no_categories_title">No spending categories yet</string>
+    <string name="dashboard_no_categories_description">Categories will appear when you have transactions in this period</string>
+    <string name="dashboard_no_debt_title">No advances awaiting repayment</string>
+    <string name="dashboard_no_debt_description">Advances you make for others will be tracked here</string>
+    <string name="dashboard_no_chart_title">No chart data yet</string>
+    <string name="dashboard_no_chart_description">Add transactions to see income and expenses for this period</string>
+    <string name="dashboard_view_transactions">View transactions</string>
+    <string name="dashboard_previous_period_comparison">%1$s %2$.0f%% from previous period</string>
+    <plurals name="missing_notes_count">
+        <item quantity="one">%1$d transaction needs a note</item>
+        <item quantity="other">%1$d transactions need notes</item>
+    </plurals>
+    <string name="transaction_internal_transfer_short">Internal transfer</string>
+    <string name="transaction_reimbursement_short">Reimbursement</string>
+    <string name="period_today">Today, %1$s</string>
+    <string name="period_week">%1$s – %2$s</string>
+    <string name="period_month">Month: %1$s</string>
+    <string name="period_quarter">Q%1$d %2$d</string>
+    <string name="period_year">%1$d</string>
+    <string name="debt_unknown_party">Unknown borrower</string>
+    <string name="debt_remaining">Remaining</string>
+
+    <!-- Budgets -->
+    <string name="budget_total_limit">Total limit %1$s</string>
+    <string name="budget_amount_pair">%1$s / %2$s</string>
+    <string name="budget_delete_title">Delete budget?</string>
+    <string name="budget_add_title">Add budget</string>
+    <string name="budget_edit_title">Edit budget</string>
+    <string name="budget_category_required">Select or enter a category</string>
+    <string name="budget_limit_required">Enter a limit greater than 0</string>
+
+    <!-- Advanced transaction editing -->
+    <string name="split_shared_note">Shared note</string>
+    <string name="split_part_summary">●  %1$s · %2$s · %3$s</string>
+    <string name="advanced_options_collapse">Collapse advanced options</string>
+    <string name="advanced_options_expand">Expand advanced options</string>
+    <string name="category_name_required">Enter a category name</string>
+    <string name="debt_option_label">%1$s · %2$s remaining · %3$s</string>
+    <string name="split_mismatch_amount">Off by %1$s</string>
+
+    <!-- Split editor -->
+    <string name="split_linked_debt_title">Split a transaction with linked repayments?</string>
+    <string name="split_linked_debt_edit_message">The original transaction’s advance will move to part 1 (already marked). Reimbursements linked to this transaction will move to the first advance part; otherwise, they will remain linked to the original. Reimbursements on income will also move to part 1.</string>
+    <string name="split_linked_debt_message">The original transaction’s advance or reimbursement will move to part 1. Reimbursements linked to the original will move to the first advance part; if there is none, they will remain linked to the original.</string>
+    <string name="split_part_title">Part %1$d</string>
+    <string name="split_other_category">+ Other</string>
+    <string name="split_remove_linked_part_title">Remove a part with linked reimbursements?</string>
+    <string name="split_remove_linked_part_message">Income transactions linked to this part will be kept, but their repayment links need to be reviewed.</string>
+    <string name="split_remove_part_action">Remove part</string>
+    <string name="split_amount_positive_required">Enter an amount greater than 0</string>
+    <string name="split_excess_amount">Over by %1$s</string>
+    <string name="split_total_required">The parts must total %1$s</string>
+    <string name="split_too_many_parts">Maximum of %1$d parts</string>
+    <string name="split_missing_part_amount">Enter an amount for part %1$d</string>
+    <string name="split_check_parts">Check the amounts entered for each part</string>
+    <string name="split_remaining_amount">%1$s remaining</string>
+    <string name="split_complete">Fully allocated ✓</string>
+    <string name="split_saved">Split saved</string>
+    <string name="split_save_error">Couldn’t save split</string>
+    <string name="unsplit_title">Combine parts and remove split?</string>
+    <string name="unsplit_message">All parts will be deleted. The original transaction will use the category from the part with the largest amount.</string>
+    <string name="unsplit_action">Combine parts</string>
+    <string name="unsplit_saved">Transaction combined</string>
+    <string name="split_discard_title">Discard changes?</string>
+    <string name="split_discard_message">Your split changes haven’t been saved.</string>
+    <string name="split_discard_action">Discard changes</string>
+    <string name="split_continue_editing">Keep editing</string>
+
+    <!-- Transaction filters and empty states -->
+    <string name="transaction_moved_to_recycle_bin">Moved to recycle bin</string>
+    <string name="transactions_filter_all">All</string>
+    <string name="transactions_filter_needs_review">Needs review</string>
+    <plurals name="transaction_count">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="transaction_count_filtered">
+        <item quantity="one">%1$d transaction shown</item>
+        <item quantity="other">%1$d transactions shown</item>
+    </plurals>
+    <string name="transactions_empty_title">No transactions yet</string>
+    <string name="transactions_no_results_title">No transactions found</string>
+    <string name="transactions_empty_description">Add a transaction manually to start tracking your cash flow</string>
+    <string name="transactions_no_results_description">Try a different search or clear the current filters</string>
+    <string name="transactions_add_transaction">Add transaction</string>
+    <string name="transactions_clear_filters">Clear filters</string>
+    <string name="date_today">Today · %1$s</string>
+    <string name="date_yesterday">Yesterday · %1$s</string>
+
+    <!-- Recycle bin -->
+    <string name="transaction_delete_permanently_title">Delete permanently?</string>
+    <string name="transaction_delete_permanently_message">This transaction can’t be restored.</string>
+    <string name="transaction_delete_permanently_action">Delete permanently</string>
+    <string name="transaction_restore_or_delete">Restore or delete permanently?</string>
+    <string name="recycle_bin_empty_title">Empty recycle bin?</string>
+    <string name="recycle_bin_empty_message">All transactions will be permanently deleted and can’t be restored.</string>
+    <string name="recycle_bin_empty_action">Empty bin</string>
+
+    <!-- Quick note -->
+    <string name="quick_note_activity_title">Transaction note</string>
+    <string name="quick_note_save_error">Couldn’t save note</string>
+
+    <!-- ==================== background_ui ==================== -->
+<!-- Background notifications -->
+    <string name="channel_budget_alert_name">Budget alerts</string>
+    <string name="channel_budget_alert_description">Alerts when spending reaches 80%% of or exceeds a budget</string>
+    <string name="budget_alert_exceeded_title">%1$s budget exceeded</string>
+    <string name="budget_alert_near_title">Approaching %1$s budget</string>
+    <string name="budget_alert_detail">%1$s / %2$s · %3$d%%</string>
+    <string name="channel_note_reminder_name">Transaction note reminders</string>
+    <string name="channel_note_reminder_description">Reminders to add reasons to the day’s transactions</string>
+    <plurals name="note_reminder_missing_transactions_title">
+        <item quantity="one">You have %1$d transaction without a reason</item>
+        <item quantity="other">You have %1$d transactions without reasons</item>
+    </plurals>
+    <string name="note_reminder_text">Tap to review and note today’s transactions</string>
+    <string name="channel_quick_note_name">Transaction notes</string>
+    <string name="channel_quick_note_description">Add a reason and choose a category immediately after each transaction</string>
+    <string name="quick_note_tap_to_note">Tap to add a reason</string>
+    <string name="quick_note_split_action">Split</string>
+    <string name="quick_note_reply_label">Add reason</string>
+    <string name="quick_note_title">%1$s · %2$s</string>
+    <string name="notification_permission_revoked">Notification permission was revoked</string>
+
+    <!-- View model status and sync state -->
+    <string name="sync_waiting_retry">Waiting to retry...</string>
+    <string name="sync_waiting_queue">Sync queued...</string>
+    <string name="sync_in_progress">Syncing...</string>
+    <string name="sync_completed">Sync complete</string>
+    <string name="sync_try_again">Please try again</string>
+    <string name="sync_failed">Sync error: %1$s</string>
+    <string name="status_transaction_updated">Transaction updated</string>
+    <string name="status_transaction_debt_updated">Transaction and debt details updated</string>
+    <string name="status_moved_to_trash">Moved to trash</string>
+    <string name="status_transaction_restored">Transaction restored</string>
+    <string name="status_permanently_deleted">Permanently deleted</string>
+    <string name="status_ai_settings_saved">AI settings saved</string>
+    <string name="status_budget_saved">Budget saved</string>
+    <string name="status_budget_deleted">Budget deleted</string>
+    <string name="status_category_added">Category added</string>
+    <string name="status_category_deleted">Category deleted</string>
+    <string name="status_app_excluded">Excluded %1$s</string>
+    <string name="status_app_exclusion_removed">Exclusion removed</string>
+    <string name="sync_background_failed">Background sync failed</string>
+    <string name="sync_unable">Unable to sync</string>
+
+    <!-- Repository sync progress, diagnostics, and result -->
+    <string name="error_split_advance_required">One part must carry the original transaction’s advance</string>
+    <string name="sync_step_create_spreadsheet">Creating spreadsheet for %1$d...</string>
+    <string name="sync_step_pull_transactions">Pulling transactions for %1$d...</string>
+    <string name="sync_step_merge_transactions">Merging transactions for %1$d...</string>
+    <string name="sync_step_sync_splits">Syncing split transactions...</string>
+    <string name="sync_step_push_transactions">Pushing transactions to Sheets...</string>
+    <string name="sync_step_sync_categories">Syncing categories...</string>
+    <string name="sync_prev_year_skipped">Previous-year sync skipped</string>
+    <string name="sync_prev_year_split_skipped">Previous-year split sync skipped</string>
+    <string name="sync_skip_invalid_split">Skipping split merge with invalid rows: %1$s</string>
+    <string name="sync_result_no_changes">No new changes</string>
+    <string name="sync_result_summary">Pushed: %1$s; pulled from Sheets: %2$s; updated: %3$s; categories pushed: %4$s; categories pulled: %5$s%6$s</string>
+    <string name="sync_update_details_format"> (%1$s)</string>
+    <plurals name="sync_pushed_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="sync_pulled_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="sync_updated_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="sync_pushed_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <plurals name="sync_pulled_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+
+    <!-- Google Sheets diagnostics. Sheet titles and protocol/data values stay canonical in code. -->
+    <string name="sync_log_error_with_detail">%1$s: %2$s</string>
+    <string name="sync_google_sign_in_required">Sign in to Google first.</string>
+    <string name="sync_found_spreadsheet_saved">Found FinMana %1$d spreadsheet from saved ID (%2$s)</string>
+    <string name="sync_found_spreadsheet">Found FinMana %1$d spreadsheet in the FinMana folder</string>
+    <string name="sync_created_spreadsheet">Created FinMana %1$d spreadsheet in the FinMana folder</string>
+    <string name="sync_metadata_read">Read metadata %1$s: %2$d sheets, time zone %3$s</string>
+    <string name="sync_add_sheet_empty_response">addSheet returned an empty response: %1$s</string>
+    <string name="sync_sheet_created">Created sheet %1$s</string>
+    <string name="sync_month_table_created">Sheet %1$s: created table %2$s A1:Q2</string>
+    <string name="sync_month_table_init_failed">Sheet %1$s: unable to initialise new table; sync will continue</string>
+    <string name="sync_aux_init_failed">Sheet %1$s: unable to initialise headers/formatting</string>
+    <string name="sync_split_table_created">Sheet %1$s: created table A1:K2</string>
+    <string name="sync_split_table_normalized">Sheet %1$s: table A1:K%2$d, 11 standard columns; removed %3$d internal blank rows</string>
+    <string name="sync_number_format_failed">Sheet %1$s: number formatting failed; sync will continue</string>
+    <string name="sync_month_table_normalized">Sheet %1$s: table A1:Q%2$d, 17 standard columns; removed %3$d internal blank rows</string>
+    <string name="sync_month_normalize_failed">Sheet %1$s: table normalisation failed; sync will continue</string>
+    <string name="sync_add_table_empty_response">addTable returned an empty response</string>
+    <string name="sync_add_table_missing_id">addTable did not return tableId</string>
+    <string name="sync_seed_categories_failed">Unable to copy categories from %1$d</string>
+    <string name="sync_transactions_pushed">Sheet %1$s: pushed %2$d new transactions, updated %3$d rows</string>
+    <string name="sync_split_transactions_pushed">Sheet %1$s (%2$d): updated %3$d, removed %4$d, added %5$d parts</string>
+    <string name="sync_invalid_split_row">Skipping all parts of %1$s because row %2$d has an invalid amount</string>
+    <string name="sync_invalid_splits_skipped">Skipping split merges with invalid rows: %1$s</string>
+    <string name="sync_split_parts_read">Sheet %1$s: read %2$d parts</string>
+    <string name="sync_sheet_not_found">Sheet not found: %1$s</string>
+    <string name="sync_row_skipped">Skipping row %1$s</string>
+    <string name="sync_row_skipped_detail">Skipping row %1$s: %2$s</string>
+    <string name="sync_transactions_read">Sheet %1$s: read %2$d transactions</string>
+    <string name="sync_invalid_rows_skipped">Total Sheet rows skipped due to invalid data: %1$d</string>
+    <string name="sync_push_categories_failed">Unable to push categories for %1$d</string>
+    <string name="sync_categories_updated">Categories: updated A1:B%1$d</string>
+    <string name="sync_categories_updated_cleared">Categories: updated A1:B%1$d, cleared surplus rows below</string>
+    <string name="sync_parse_zero_amount">amount = 0 in Sheet (app data left unchanged)</string>
+    <string name="sync_parse_invalid_amount">Invalid amount</string>
+    <string name="sync_parse_invalid_type">Invalid transaction type: %1$s</string>
+    <string name="sync_parse_invalid_time">Invalid time; current time will not be used as a substitute</string>
+    <string name="sync_api_request">Request: %1$s %2$s</string>
+    <string name="sync_api_rate_limited">HTTP 429 rate limited, retry %1$d in %2$d ms</string>
+    <string name="sync_api_http_error">HTTP %1$d for %2$s: %3$s</string>
+    <string name="sync_stats_summary">%1$s; %2$s; %3$s; %4$s; %5$s; %6$s</string>
+    <plurals name="sync_stats_sheets_normalized">
+        <item quantity="one">Sheet normalised: %1$d</item>
+        <item quantity="other">Sheets normalised: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_appended">
+        <item quantity="one">new row pushed: %1$d</item>
+        <item quantity="other">new rows pushed: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_remote_rows_updated">
+        <item quantity="one">Sheet row updated: %1$d</item>
+        <item quantity="other">Sheet rows updated: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_rows_pulled">
+        <item quantity="one">row read from Sheets: %1$d</item>
+        <item quantity="other">rows read from Sheets: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_sync_ids_written">
+        <item quantity="one">syncId written: %1$d</item>
+        <item quantity="other">syncIds written: %1$d</item>
+    </plurals>
+    <plurals name="sync_stats_errors">
+        <item quantity="one">error: %1$d</item>
+        <item quantity="other">errors: %1$d</item>
+    </plurals>
+
+    <!-- ==================== appearance_language ==================== -->
+<!-- Appearance: app language -->
+    <string name="settings_language_title">Ngôn ngữ / Language</string>
+    <string name="settings_language_description">Choose the app display language</string>
+    <string name="settings_language_vietnamese">Tiếng Việt</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_display_mode">Display mode</string>
+    <string name="settings_display_mode_description">Choose light, dark or system theme</string>
+    <string name="settings_primary_color">Accent colour</string>
+    <string name="settings_primary_color_description">Choose an accent colour for the whole app</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_orange">Orange</string>
+    <string name="settings_display_section">Display</string>
+    <string name="settings_motion_effects">Motion effects</string>
+    <string name="settings_category_icons">Category icons</string>
+    <string name="settings_prominent_balance">Prominent balance</string>
+</resources>

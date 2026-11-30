@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:hint="Tên danh mục">
+        android:hint="@string/category_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editCategoryName"
@@ -27,7 +27,7 @@
         style="@style/Widget.FinMana.TextInputLayout.Dropdown"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Loại danh mục"
+        android:hint="@string/add_category_type_hint"
         app:endIconMode="dropdown_menu">
 
         <com.google.android.material.textfield.MaterialAutoCompleteTextView

@@ -30,7 +30,7 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_account; }
     @Override
-    protected String getToolbarTitle() { return "Tài khoản & đồng bộ"; }
+    protected String getToolbarTitle() { return getString(R.string.settings_account_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,7 +71,7 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
 
         viewModel.settings.observe(this, settings -> {
             if (settings.driveFolderId != null && !settings.driveFolderId.isEmpty()) {
-                textSheetId.setText("Đã kết nối thư mục FinMana");
+                textSheetId.setText(R.string.settings_account_folder_connected);
                 textSheetId.setVisibility(View.VISIBLE);
             } else {
                 textSheetId.setVisibility(View.GONE);
@@ -82,7 +82,7 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
             if (state == null) return;
             if (state.syncing) {
                 btnSync.setEnabled(false);
-                btnSync.setText("Đang đồng bộ...");
+                btnSync.setText(R.string.settings_account_syncing);
                 btnSync.setIcon(null);
                 layoutSyncProgress.setVisibility(View.VISIBLE);
                 textSyncStep.setText(state.message);
@@ -90,7 +90,7 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
                 progressSync.setProgress(pct);
             } else {
                 btnSync.setEnabled(true);
-                btnSync.setText("Đồng bộ ngay");
+                btnSync.setText(R.string.settings_account_sync_now);
                 btnSync.setIconResource(R.drawable.ic_cloud_upload);
                 if (state.message != null && !state.message.isEmpty()) {
                     layoutSyncProgress.setVisibility(View.VISIBLE);
@@ -125,16 +125,16 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
         var account = GoogleSignIn.getLastSignedInAccount(this);
         if (account != null && account.getEmail() != null) {
             textGoogleEmail.setText(account.getEmail());
-            textConnectionStatus.setText("Đã kết nối");
+            textConnectionStatus.setText(R.string.settings_account_connected);
             textConnectionStatus.setTextColor(getColor(R.color.color_income));
-            btnSignIn.setText("Đổi tài khoản");
+            btnSignIn.setText(R.string.settings_account_change_account);
             MainViewModel.SyncState s = viewModel.syncState.getValue();
             btnSync.setEnabled(s == null || !s.syncing);
         } else {
             textGoogleEmail.setText("");
-            textConnectionStatus.setText("Chưa kết nối");
+            textConnectionStatus.setText(R.string.settings_account_not_connected);
             textConnectionStatus.setTextColor(getColor(R.color.warning));
-            btnSignIn.setText("Đăng nhập Google");
+            btnSignIn.setText(R.string.settings_account_sign_in_google);
             btnSync.setEnabled(false);
         }
     }

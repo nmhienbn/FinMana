@@ -3,17 +3,17 @@
     <item
         android:id="@+id/nav_dashboard"
         android:icon="@drawable/ic_dashboard"
-        android:title="Tổng quan" />
+        android:title="@string/dashboard_title" />
     <item
         android:id="@+id/nav_transactions"
         android:icon="@drawable/ic_transactions"
-        android:title="Giao dịch" />
+        android:title="@string/transactions_title" />
     <item
         android:id="@+id/nav_budget"
         android:icon="@drawable/ic_wallet"
-        android:title="Ngân sách" />
+        android:title="@string/settings_budget_row_title" />
     <item
         android:id="@+id/nav_settings"
         android:icon="@drawable/ic_settings"
-        android:title="Cài đặt" />
+        android:title="@string/settings_title" />
 </menu>

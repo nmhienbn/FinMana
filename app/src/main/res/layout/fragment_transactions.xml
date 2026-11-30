@@ -24,7 +24,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Giao dịch"
+                android:text="@string/transactions_title"
                 android:textAppearance="@style/TextAppearance.FinMana.Headline"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -34,7 +34,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Tìm giao dịch"
+                android:contentDescription="@string/transactions_search_description"
                 android:src="@drawable/ic_search"
                 app:tint="?attr/colorControlNormal" />
 
@@ -44,7 +44,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Tùy chọn giao dịch"
+                android:contentDescription="@string/transactions_options_description"
                 android:src="@drawable/ic_more_vert"
                 app:tint="?attr/colorControlNormal" />
         </LinearLayout>
@@ -55,7 +55,7 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
             android:layout_marginBottom="8dp"
-            android:text="Quản lý dòng tiền của bạn"
+            android:text="@string/transactions_description"
             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -74,7 +74,7 @@
                 android:id="@+id/editSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Tìm giao dịch..."
+                android:hint="@string/transactions_search_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
@@ -145,7 +145,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center"
-                    android:text="Chưa có giao dịch phù hợp"
+                    android:text="@string/transactions_no_matches_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -155,7 +155,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:text="Thử thay đổi từ khóa hoặc bộ lọc"
+                    android:text="@string/transactions_no_matches_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -166,7 +166,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:minHeight="48dp"
-                    android:text="Xóa bộ lọc" />
+                    android:text="@string/transactions_clear_filters" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
@@ -178,7 +178,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Thêm giao dịch"
-        android:text="Thêm"
+        android:contentDescription="@string/transactions_add_transaction"
+        android:text="@string/action_add"
         app:icon="@drawable/ic_add" />
 </FrameLayout>

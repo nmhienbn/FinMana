@@ -28,7 +28,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chế độ hiển thị"
+                    android:text="@string/settings_display_mode"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Chọn giao diện sáng, tối hoặc theo thiết bị"
+                    android:text="@string/settings_display_mode_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -107,7 +107,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Sáng"
+                                android:text="@string/settings_theme_light"
                                 android:textAppearance="@style/TextAppearance.FinMana.Label"
                                 android:textColor="?attr/colorOnSurface" />
                         </LinearLayout>
@@ -174,7 +174,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Tối"
+                                android:text="@string/settings_theme_dark"
                                 android:textAppearance="@style/TextAppearance.FinMana.Label"
                                 android:textColor="?attr/colorOnSurface" />
                         </LinearLayout>
@@ -263,7 +263,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:gravity="center"
-                                android:text="Theo hệ thống"
+                                android:text="@string/settings_theme_system"
                                 android:textAppearance="@style/TextAppearance.FinMana.Label"
                                 android:textColor="?attr/colorOnSurface" />
                         </LinearLayout>
@@ -287,7 +287,62 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Màu chủ đạo"
+                    android:text="@string/settings_language_title"
+                    android:textAppearance="@style/TextAppearance.FinMana.Title"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/settings_language_description"
+                    android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <RadioGroup
+                    android:id="@+id/radioGroupLanguage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/radioLanguageSystem"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_theme_system" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/radioLanguageVietnamese"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_language_vietnamese" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/radioLanguageEnglish"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_language_english" />
+                </RadioGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FinMana.CardView.Elevated"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_primary_color"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -296,7 +351,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Chọn màu nhấn cho toàn bộ ứng dụng"
+                    android:text="@string/settings_primary_color_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -319,7 +374,7 @@
                             android:checkable="true"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Xanh lá"
+                            android:contentDescription="@string/color_green"
                             android:foreground="?attr/selectableItemBackgroundBorderless"
                             app:cardBackgroundColor="@color/green_primary"
                             app:cardCornerRadius="26dp"
@@ -341,7 +396,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Xanh lá"
+                            android:text="@string/color_green"
                             android:textAppearance="@style/TextAppearance.FinMana.Label"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -360,7 +415,7 @@
                             android:checkable="true"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Xanh dương"
+                            android:contentDescription="@string/color_blue"
                             android:foreground="?attr/selectableItemBackgroundBorderless"
                             app:cardBackgroundColor="@color/blue_primary"
                             app:cardCornerRadius="26dp"
@@ -382,7 +437,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Xanh dương"
+                            android:text="@string/color_blue"
                             android:textAppearance="@style/TextAppearance.FinMana.Label"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -401,7 +456,7 @@
                             android:checkable="true"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Tím"
+                            android:contentDescription="@string/color_purple"
                             android:foreground="?attr/selectableItemBackgroundBorderless"
                             app:cardBackgroundColor="@color/purple_primary"
                             app:cardCornerRadius="26dp"
@@ -423,7 +478,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Tím"
+                            android:text="@string/color_purple"
                             android:textAppearance="@style/TextAppearance.FinMana.Label"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -442,7 +497,7 @@
                             android:checkable="true"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Cam"
+                            android:contentDescription="@string/color_orange"
                             android:foreground="?attr/selectableItemBackgroundBorderless"
                             app:cardBackgroundColor="@color/orange_primary"
                             app:cardCornerRadius="26dp"
@@ -464,7 +519,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Cam"
+                            android:text="@string/color_orange"
                             android:textAppearance="@style/TextAppearance.FinMana.Label"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -488,7 +543,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hiển thị"
+                    android:text="@string/settings_display_section"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface"
                     android:layout_marginBottom="8dp" />
@@ -510,13 +565,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Hiệu ứng chuyển động"
+                        android:text="@string/settings_motion_effects"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchAnimation"
-                        android:contentDescription="Hiệu ứng chuyển động"
+                        android:contentDescription="@string/settings_motion_effects"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
@@ -540,13 +595,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Biểu tượng danh mục"
+                        android:text="@string/settings_category_icons"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchCategoryIcon"
-                        android:contentDescription="Biểu tượng danh mục"
+                        android:contentDescription="@string/settings_category_icons"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
@@ -570,13 +625,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Số dư nổi bật"
+                        android:text="@string/settings_prominent_balance"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchProminentBalance"
-                        android:contentDescription="Số dư nổi bật"
+                        android:contentDescription="@string/settings_prominent_balance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"

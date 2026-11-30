@@ -121,8 +121,8 @@ public class BudgetFragment extends Fragment {
             : (int) Math.floor(totalSpent * 100.0 / totalLimit);
         int totalColor = budgetColor(totalSpent, totalLimit, totalProgress);
         textTotalSpent.setText(MoneyFormat.format(totalSpent));
-        textTotalLimit.setText("Tổng hạn mức " + MoneyFormat.format(totalLimit));
-        textTotalPercent.setText(totalPercent + "%");
+        textTotalLimit.setText(getString(R.string.budget_total_limit, MoneyFormat.format(totalLimit)));
+        textTotalPercent.setText(getString(R.string.amount_percent, totalPercent));
         textTotalPercent.setTextColor(totalColor);
         totalProgress.setIndicatorColor(totalColor);
         totalProgress.setProgressCompat(Math.min(100, Math.max(0, totalPercent)), false);
@@ -136,23 +136,25 @@ public class BudgetFragment extends Fragment {
             int color = budgetColor(spent, budget.monthlyLimit, layoutBudgets);
             View item = LayoutInflater.from(requireContext())
                 .inflate(R.layout.item_budget_edit, layoutBudgets, false);
-            ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(budget.category);
+            ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(
+                DisplayLabels.category(requireContext(), budget.category));
             TextView textPercent = item.findViewById(R.id.textBudgetProgressPercent);
-            textPercent.setText(percent + "%");
+            textPercent.setText(getString(R.string.amount_percent, percent));
             textPercent.setTextColor(color);
             ((TextView) item.findViewById(R.id.textBudgetProgressAmount)).setText(
-                MoneyFormat.format(spent) + " / " + MoneyFormat.format(budget.monthlyLimit));
+                getString(R.string.budget_amount_pair, MoneyFormat.format(spent),
+                    MoneyFormat.format(budget.monthlyLimit)));
             LinearProgressIndicator progress = item.findViewById(R.id.progressBudget);
             progress.setIndicatorColor(color);
             progress.setProgressCompat(Math.min(100, Math.max(0, percent)), false);
             item.findViewById(R.id.buttonEditBudget).setOnClickListener(v -> showBudgetDialog(budget));
             item.findViewById(R.id.buttonDeleteBudget).setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Xóa ngân sách?")
-                    .setMessage(budget.category)
-                    .setPositiveButton("Xóa", (dialog, which) ->
+                    .setTitle(R.string.budget_delete_title)
+                    .setMessage(DisplayLabels.category(requireContext(), budget.category))
+                    .setPositiveButton(R.string.action_delete, (dialog, which) ->
                         viewModel.removeBudget(budget.category))
-                    .setNegativeButton("Hủy", null)
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show());
             layoutBudgets.addView(item);
         }
@@ -175,34 +177,48 @@ public class BudgetFragment extends Fragment {
         TextInputLayout inputLimit = content.findViewById(R.id.inputBudgetLimit);
         AutoCompleteTextView editCategory = content.findViewById(R.id.editBudgetCategory);
         TextInputEditText editLimit = content.findViewById(R.id.editBudgetLimit);
-        List<String> names = new ArrayList<>();
+        List<String> canonicalNames = new ArrayList<>();
+        List<String> displayNames = new ArrayList<>();
         for (Category category : categories) {
-            if (TransactionType.EXPENSE.name().equals(category.typeStr)) names.add(category.name);
+            if (TransactionType.EXPENSE.name().equals(category.typeStr)) {
+                canonicalNames.add(category.name);
+                displayNames.add(DisplayLabels.category(requireContext(), category.name));
+            }
         }
         editCategory.setAdapter(new NonFilteringArrayAdapter<>(requireContext(),
-            android.R.layout.simple_dropdown_item_1line, names));
+            android.R.layout.simple_dropdown_item_1line, displayNames));
+        editCategory.setOnItemClickListener((parent, selectedView, position, id) ->
+            editCategory.setTag(canonicalNames.get(position)));
         if (existing != null) {
-            editCategory.setText(existing.category, false);
+            editCategory.setTag(existing.category);
+            editCategory.setText(DisplayLabels.category(requireContext(), existing.category), false);
             editLimit.setText(String.valueOf(existing.monthlyLimit));
-        } else if (!names.isEmpty()) {
-            editCategory.setText(names.get(0), false);
+        } else if (!canonicalNames.isEmpty()) {
+            editCategory.setTag(canonicalNames.get(0));
+            editCategory.setText(displayNames.get(0), false);
         }
         AmountInputFormatter.attach(editLimit);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-            .setTitle(existing == null ? "Thêm ngân sách" : "Sửa ngân sách")
+            .setTitle(existing == null ? R.string.budget_add_title : R.string.budget_edit_title)
             .setView(content)
-            .setPositiveButton("Lưu", null)
-            .setNegativeButton("Hủy", null)
+            .setPositiveButton(R.string.action_save, null)
+            .setNegativeButton(R.string.action_cancel, null)
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             .setOnClickListener(v -> {
-                String category = editCategory.getText() == null ? ""
+                String typedCategory = editCategory.getText() == null ? ""
                     : editCategory.getText().toString().trim();
+                Object selectedTag = editCategory.getTag();
+                String selectedCategory = selectedTag instanceof String ? (String) selectedTag : null;
+                String category = selectedCategory != null && typedCategory.equals(
+                    DisplayLabels.category(requireContext(), selectedCategory))
+                    ? selectedCategory : typedCategory;
                 long limit = AmountInputFormatter.parse(editLimit.getText() == null
                     ? "" : editLimit.getText().toString());
-                inputCategory.setError(category.isEmpty() ? "Chọn hoặc nhập danh mục" : null);
-                inputLimit.setError(limit <= 0 ? "Nhập hạn mức lớn hơn 0" : null);
+                inputCategory.setError(category.isEmpty()
+                    ? getString(R.string.budget_category_required) : null);
+                inputLimit.setError(limit <= 0 ? getString(R.string.budget_limit_required) : null);
                 if (category.isEmpty() || limit <= 0) return;
                 viewModel.saveBudget(category, limit);
                 dialog.dismiss();

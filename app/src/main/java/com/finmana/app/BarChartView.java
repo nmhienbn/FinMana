@@ -71,8 +71,8 @@ public class BarChartView extends View {
             income += point.income;
             expense += point.expense;
         }
-        setContentDescription("Biểu đồ thu " + MoneyFormat.format(income)
-            + ", chi " + MoneyFormat.format(expense));
+        setContentDescription(getContext().getString(R.string.chart_accessibility_summary,
+            MoneyFormat.format(income), MoneyFormat.format(expense)));
         invalidate();
     }
 
@@ -81,7 +81,7 @@ public class BarChartView extends View {
         super.onDraw(canvas);
         if (points.isEmpty()) {
             labelPaint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("Chưa có dữ liệu trong kỳ", getWidth() / 2f,
+            canvas.drawText(getContext().getString(R.string.chart_no_period_data), getWidth() / 2f,
                 getHeight() / 2f, labelPaint);
             return;
         }
@@ -141,11 +141,13 @@ public class BarChartView extends View {
 
         legendPaint.setColor(colorIncome);
         canvas.drawCircle(left, legendY - 4f * density, 4f * density, legendPaint);
-        canvas.drawText("Thu nhập", left + 10f * density, legendY, legendPaint);
+        canvas.drawText(getContext().getString(R.string.transaction_income),
+            left + 10f * density, legendY, legendPaint);
         legendPaint.setColor(colorExpense);
         float secondX = left + 82f * density;
         canvas.drawCircle(secondX, legendY - 4f * density, 4f * density, legendPaint);
-        canvas.drawText("Chi tiêu thực", secondX + 10f * density, legendY, legendPaint);
+        canvas.drawText(getContext().getString(R.string.chart_actual_expense),
+            secondX + 10f * density, legendY, legendPaint);
     }
 
     private int lighten(int color) {

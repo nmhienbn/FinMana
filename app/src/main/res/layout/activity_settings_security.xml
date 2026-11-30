@@ -30,7 +30,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Khóa ứng dụng"
+                    android:text="@string/settings_security_app_lock_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -39,7 +39,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Chọn phương thức sinh trắc học để mở khóa"
+                    android:text="@string/settings_security_app_lock_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -60,13 +60,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Vân tay"
+                        android:text="@string/settings_security_fingerprint"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchFingerprint"
-                        android:contentDescription="Vân tay"
+                        android:contentDescription="@string/settings_security_fingerprint"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -89,13 +89,13 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingEnd="12dp"
-                        android:text="Nhận diện khuôn mặt"
+                        android:text="@string/settings_security_face"
                         android:textAppearance="@style/TextAppearance.FinMana.Body"
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchFaceId"
-                        android:contentDescription="Nhận diện khuôn mặt"
+                        android:contentDescription="@string/settings_security_face"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp" />
@@ -117,7 +117,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Yêu cầu xác thực"
+                    android:text="@string/settings_security_auth_title"
                     android:textAppearance="@style/TextAppearance.FinMana.Title"
                     android:textColor="?attr/colorOnSurface" />
 
@@ -126,7 +126,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp"
-                    android:text="Chọn thời điểm FinMana yêu cầu mở khóa lại"
+                    android:text="@string/settings_security_auth_description"
                     android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
