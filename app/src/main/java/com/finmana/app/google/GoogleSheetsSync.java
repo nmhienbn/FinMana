@@ -6,6 +6,7 @@ import android.content.Context;
 import com.finmana.app.AppLocale;
 import com.finmana.app.R;
 import com.finmana.app.data.Category;
+import com.finmana.app.data.CategoryChangePlanner;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionType;
@@ -70,7 +71,9 @@ public class GoogleSheetsSync {
         "Mã phần", "Thứ tự", "Ứng hộ", "Nguồn nợ", "Hoàn cho mã ĐB",
         HEADERS[COL_DEBT_KIND]
     };
-    private static final String[] CATEGORY_HEADERS = {"Tên danh mục", "Loại"};
+    private static final String[] CATEGORY_HEADERS = {
+        "Tên danh mục", "Loại", "Biểu tượng", "Màu"
+    };
     private static final String METADATA_FIELDS = "properties.timeZone,"
         + "sheets(properties(sheetId,title),tables(tableId,name,range,columnProperties))";
 
@@ -474,9 +477,12 @@ public class GoogleSheetsSync {
     }
 
     private void ensureCategoriesSheet(String token, SpreadsheetState state) throws Exception {
-        if (state.sheets.containsKey(CATEGORIES_SHEET)) return;
-        SheetInfo info = createSheet(token, state, CATEGORIES_SHEET);
-        initializeAuxiliarySheet(token, state.spreadsheetId, info, CATEGORY_HEADERS);
+        if (!state.sheets.containsKey(CATEGORIES_SHEET)) {
+            SheetInfo info = createSheet(token, state, CATEGORIES_SHEET);
+            initializeAuxiliarySheet(token, state.spreadsheetId, info, CATEGORY_HEADERS);
+            return;
+        }
+        repairCategoryHeadersIfNeeded(token, state.spreadsheetId);
     }
 
     private SheetInfo ensureSplitSheet(String token, SpreadsheetState state) throws Exception {
@@ -594,6 +600,38 @@ public class GoogleSheetsSync {
         JSONArray row = new JSONArray();
         for (String header : SPLIT_HEADERS) row.put(header);
         return row;
+    }
+
+    private static JSONArray categoryHeaderRow() {
+        JSONArray row = new JSONArray();
+        for (String header : CATEGORY_HEADERS) row.put(header);
+        return row;
+    }
+
+    private void repairCategoryHeadersIfNeeded(String token, String spreadsheetId) throws Exception {
+        String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A1:D1"), "UTF-8");
+        JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
+            + spreadsheetId + "/values/" + range);
+        JSONArray values = response.optJSONArray("values");
+        JSONArray header = values == null ? null : values.optJSONArray(0);
+        if (header == null || isEmptyRow(header, CATEGORY_HEADERS.length)) {
+            putValues(token, spreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:D1"),
+                new JSONArray().put(categoryHeaderRow()));
+            return;
+        }
+        JSONArray repairs = new JSONArray();
+        for (int c = 0; c < CATEGORY_HEADERS.length; c++) {
+            if (!cellText(header, c, "").isEmpty()) continue;
+            repairs.put(new JSONObject()
+                .put("range", sheetRange(CATEGORIES_SHEET, columnName(c + 1) + "1"))
+                .put("majorDimension", "ROWS")
+                .put("values", new JSONArray().put(new JSONArray().put(CATEGORY_HEADERS[c]))));
+        }
+        if (repairs.length() > 0) {
+            post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
+                    + "/values:batchUpdate",
+                new JSONObject().put("valueInputOption", "USER_ENTERED").put("data", repairs));
+        }
     }
 
     private void addSplitFormatRequests(JSONArray requests, int sheetId) throws Exception {
@@ -995,21 +1033,23 @@ public class GoogleSheetsSync {
         String previousId = settingsStore.getSpreadsheetIdForYear(year - 1);
         if (previousId.isEmpty()) return;
         try {
-            String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:B"), "UTF-8");
+            String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:D"), "UTF-8");
             JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
                 + previousId + "/values/" + range);
             JSONArray values = response.optJSONArray("values");
             if (values == null) return;
             JSONArray rows = new JSONArray();
-            rows.put(new JSONArray().put(CATEGORY_HEADERS[0]).put(CATEGORY_HEADERS[1]));
+            rows.put(categoryHeaderRow());
             for (int i = 1; i < values.length(); i++) {
                 JSONArray row = values.optJSONArray(i);
                 if (row == null) continue;
                 String name = cellText(row, 0, "");
-                String type = cellText(row, 1, "");
-                if (!name.isEmpty() && !type.isEmpty()) rows.put(new JSONArray().put(name).put(type));
+                if (name.isEmpty()) continue;
+                String type = CategoryChangePlanner.normalizeType(cellText(row, 1, ""));
+                rows.put(new JSONArray().put(name).put(type)
+                    .put(cellText(row, 2, "")).put(cellText(row, 3, "")));
             }
-            putValues(token, newSpreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:B" + rows.length()), rows);
+            putValues(token, newSpreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:D" + rows.length()), rows);
         } catch (Exception e) {
             logError(text(R.string.sync_seed_categories_failed, year - 1), e);
         }
@@ -1460,7 +1500,7 @@ public class GoogleSheetsSync {
         if (spreadsheetId.isEmpty()) return new ArrayList<>();
         List<String[]> result = new ArrayList<>();
         try {
-            String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:B"), "UTF-8");
+            String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:D"), "UTF-8");
             JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
                 + spreadsheetId + "/values/" + range);
             JSONArray values = response.optJSONArray("values");
@@ -1469,8 +1509,9 @@ public class GoogleSheetsSync {
                 JSONArray row = values.optJSONArray(i);
                 if (row == null) continue;
                 String name = cellText(row, 0, "");
-                String type = cellText(row, 1, "");
-                if (!name.isEmpty() && !type.isEmpty()) result.add(new String[]{name, type});
+                if (name.isEmpty()) continue;
+                String type = CategoryChangePlanner.normalizeType(cellText(row, 1, ""));
+                result.add(new String[]{name, type, cellText(row, 2, ""), cellText(row, 3, "")});
             }
         } catch (IOException e) {
             if (!isMissingSheetError(e)) throw e;
@@ -1493,22 +1534,23 @@ public class GoogleSheetsSync {
 
     public void pushCategoriesToSpreadsheet(String token, List<Category> categories,
                                             String spreadsheetId) throws Exception {
-        String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:B"), "UTF-8");
+        String range = URLEncoder.encode(sheetRange(CATEGORIES_SHEET, "A:D"), "UTF-8");
         JSONObject before = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
             + spreadsheetId + "/values/" + range + "?majorDimension=ROWS");
         JSONArray oldValues = before.optJSONArray("values");
         int oldRowCount = oldValues == null ? 0 : oldValues.length();
 
         JSONArray rows = new JSONArray();
-        rows.put(new JSONArray().put(CATEGORY_HEADERS[0]).put(CATEGORY_HEADERS[1]));
+        rows.put(categoryHeaderRow());
         for (Category category : categories) {
-            rows.put(new JSONArray().put(category.name).put(category.typeStr));
+            rows.put(new JSONArray().put(category.name).put(category.typeStr)
+                .put(category.emoji).put(category.color));
         }
         int newRowCount = rows.length();
-        putValues(token, spreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:B" + newRowCount), rows);
+        putValues(token, spreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:D" + newRowCount), rows);
         if (oldRowCount > newRowCount) {
             String clearRange = URLEncoder.encode(sheetRange(CATEGORIES_SHEET,
-                "A" + (newRowCount + 1) + ":B" + oldRowCount), "UTF-8");
+                "A" + (newRowCount + 1) + ":D" + oldRowCount), "UTF-8");
             post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
                 + "/values/" + clearRange + ":clear", new JSONObject());
         }

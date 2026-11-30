@@ -29,6 +29,17 @@ public class TransactionRepository {
     private final QuickNoteNotifier quickNoteNotifier;
     private final BudgetAlertNotifier budgetAlertNotifier;
     private final CategorySuggester categorySuggester = new CategorySuggester();
+    private volatile CategoryVisualCache categoryVisualCache;
+
+    private static final class CategoryVisualCache {
+        final Map<String, String> emojis;
+        final Map<String, String> colors;
+
+        CategoryVisualCache(Map<String, String> emojis, Map<String, String> colors) {
+            this.emojis = emojis;
+            this.colors = colors;
+        }
+    }
 
     public interface SyncProgress {
         void onStep(int step, int total, String msg);
@@ -66,16 +77,187 @@ public class TransactionRepository {
         return categoryDao.observeAll();
     }
 
+    public List<Category> getAllCategories() {
+        ensureUsedCategoriesExist();
+        return categoryDao.getAllList();
+    }
+
     public List<Category> getCategoriesByType(TransactionType type) {
+        ensureUsedCategoriesExist();
         return categoryDao.getByType(type.name());
     }
 
-    public void insertCategory(Category category) {
-        categoryDao.insert(category);
+    /**
+     * Categories typed into transactions (or pulled from the Sheet) used to live only on the
+     * transactions; give each one a real category row so it can be managed, renamed and given
+     * an emoji. Safe to call often: it only inserts names that are missing.
+     */
+    public void ensureUsedCategoriesExist() {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (Category category : categoryDao.getAllList()) {
+            known.add(category.name.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        boolean inserted = false;
+        for (String name : transactionDao.distinctCategories()) {
+            if (name == null) continue;
+            String trimmed = name.trim();
+            if (trimmed.isEmpty() || MoneyTransaction.SPLIT_CATEGORY.equals(trimmed)) continue;
+            String key = trimmed.toLowerCase(java.util.Locale.ROOT);
+            if (known.contains(key) || isRemovedCategory(trimmed)) continue;
+            Category category = new Category(trimmed);
+            category.synced = false;
+            categoryDao.insert(category);
+            known.add(key);
+            inserted = true;
+        }
+        if (inserted) refreshCategoryVisuals();
     }
 
-    public void deleteCategory(String name, String type) {
-        categoryDao.deleteByNameAndType(name, type);
+    public Category findCategory(String name) {
+        if (name == null) return null;
+        String requested = name.trim();
+        for (Category category : categoryDao.getAllList()) {
+            if (category.name.equalsIgnoreCase(requested)) return category;
+        }
+        return null;
+    }
+
+    public void insertCategory(Category category) {
+        saveCategory(null, category);
+    }
+
+    public void saveCategory(String originalName, Category updated) {
+        if (updated == null) throw new IllegalArgumentException("Category is required");
+        Category original = originalName == null ? null : findCategory(originalName);
+        if (originalName != null && original == null) {
+            throw new IllegalArgumentException("Unknown category");
+        }
+        List<String> existingNames = new ArrayList<>();
+        for (Category category : categoryDao.getAllList()) existingNames.add(category.name);
+        updated.name = CategoryChangePlanner.validateSaveName(
+            original == null ? null : original.name, updated.name, existingNames);
+        updated.typeStr = CategoryChangePlanner.normalizeType(updated.typeStr);
+        updated.emoji = updated.emoji == null ? "" : updated.emoji.trim();
+        updated.color = updated.color == null ? "" : updated.color.trim();
+        updated.id = original == null ? 0 : original.id;
+        updated.synced = false;
+        categoryDao.saveWithDependencies(original, updated, transactionDao);
+        if (original != null && !original.name.equalsIgnoreCase(updated.name)) {
+            rememberRemovedCategory(original.name);
+        }
+        forgetRemovedCategory(updated.name);
+        refreshCategoryVisuals();
+    }
+
+    private static final String REMOVED_CATEGORIES_PREFS = "category_tombstones";
+    private static final String REMOVED_CATEGORIES_KEY = "names";
+
+    private android.content.SharedPreferences removedCategoryPrefs() {
+        return sheetsSync.localizedContext().getApplicationContext()
+            .getSharedPreferences(REMOVED_CATEGORIES_PREFS, android.content.Context.MODE_PRIVATE);
+    }
+
+    private static String removedKey(String name) {
+        return name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private synchronized void rememberRemovedCategory(String name) {
+        java.util.Set<String> names = new java.util.HashSet<>(removedCategoryPrefs()
+            .getStringSet(REMOVED_CATEGORIES_KEY, java.util.Collections.emptySet()));
+        if (names.add(removedKey(name))) {
+            removedCategoryPrefs().edit().putStringSet(REMOVED_CATEGORIES_KEY, names).apply();
+        }
+    }
+
+    private synchronized void forgetRemovedCategory(String name) {
+        java.util.Set<String> names = new java.util.HashSet<>(removedCategoryPrefs()
+            .getStringSet(REMOVED_CATEGORIES_KEY, java.util.Collections.emptySet()));
+        if (names.remove(removedKey(name))) {
+            removedCategoryPrefs().edit().putStringSet(REMOVED_CATEGORIES_KEY, names).apply();
+        }
+    }
+
+    private synchronized boolean isRemovedCategory(String name) {
+        return removedCategoryPrefs()
+            .getStringSet(REMOVED_CATEGORIES_KEY, java.util.Collections.emptySet())
+            .contains(removedKey(name));
+    }
+
+    public void mergeCategories(String fromName, String intoName) {
+        String targetName = CategoryChangePlanner.validateMergeNames(fromName, intoName);
+        Category from = findCategory(fromName);
+        Category into = findCategory(targetName);
+        if (from == null || into == null) throw new IllegalArgumentException("Unknown category");
+        if (from.id == into.id) return;
+        categoryDao.mergeWithDependencies(from, into, transactionDao);
+        rememberRemovedCategory(from.name);
+        refreshCategoryVisuals();
+    }
+
+    public void deleteCategory(String name, String reassignTo) {
+        Category category = findCategory(name);
+        if (category == null) return;
+        String targetName = CategoryChangePlanner.reassignmentForDelete(category.name, reassignTo);
+        Category target = findCategory(targetName);
+        if (target == null || target.id == category.id) {
+            throw new IllegalArgumentException("Invalid reassignment category");
+        }
+        categoryDao.deleteWithDependencies(category, target.name, transactionDao);
+        rememberRemovedCategory(category.name);
+        refreshCategoryVisuals();
+    }
+
+    public Map<String, Integer> categoryUsageCounts() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (MoneyTransaction transaction : transactionDao.getActiveList()) {
+            counts.merge(transaction.category, 1, Integer::sum);
+        }
+        return counts;
+    }
+
+    public Map<String, Long> categoryMonthExpense(java.time.YearMonth month) {
+        java.time.ZoneId vietnam = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        long from = month.atDay(1).atStartOfDay(vietnam).toInstant().toEpochMilli();
+        long to = month.plusMonths(1).atDay(1).atStartOfDay(vietnam).toInstant().toEpochMilli();
+        return FinanceCalculator.expenseByCategory(transactionDao.getByTimeRange(from, to), false);
+    }
+
+    public String categoryEmoji(String name) {
+        CategoryVisualCache cache = categoryVisuals();
+        String stored = cache.emojis.get(categoryLookupKey(name));
+        return CategoryVisuals.emojiFor(name, stored);
+    }
+
+    public String categoryColorKey(String name) {
+        CategoryVisualCache cache = categoryVisuals();
+        String stored = cache.colors.get(categoryLookupKey(name));
+        return CategoryVisuals.colorKeyFor(name, stored);
+    }
+
+    private CategoryVisualCache categoryVisuals() {
+        CategoryVisualCache cache = categoryVisualCache;
+        if (cache == null) {
+            synchronized (this) {
+                if (categoryVisualCache == null) refreshCategoryVisuals();
+                cache = categoryVisualCache;
+            }
+        }
+        return cache;
+    }
+
+    private void refreshCategoryVisuals() {
+        Map<String, String> emojis = new HashMap<>();
+        Map<String, String> colors = new HashMap<>();
+        for (Category category : categoryDao.getAllList()) {
+            String key = categoryLookupKey(category.name);
+            emojis.put(key, category.emoji == null ? "" : category.emoji);
+            colors.put(key, category.color == null ? "" : category.color);
+        }
+        categoryVisualCache = new CategoryVisualCache(emojis, colors);
+    }
+
+    private static String categoryLookupKey(String name) {
+        return name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public void ingest(String packageName, String appName, String text, long occurredAt) {
@@ -429,16 +611,7 @@ public class TransactionRepository {
         Map<String, String> previousSplitAliases = new LinkedHashMap<>();
 
         List<String[]> sheetCats = sheetsSync.pullCategories(token, currentYear);
-        for (String[] cat : sheetCats) {
-            try {
-                TransactionType catType = TransactionType.valueOf(cat[1].toUpperCase());
-                Category existing = findCategory(cat[0], catType);
-                if (existing == null) {
-                    categoryDao.insert(new Category(cat[0], catType));
-                    result.categoriesPulled++;
-                }
-            } catch (Exception ignored) {}
-        }
+        mergePulledCategories(sheetCats, result, true);
 
         int prevYear = currentYear - 1;
         List<GoogleSheetsSync.SheetRow> prevRows = new ArrayList<>();
@@ -450,16 +623,7 @@ public class TransactionRepository {
             sheetsSync.writeBackSyncIds(token, prevYear, prevRows);
             previousSplitAliases = mergeSheetRows(prevRows, result);
             List<String[]> prevCats = sheetsSync.pullCategories(token, prevYear);
-            for (String[] cat : prevCats) {
-                try {
-                    TransactionType catType = TransactionType.valueOf(cat[1].toUpperCase());
-                    Category existing = findCategory(cat[0], catType);
-                    if (existing == null) {
-                        categoryDao.insert(new Category(cat[0], catType));
-                        result.categoriesPulled++;
-                    }
-                } catch (Exception ignored) {}
-            }
+            mergePulledCategories(prevCats, result, false);
         } catch (Exception e) {
             android.util.Log.w("FinMana-Sync", text(R.string.sync_prev_year_skipped), e);
         }
@@ -505,19 +669,17 @@ public class TransactionRepository {
         }
 
         step++; progress.onStep(step, totalSteps, text(R.string.sync_step_sync_categories));
-        List<Category> unsyncedCats = categoryDao.getAllList();
+        List<Category> allCategories = categoryDao.getAllList();
         List<Category> catsToPush = new java.util.ArrayList<>();
-        for (Category cat : unsyncedCats) {
+        for (Category cat : allCategories) {
             if (!cat.synced) catsToPush.add(cat);
         }
-        if (!catsToPush.isEmpty()) {
-            // The sheet is replaced as a whole, so always send the complete list.
-            sheetsSync.pushCategories(token, unsyncedCats);
-            for (Category cat : catsToPush) {
-                categoryDao.markSynced(cat.name, cat.typeStr);
-            }
-            result.categoriesPushed = catsToPush.size();
+        // Full replacement propagates edits and removes renamed/deleted rows remotely.
+        sheetsSync.pushCategories(token, allCategories);
+        for (Category cat : catsToPush) {
+            categoryDao.markSynced(cat.name, cat.typeStr);
         }
+        result.categoriesPushed = catsToPush.size();
         sheetsSync.pushHelper(token, categoryDao.getAllList(), transactionDao.getActiveList());
 
         purgeOldDeleted(30);
@@ -749,12 +911,39 @@ public class TransactionRepository {
         }
     }
 
-    private Category findCategory(String name, TransactionType type) {
-        List<Category> all = categoryDao.getAllList();
-        for (Category cat : all) {
-            if (cat.name.equals(name) && cat.typeStr.equals(type.name())) return cat;
+    private void mergePulledCategories(List<String[]> rows, SyncResult result,
+                                       boolean updateExisting) {
+        for (String[] row : rows) {
+            if (row == null || row.length == 0 || row[0] == null || row[0].trim().isEmpty()) {
+                continue;
+            }
+            String name = row[0].trim();
+            // A category the user renamed, merged or deleted here must not come back from an
+            // older copy on a Sheet (sync pulls before it pushes, and last year's sheet is never
+            // rewritten).
+            if (isRemovedCategory(name)) continue;
+            String emoji = row.length > 2 && row[2] != null ? row[2].trim() : "";
+            String color = row.length > 3 && row[3] != null ? row[3].trim() : "";
+            Category existing = findCategory(name);
+            if (existing == null) {
+                Category category = new Category(name);
+                category.typeStr = CategoryChangePlanner.normalizeType(
+                    row.length > 1 ? row[1] : null);
+                category.emoji = emoji;
+                category.color = color;
+                category.synced = true;
+                categoryDao.insert(category);
+                result.categoriesPulled++;
+            } else if (updateExisting && existing.synced
+                    && (!existing.emoji.equals(emoji) || !existing.color.equals(color))) {
+                // Pending local edits win; otherwise current-year visual metadata comes from Sheets.
+                existing.emoji = emoji;
+                existing.color = color;
+                categoryDao.update(existing);
+                result.categoriesPulled++;
+            }
         }
-        return null;
+        refreshCategoryVisuals();
     }
 
     /**

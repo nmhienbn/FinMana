@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_search_hint">Tìm danh mục…</string>
+    <string name="category_filter_expense">Chi</string>
+    <string name="category_filter_income">Thu</string>
+    <string name="category_scope_both">Cả hai</string>
+    <string name="category_scope_label">Phạm vi</string>
+    <string name="category_color_label">Màu danh mục</string>
+    <string name="category_color_auto">Tự động</string>
+    <string name="category_color_green">Xanh lá</string>
+    <string name="category_color_teal">Xanh ngọc</string>
+    <string name="category_color_blue">Xanh dương</string>
+    <string name="category_color_indigo">Xanh chàm</string>
+    <string name="category_color_purple">Tím</string>
+    <string name="category_color_pink">Hồng</string>
+    <string name="category_color_red">Đỏ</string>
+    <string name="category_color_orange">Cam</string>
+    <string name="category_color_amber">Hổ phách</string>
+    <string name="category_color_brown">Nâu</string>
+    <string name="category_color_gray">Xám</string>
+    <string name="category_edit_title">Chỉnh sửa danh mục</string>
+    <string name="category_choose_emoji">Chọn biểu tượng</string>
+    <string name="category_emoji_suggestions">Gợi ý</string>
+    <string name="category_emoji_button_description">Chọn biểu tượng cho danh mục</string>
+    <string name="category_emoji_choice_description">Chọn %1$s</string>
+    <string name="category_preview_label">Xem trước</string>
+    <string name="category_merge_action">Gộp vào danh mục khác…</string>
+    <string name="category_merge_title">Gộp danh mục</string>
+    <string name="category_target_hint">Danh mục đích</string>
+    <string name="category_target_required">Chọn danh mục đích</string>
+    <string name="category_merge_confirmation_title">Xác nhận gộp</string>
+    <string name="category_merge_confirm_action">Gộp</string>
+    <string name="category_saved">Đã lưu</string>
+    <string name="category_name_duplicate">Tên đã tồn tại</string>
+    <string name="category_name_invalid">Tên danh mục không hợp lệ</string>
+    <string name="category_save_error">Không thể lưu danh mục</string>
+    <string name="category_load_error">Không thể tải danh mục</string>
+    <plurals name="category_transaction_month_summary">
+        <item quantity="one">%1$d giao dịch · %2$s tháng này</item>
+        <item quantity="other">%1$d giao dịch · %2$s tháng này</item>
+    </plurals>
+    <plurals name="category_merge_confirmation_message">
+        <item quantity="one">Chuyển %1$d giao dịch từ “%2$s” sang “%3$s”? Danh mục “%2$s” sẽ bị xoá.</item>
+        <item quantity="other">Chuyển %1$d giao dịch từ “%2$s” sang “%3$s”? Danh mục “%2$s” sẽ bị xoá.</item>
+    </plurals>
+    <plurals name="category_delete_reassign_message">
+        <item quantity="one">%1$d giao dịch sẽ được chuyển sang danh mục bên dưới.</item>
+        <item quantity="other">%1$d giao dịch sẽ được chuyển sang danh mục bên dưới.</item>
+    </plurals>
+</resources>

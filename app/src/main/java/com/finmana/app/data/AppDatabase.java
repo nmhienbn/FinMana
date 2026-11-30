@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(
     entities = {MoneyTransaction.class, ParsePattern.class, Category.class, ExcludedApp.class, Budget.class},
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -71,6 +71,20 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final String[] MIGRATION_8_9_SQL = {
+        "ALTER TABLE categories ADD COLUMN emoji TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT ''",
+        "DELETE FROM categories WHERE id NOT IN (SELECT MIN(id) FROM categories GROUP BY name)",
+        "UPDATE categories SET typeStr = 'ALL'"
+    };
+
+    static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            for (String sql : MIGRATION_8_9_SQL) database.execSQL(sql);
+        }
+    };
+
     public static AppDatabase create(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -80,7 +94,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         AppDatabase.class,
                         "finmana.db"
                     ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-                        MIGRATION_7_8)
+                        MIGRATION_7_8, MIGRATION_8_9)
                     .allowMainThreadQueries()
                     .build();
                 }

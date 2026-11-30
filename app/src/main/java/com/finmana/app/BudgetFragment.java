@@ -138,6 +138,7 @@ public class BudgetFragment extends Fragment {
                 .inflate(R.layout.item_budget_edit, layoutBudgets, false);
             ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(
                 DisplayLabels.category(requireContext(), budget.category));
+            CategoryIcon.bind(item.findViewById(R.id.textBudgetAvatar), budget.category);
             TextView textPercent = item.findViewById(R.id.textBudgetProgressPercent);
             textPercent.setText(getString(R.string.amount_percent, percent));
             textPercent.setTextColor(color);
@@ -180,7 +181,7 @@ public class BudgetFragment extends Fragment {
         List<String> canonicalNames = new ArrayList<>();
         List<String> displayNames = new ArrayList<>();
         for (Category category : categories) {
-            if (TransactionType.EXPENSE.name().equals(category.typeStr)) {
+            if (category.appliesTo(TransactionType.EXPENSE)) {
                 canonicalNames.add(category.name);
                 displayNames.add(DisplayLabels.category(requireContext(), category.name));
             }

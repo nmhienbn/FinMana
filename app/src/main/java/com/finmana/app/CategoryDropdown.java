@@ -19,6 +19,7 @@ import androidx.annotation.NonNull;
 import androidx.core.widget.TextViewCompat;
 
 import com.finmana.app.data.Category;
+import com.finmana.app.data.CategoryVisuals;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.color.MaterialColors;
@@ -40,8 +41,8 @@ import java.util.concurrent.Executors;
 
 /**
  * Exposed dropdown for picking a category. Shows built-in names with their localized labels,
- * sorted alphabetically ("Chưa phân loại" first), and ends with a "+ Thêm danh mục" row that
- * creates a category of the given type and selects it. Callers always receive the canonical
+ * sorted alphabetically ("Chưa phân loại" first), and ends with an add-category row that
+ * creates a category usable for both transaction types and selects it. Callers receive the canonical
  * (stored) name, never the display label.
  */
 public final class CategoryDropdown {
@@ -91,7 +92,7 @@ public final class CategoryDropdown {
 
         String selectedName = selected == null ? null : selected.trim();
         int selectedPosition = selectedName == null ? -1 : sorted.indexOf(selectedName);
-        view.setAdapter(new Adapter(context, labels, addPosition, selectedPosition));
+        view.setAdapter(new Adapter(context, labels, sorted, addPosition, selectedPosition));
         configurePopup(view, labels.size());
         view.setText(selected == null || selected.trim().isEmpty() ? ""
             : DisplayLabels.category(context, selected), false);
@@ -173,9 +174,9 @@ public final class CategoryDropdown {
                         }
                         return;
                     }
-                    dialog.dismiss();
                     for (String current : existing) {
                         if (current.equalsIgnoreCase(name)) {
+                            dialog.dismiss();
                             onCreated.onSelected(current);
                             return;
                         }
@@ -183,11 +184,30 @@ public final class CategoryDropdown {
                     FinManaApplication app =
                         (FinManaApplication) context.getApplicationContext();
                     Handler main = new Handler(Looper.getMainLooper());
+                    Category category = new Category(name);
+                    category.emoji = CategoryVisuals.suggestEmoji(name);
                     EXECUTOR.execute(() -> {
-                        app.getRepository().insertCategory(new Category(name, type));
-                        main.post(() -> {
-                            if (!isDestroyed(context)) onCreated.onSelected(name);
-                        });
+                        try {
+                            app.getRepository().saveCategory(null, category);
+                            main.post(() -> {
+                                if (!isDestroyed(context)) {
+                                    dialog.dismiss();
+                                    onCreated.onSelected(name);
+                                }
+                            });
+                        } catch (IllegalArgumentException error) {
+                            main.post(() -> {
+                                if (!isDestroyed(context) && layout != null) {
+                                    layout.setError(context.getString(R.string.category_name_duplicate));
+                                }
+                            });
+                        } catch (RuntimeException error) {
+                            main.post(() -> {
+                                if (!isDestroyed(context) && layout != null) {
+                                    layout.setError(context.getString(R.string.category_save_error));
+                                }
+                            });
+                        }
                     });
                 });
         });
@@ -224,11 +244,14 @@ public final class CategoryDropdown {
         private static final Typeface MEDIUM_TYPEFACE =
             Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
+        private final List<String> names;
         private final int addPosition;
         private final int selectedPosition;
 
-        Adapter(Context context, List<String> labels, int addPosition, int selectedPosition) {
+        Adapter(Context context, List<String> labels, List<String> names,
+                int addPosition, int selectedPosition) {
             super(context, R.layout.item_dropdown_category, labels);
+            this.names = names;
             this.addPosition = addPosition;
             this.selectedPosition = selectedPosition;
         }
@@ -278,27 +301,23 @@ public final class CategoryDropdown {
                 : selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             holder.check.setVisibility(selected ? View.VISIBLE : View.GONE);
 
-            holder.avatar.setBackgroundResource(add
-                ? R.drawable.bg_dropdown_category_add_avatar
-                : R.drawable.bg_dropdown_category_avatar);
-            holder.avatar.setText(add ? "" : firstLetter(label));
-            holder.avatar.setTextColor(MaterialColors.getColor(row, add
-                ? com.google.android.material.R.attr.colorOnPrimaryContainer
-                : com.google.android.material.R.attr.colorOnSecondaryContainer));
-            holder.avatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                add ? R.drawable.ic_add : 0, 0, 0, 0);
-            TextViewCompat.setCompoundDrawableTintList(holder.avatar, add
-                ? ColorStateList.valueOf(MaterialColors.getColor(row,
-                    com.google.android.material.R.attr.colorOnPrimaryContainer))
-                : null);
+            if (add) {
+                holder.avatar.setBackgroundResource(R.drawable.bg_dropdown_category_add_avatar);
+                holder.avatar.setText("");
+                holder.avatar.setTextColor(MaterialColors.getColor(row,
+                    com.google.android.material.R.attr.colorOnPrimaryContainer));
+                holder.avatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    R.drawable.ic_add, 0, 0, 0);
+                TextViewCompat.setCompoundDrawableTintList(holder.avatar,
+                    ColorStateList.valueOf(MaterialColors.getColor(row,
+                        com.google.android.material.R.attr.colorOnPrimaryContainer)));
+            } else {
+                CategoryIcon.bind(holder.avatar, names.get(position));
+                TextViewCompat.setCompoundDrawableTintList(holder.avatar, null);
+            }
             return convertView;
         }
 
-        private String firstLetter(String label) {
-            if (label == null || label.isEmpty()) return "";
-            int end = label.offsetByCodePoints(0, 1);
-            return label.substring(0, end).toUpperCase(currentLocale(getContext()));
-        }
     }
 
     private static final class RowHolder {

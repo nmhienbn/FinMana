@@ -199,6 +199,7 @@ public class QuickNoteNotifier {
             transactionDao.getMostUsedCategories(type.name(), limit));
         if (result.size() < limit) {
             for (Category category : categoryDao.getByType(type.name())) {
+                if (!category.appliesTo(type)) continue;
                 if (!result.contains(category.name)) result.add(category.name);
                 if (result.size() == limit) break;
             }

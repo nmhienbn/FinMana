@@ -1,6 +1,7 @@
 package com.finmana.app;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,11 +12,11 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.Budget;
-import com.finmana.app.data.Category;
 import com.finmana.app.data.ChartPoint;
 import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.MoneyTransaction;
@@ -312,14 +313,6 @@ public class DashboardFragment extends Fragment {
         List<Map.Entry<String, Long>> sorted = new ArrayList<>(catTotals.entrySet());
         sorted.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
         int count = Math.min(4, sorted.size());
-        int[] colors = {
-            MaterialColors.getColor(layoutTopCategories,
-                com.google.android.material.R.attr.colorPrimary),
-            ContextCompat.getColor(requireContext(), R.color.transfer),
-            ContextCompat.getColor(requireContext(), R.color.income),
-            MaterialColors.getColor(layoutTopCategories,
-                com.google.android.material.R.attr.colorOnSurfaceVariant)
-        };
         for (int i = 0; i < count; i++) {
             Map.Entry<String, Long> entry = sorted.get(i);
             long amount = entry.getValue();
@@ -329,16 +322,12 @@ public class DashboardFragment extends Fragment {
             TextView textName = itemView.findViewById(R.id.textCatName);
             TextView textAmount = itemView.findViewById(R.id.textCatAmount);
             TextView textPct = itemView.findViewById(R.id.textCatPct);
-            View indicator = itemView.findViewById(R.id.catIndicator);
+            TextView indicator = itemView.findViewById(R.id.catIndicator);
             textName.setText(DisplayLabels.category(requireContext(), entry.getKey()));
             textAmount.setText(MoneyFormat.format(amount));
             textPct.setText(getString(R.string.amount_percent, pct));
-            int color = colors[i % colors.length];
-            android.graphics.drawable.GradientDrawable indicatorShape =
-                new android.graphics.drawable.GradientDrawable();
-            indicatorShape.setColor(color);
-            indicatorShape.setCornerRadius(999f);
-            indicator.setBackground(indicatorShape);
+            int color = CategoryIcon.strongColor(requireContext(), entry.getKey());
+            CategoryIcon.bind(indicator, entry.getKey());
             textPct.setTextColor(color);
             LinearProgressIndicator proportion = itemView.findViewById(R.id.progressCategory);
             proportion.setIndicatorColor(color);
@@ -426,6 +415,7 @@ public class DashboardFragment extends Fragment {
                 .inflate(R.layout.item_budget_progress, layoutBudgetProgress, false);
             ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(
                 DisplayLabels.category(requireContext(), budget.category));
+            CategoryIcon.bind(item.findViewById(R.id.textBudgetAvatar), budget.category);
             TextView textPercent = item.findViewById(R.id.textBudgetProgressPercent);
             textPercent.setText(getString(R.string.amount_percent, percent));
             textPercent.setTextColor(color);
@@ -476,7 +466,13 @@ public class DashboardFragment extends Fragment {
                 new android.graphics.drawable.GradientDrawable();
             debtIndicator.setColor(debtColor);
             debtIndicator.setCornerRadius(999f);
-            item.findViewById(R.id.catIndicator).setBackground(debtIndicator);
+            TextView debtAvatar = item.findViewById(R.id.catIndicator);
+            debtAvatar.setBackground(debtIndicator);
+            debtAvatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                R.drawable.ic_account, 0, 0, 0);
+            TextViewCompat.setCompoundDrawableTintList(debtAvatar, ColorStateList.valueOf(
+                MaterialColors.getColor(debtAvatar,
+                    com.google.android.material.R.attr.colorSurface)));
             item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
             layoutDebtSources.addView(item);
         }

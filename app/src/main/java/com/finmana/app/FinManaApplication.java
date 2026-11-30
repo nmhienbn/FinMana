@@ -9,7 +9,6 @@ import com.finmana.app.data.Category;
 import com.finmana.app.data.CategoryDao;
 import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionRepository;
-import com.finmana.app.data.TransactionType;
 import com.finmana.app.google.GoogleSheetsSync;
 import com.finmana.app.notification.BudgetAlertNotifier;
 import com.finmana.app.notification.NoteReminderWorker;
@@ -76,6 +75,8 @@ public class FinManaApplication extends Application {
             seedDemoData();
             return;
         }
+        new Thread(() -> getRepository().ensureUsedCategoriesExist(),
+            "finmana-category-backfill").start();
         QuickNoteNotifier.createNotificationChannel(this);
         NoteReminderWorker.createNotificationChannel(this);
         BudgetAlertNotifier.createNotificationChannel(this);
@@ -97,23 +98,23 @@ public class FinManaApplication extends Application {
         if (getSharedPreferences("seed", MODE_PRIVATE).getBoolean("categories_v2", false)
                 && !dao.getAllList().isEmpty()) return;
         List<Category> defaults = Arrays.asList(
-            new Category("Lương", TransactionType.INCOME),
-            new Category("Thưởng", TransactionType.INCOME),
-            new Category("Đầu tư", TransactionType.INCOME),
-            new Category("Bán hàng", TransactionType.INCOME),
-            new Category("Thu hộ", TransactionType.INCOME),
-            new Category("Khác (thu)", TransactionType.INCOME),
-            new Category("Ăn uống", TransactionType.EXPENSE),
-            new Category("Đi lại", TransactionType.EXPENSE),
-            new Category("Mua sắm", TransactionType.EXPENSE),
-            new Category("Giải trí", TransactionType.EXPENSE),
-            new Category("Sức khỏe", TransactionType.EXPENSE),
-            new Category("Giáo dục", TransactionType.EXPENSE),
-            new Category("Hóa đơn", TransactionType.EXPENSE),
-            new Category("Nhà cửa", TransactionType.EXPENSE),
-            new Category("Chi hộ", TransactionType.EXPENSE),
-            new Category("Chưa phân loại", TransactionType.EXPENSE),
-            new Category("Khác (chi)", TransactionType.EXPENSE)
+            new Category("Lương"),
+            new Category("Thưởng"),
+            new Category("Đầu tư"),
+            new Category("Bán hàng"),
+            new Category("Thu hộ"),
+            new Category("Khác (thu)"),
+            new Category("Ăn uống"),
+            new Category("Đi lại"),
+            new Category("Mua sắm"),
+            new Category("Giải trí"),
+            new Category("Sức khỏe"),
+            new Category("Giáo dục"),
+            new Category("Hóa đơn"),
+            new Category("Nhà cửa"),
+            new Category("Chi hộ"),
+            new Category("Chưa phân loại"),
+            new Category("Khác (chi)")
         );
         dao.insertAll(defaults);
         getSharedPreferences("seed", MODE_PRIVATE).edit()

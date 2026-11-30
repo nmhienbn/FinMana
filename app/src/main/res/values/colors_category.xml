@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cat_green">#35693F</color>
+    <color name="cat_green_container">#B7F0B9</color>
+    <color name="cat_teal">#006A60</color>
+    <color name="cat_teal_container">#9CF1E4</color>
+    <color name="cat_blue">#2C5DA7</color>
+    <color name="cat_blue_container">#D6E3FF</color>
+    <color name="cat_indigo">#4D57A9</color>
+    <color name="cat_indigo_container">#DDE0FF</color>
+    <color name="cat_purple">#7450A5</color>
+    <color name="cat_purple_container">#EEDCFF</color>
+    <color name="cat_pink">#984061</color>
+    <color name="cat_pink_container">#FFD9E2</color>
+    <color name="cat_red">#BA1A1A</color>
+    <color name="cat_red_container">#FFDAD6</color>
+    <color name="cat_orange">#89511A</color>
+    <color name="cat_orange_container">#FFDCBE</color>
+    <color name="cat_amber">#78590B</color>
+    <color name="cat_amber_container">#FFDF99</color>
+    <color name="cat_brown">#765847</color>
+    <color name="cat_brown_container">#FFDBC9</color>
+    <color name="cat_gray">#5D5F5F</color>
+    <color name="cat_gray_container">#E0E3E3</color>
+</resources>

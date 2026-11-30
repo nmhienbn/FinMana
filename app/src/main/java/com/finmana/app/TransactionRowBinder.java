@@ -107,18 +107,25 @@ final class TransactionRowBinder {
         int expenseColor = ContextCompat.getColor(context, R.color.expense);
         amount.setTextColor(tx.internalTransfer ? normalText : income ? incomeColor : expenseColor);
 
-        int iconColor = tx.internalTransfer ? ContextCompat.getColor(context, R.color.transfer)
-            : income ? incomeColor : normalText;
-        int iconBackground = tx.internalTransfer
-            ? ContextCompat.getColor(context, R.color.transferContainer)
-            : ContextCompat.getColor(context,
-                income ? R.color.incomeContainer : R.color.expenseContainer);
-        icon.setText(split ? "" : categorySymbol(DisplayLabels.category(context, tx.category)));
-        icon.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            split ? R.drawable.ic_split : 0, 0, 0, 0);
-        icon.setTextColor(iconColor);
-        TextViewCompat.setCompoundDrawableTintList(icon, ColorStateList.valueOf(iconColor));
-        iconContainer.setCardBackgroundColor(iconBackground);
+        if (!split && !tx.internalTransfer) {
+            CategoryIcon.bind(icon, tx.category);
+            iconContainer.setCardBackgroundColor(CategoryIcon.containerColor(context, tx.category));
+        } else {
+            // Internal transfers and split parents keep their semantic icons.
+            int iconColor = tx.internalTransfer ? ContextCompat.getColor(context, R.color.transfer)
+                : income ? incomeColor : normalText;
+            int iconBackground = tx.internalTransfer
+                ? ContextCompat.getColor(context, R.color.transferContainer)
+                : ContextCompat.getColor(context,
+                    income ? R.color.incomeContainer : R.color.expenseContainer);
+            icon.setText(split ? "" : categorySymbol(DisplayLabels.category(context, tx.category)));
+            icon.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                split ? R.drawable.ic_split : 0, 0, 0, 0);
+            icon.setTextColor(iconColor);
+            icon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            TextViewCompat.setCompoundDrawableTintList(icon, ColorStateList.valueOf(iconColor));
+            iconContainer.setCardBackgroundColor(iconBackground);
+        }
 
         if (sync instanceof ImageView) {
             sync.setVisibility(!recycleBin && !tx.synced ? View.VISIBLE : View.GONE);

@@ -13,24 +13,14 @@
         android:minHeight="48dp"
         android:orientation="horizontal">
 
-        <FrameLayout
+        <TextView
+            android:id="@+id/catIndicator"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_marginEnd="12dp">
-
-            <View
-                android:id="@+id/catIndicator"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_category"
-                app:tint="?attr/colorSurface" />
-        </FrameLayout>
+            android:layout_marginEnd="12dp"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false" />
 
         <LinearLayout
             android:layout_width="0dp"

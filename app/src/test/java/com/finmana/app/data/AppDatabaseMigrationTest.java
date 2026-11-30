@@ -14,4 +14,21 @@ public class AppDatabaseMigrationTest {
         assertEquals("ALTER TABLE transactions ADD COLUMN debtKind TEXT NOT NULL DEFAULT ''",
             AppDatabase.MIGRATION_7_8_SQL);
     }
+
+    @Test
+    public void migration8To9AddsVisualsDeduplicatesNamesThenMakesCategoriesUniversal() {
+        assertNotNull(AppDatabase.MIGRATION_8_9);
+        assertEquals(8, AppDatabase.MIGRATION_8_9.startVersion);
+        assertEquals(9, AppDatabase.MIGRATION_8_9.endVersion);
+        assertEquals(4, AppDatabase.MIGRATION_8_9_SQL.length);
+        assertEquals("ALTER TABLE categories ADD COLUMN emoji TEXT NOT NULL DEFAULT ''",
+            AppDatabase.MIGRATION_8_9_SQL[0]);
+        assertEquals("ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT ''",
+            AppDatabase.MIGRATION_8_9_SQL[1]);
+        assertEquals("DELETE FROM categories WHERE id NOT IN "
+                + "(SELECT MIN(id) FROM categories GROUP BY name)",
+            AppDatabase.MIGRATION_8_9_SQL[2]);
+        assertEquals("UPDATE categories SET typeStr = 'ALL'",
+            AppDatabase.MIGRATION_8_9_SQL[3]);
+    }
 }

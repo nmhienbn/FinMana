@@ -69,6 +69,21 @@ public interface TransactionDao {
         "localRevision = localRevision + 1 WHERE id = :id")
     void updateCategory(long id, String category);
 
+    @Query("UPDATE transactions SET category = :newName, synced = 0, " +
+        "localRevision = localRevision + 1 WHERE category = :originalName")
+    void renameCategoryRows(String originalName, String newName);
+
+    @Query("UPDATE transactions SET synced = 0, localRevision = localRevision + 1 " +
+        "WHERE parentSyncId = '' AND EXISTS (SELECT 1 FROM transactions c " +
+        "WHERE c.parentSyncId = transactions.syncId AND c.category = :originalName)")
+    void markSplitParentsForCategoryRename(String originalName);
+
+    @Transaction
+    default void renameCategory(String originalName, String newName) {
+        markSplitParentsForCategoryRename(originalName);
+        renameCategoryRows(originalName, newName);
+    }
+
     @Delete
     void delete(MoneyTransaction transaction);
 
@@ -251,4 +266,8 @@ public interface TransactionDao {
         parent.synced = false;
         parent.localRevision++;
     }
+
+    /** Every category name used by any transaction (including split parts and trashed rows). */
+    @Query("SELECT DISTINCT category FROM transactions WHERE category != ''")
+    List<String> distinctCategories();
 }
