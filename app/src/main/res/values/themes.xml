@@ -328,13 +328,14 @@
         <item name="boxCornerRadiusBottomEnd">@dimen/input_corner_radius</item>
         <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Input</item>
     </style>
-    <!-- Dropdown fields: the ExposedDropdownMenu parent supplies the inner text padding. -->
+    <!-- Dropdown fields keep the shared input shape and use comfortable inner text padding. -->
     <style name="Widget.FinMana.TextInputLayout.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
         <item name="boxCornerRadiusTopStart">@dimen/input_corner_radius</item>
         <item name="boxCornerRadiusTopEnd">@dimen/input_corner_radius</item>
         <item name="boxCornerRadiusBottomStart">@dimen/input_corner_radius</item>
         <item name="boxCornerRadiusBottomEnd">@dimen/input_corner_radius</item>
         <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Input</item>
+        <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
     </style>
     <style name="Widget.FinMana.TextInputLayout.Filled" parent="Widget.Material3.TextInputLayout.FilledBox">
         <item name="boxCornerRadiusTopStart">@dimen/input_corner_radius</item>

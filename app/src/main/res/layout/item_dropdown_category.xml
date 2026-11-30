@@ -1,12 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/text1"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:ellipsize="end"
-    android:gravity="center_vertical"
-    android:maxLines="1"
-    android:minHeight="48dp"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp"
-    android:textAppearance="?attr/textAppearanceBodyLarge" />
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/dropdownCategoryDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/dropdownCategoryRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <TextView
+            android:id="@+id/dropdownCategoryAvatar"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_dropdown_category_avatar"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+
+        <TextView
+            android:id="@+id/dropdownCategoryLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+        <ImageView
+            android:id="@+id/dropdownCategoryCheck"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@string/category_selected_description"
+            android:src="@drawable/ic_check"
+            app:tint="?attr/colorPrimary"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

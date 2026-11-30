@@ -607,4 +607,5 @@
     <string name="settings_motion_effects">Hiệu ứng chuyển động</string>
     <string name="settings_category_icons">Biểu tượng danh mục</string>
     <string name="settings_prominent_balance">Số dư nổi bật</string>
+    <string name="category_selected_description">Danh mục đã chọn</string>
 </resources>

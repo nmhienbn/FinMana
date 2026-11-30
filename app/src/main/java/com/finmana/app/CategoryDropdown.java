@@ -4,11 +4,15 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,6 +23,8 @@ import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -83,7 +89,10 @@ public final class CategoryDropdown {
         labels.add(context.getString(R.string.add_category));
         int addPosition = labels.size() - 1;
 
-        view.setAdapter(new Adapter(context, labels, addPosition));
+        String selectedName = selected == null ? null : selected.trim();
+        int selectedPosition = selectedName == null ? -1 : sorted.indexOf(selectedName);
+        view.setAdapter(new Adapter(context, labels, addPosition, selectedPosition));
+        configurePopup(view, labels.size());
         view.setText(selected == null || selected.trim().isEmpty() ? ""
             : DisplayLabels.category(context, selected), false);
         view.setOnItemClickListener((parent, item, position, id) -> {
@@ -103,6 +112,37 @@ public final class CategoryDropdown {
             bind(view, type, canonicalNames, chosen, onSelected);
             onSelected.onSelected(chosen);
         });
+    }
+
+    private static void configurePopup(MaterialAutoCompleteTextView view, int itemCount) {
+        float density = view.getResources().getDisplayMetrics().density;
+        int verticalPadding = Math.round(8 * density);
+        int rowHeight = Math.round(48 * density);
+
+        MaterialShapeDrawable background = new MaterialShapeDrawable(
+            ShapeAppearanceModel.builder().setAllCornerSizes(16 * density).build());
+        background.setFillColor(ColorStateList.valueOf(MaterialColors.getColor(view,
+            com.google.android.material.R.attr.colorSurfaceContainerHigh)));
+        background.setElevation(4 * density);
+        background.setShadowEnabled(true);
+        view.setDropDownBackgroundDrawable(
+            new InsetDrawable(background, 0, verticalPadding, 0, verticalPadding));
+
+        int desiredHeight = Math.round(Math.min(itemCount, 6.5f) * rowHeight)
+            + 2 * verticalPadding;
+        Rect visibleFrame = new Rect();
+        view.getWindowVisibleDisplayFrame(visibleFrame);
+        if (visibleFrame.isEmpty()) {
+            visibleFrame.set(0, 0, view.getResources().getDisplayMetrics().widthPixels,
+                view.getResources().getDisplayMetrics().heightPixels);
+        }
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        int availableAbove = location[1] - visibleFrame.top;
+        int availableBelow = visibleFrame.bottom - location[1] - view.getHeight();
+        int availableHeight = Math.max(availableAbove, availableBelow)
+            - Math.abs(view.getDropDownVerticalOffset());
+        view.setDropDownHeight(Math.max(1, Math.min(desiredHeight, availableHeight)));
     }
 
     private static void showAddDialog(Context context, TransactionType type,
@@ -181,27 +221,99 @@ public final class CategoryDropdown {
 
     /** Non-filtering adapter whose last row is the "+ add category" action. */
     private static final class Adapter extends NonFilteringArrayAdapter<String> {
-        private final int addPosition;
+        private static final Typeface MEDIUM_TYPEFACE =
+            Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
-        Adapter(Context context, List<String> labels, int addPosition) {
+        private final int addPosition;
+        private final int selectedPosition;
+
+        Adapter(Context context, List<String> labels, int addPosition, int selectedPosition) {
             super(context, R.layout.item_dropdown_category, labels);
             this.addPosition = addPosition;
+            this.selectedPosition = selectedPosition;
         }
 
         @NonNull
         @Override
         public View getView(int position, View convertView, @NonNull ViewGroup parent) {
-            TextView row = (TextView) super.getView(position, convertView, parent);
+            return bindRow(position, convertView, parent);
+        }
+
+        @NonNull
+        @Override
+        public View getDropDownView(int position, View convertView, @NonNull ViewGroup parent) {
+            return bindRow(position, convertView, parent);
+        }
+
+        @NonNull
+        private View bindRow(int position, View convertView, @NonNull ViewGroup parent) {
+            RowHolder holder;
+            if (convertView == null || !(convertView.getTag() instanceof RowHolder)) {
+                convertView = LayoutInflater.from(getContext())
+                    .inflate(R.layout.item_dropdown_category, parent, false);
+                holder = new RowHolder(convertView);
+                convertView.setTag(holder);
+            } else {
+                holder = (RowHolder) convertView.getTag();
+            }
+
+            String label = getItem(position);
             boolean add = position == addPosition;
-            int color = MaterialColors.getColor(row, add
-                ? androidx.appcompat.R.attr.colorPrimary
-                : com.google.android.material.R.attr.colorOnSurface);
-            row.setTextColor(color);
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(add ? R.drawable.ic_add : 0, 0, 0, 0);
-            row.setCompoundDrawablePadding(add
-                ? row.getResources().getDimensionPixelSize(R.dimen.category_add_icon_padding) : 0);
-            TextViewCompat.setCompoundDrawableTintList(row, add ? ColorStateList.valueOf(color) : null);
-            return row;
+            boolean selected = !add && position == selectedPosition;
+            View row = holder.row;
+
+            holder.divider.setVisibility(add ? View.VISIBLE : View.GONE);
+            row.setSelected(selected);
+            // An inset background replaces the view padding; restore it so recycled rows
+            // keep the same alignment whether or not they were selected before.
+            int start = row.getPaddingStart(), top = row.getPaddingTop();
+            int end = row.getPaddingEnd(), bottom = row.getPaddingBottom();
+            row.setBackgroundResource(selected ? R.drawable.bg_dropdown_category_selected : 0);
+            row.setPaddingRelative(start, top, end, bottom);
+            holder.label.setText(label);
+            holder.label.setTextColor(MaterialColors.getColor(row, add
+                ? com.google.android.material.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOnSurface));
+            holder.label.setTypeface(add ? MEDIUM_TYPEFACE
+                : selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            holder.check.setVisibility(selected ? View.VISIBLE : View.GONE);
+
+            holder.avatar.setBackgroundResource(add
+                ? R.drawable.bg_dropdown_category_add_avatar
+                : R.drawable.bg_dropdown_category_avatar);
+            holder.avatar.setText(add ? "" : firstLetter(label));
+            holder.avatar.setTextColor(MaterialColors.getColor(row, add
+                ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                : com.google.android.material.R.attr.colorOnSecondaryContainer));
+            holder.avatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                add ? R.drawable.ic_add : 0, 0, 0, 0);
+            TextViewCompat.setCompoundDrawableTintList(holder.avatar, add
+                ? ColorStateList.valueOf(MaterialColors.getColor(row,
+                    com.google.android.material.R.attr.colorOnPrimaryContainer))
+                : null);
+            return convertView;
+        }
+
+        private String firstLetter(String label) {
+            if (label == null || label.isEmpty()) return "";
+            int end = label.offsetByCodePoints(0, 1);
+            return label.substring(0, end).toUpperCase(currentLocale(getContext()));
+        }
+    }
+
+    private static final class RowHolder {
+        final View divider;
+        final View row;
+        final TextView avatar;
+        final TextView label;
+        final ImageView check;
+
+        RowHolder(View view) {
+            divider = view.findViewById(R.id.dropdownCategoryDivider);
+            row = view.findViewById(R.id.dropdownCategoryRow);
+            avatar = view.findViewById(R.id.dropdownCategoryAvatar);
+            label = view.findViewById(R.id.dropdownCategoryLabel);
+            check = view.findViewById(R.id.dropdownCategoryCheck);
         }
     }
 }

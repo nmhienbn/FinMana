@@ -619,4 +619,5 @@
     <string name="settings_motion_effects">Motion effects</string>
     <string name="settings_category_icons">Category icons</string>
     <string name="settings_prominent_balance">Prominent balance</string>
+    <string name="category_selected_description">Selected category</string>
 </resources>

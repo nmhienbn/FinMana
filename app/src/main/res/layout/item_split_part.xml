@@ -39,7 +39,7 @@
             android:id="@+id/inputSplitPartAmount"
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:hint="@string/amount_hint"
             app:endIconContentDescription="@string/split_part_use_remaining"
             app:endIconDrawable="@drawable/ic_download"
@@ -49,10 +49,11 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editSplitPartAmount"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:fontFeatureSettings="tnum"
                 android:digits="0123456789."
-                    android:inputType="number"
+                android:inputType="number"
                 android:maxLines="1"
                 android:singleLine="true"
                 android:textAppearance="@style/TextAppearance.FinMana.Title" />
