@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debt_edit_person">Chỉnh sửa</string>
+    <string name="debt_payment_cash">Tiền mặt</string>
+</resources>

@@ -12,6 +12,16 @@ public interface ModelV2Dao {
     @Query("SELECT * FROM people")
     List<PersonEntity> getAllPeople();
 
+    @Query("SELECT * FROM people WHERE syncId = :syncId LIMIT 1")
+    PersonEntity getPersonBySyncId(String syncId);
+
+    @Query("DELETE FROM people WHERE syncId = :syncId")
+    void deletePersonBySyncId(String syncId);
+
+    /** Includes trashed rows and split parts so a restored legacy row keeps the edited name. */
+    @Query("SELECT id FROM transactions WHERE debtParty IS NOT NULL AND debtParty != ''")
+    List<Long> getLegacyDebtPartyRowIds();
+
     @Query("INSERT OR IGNORE INTO people "
         + "(syncId, displayName, normalizedKey, aliases, legacyGroup) "
         + "VALUES (:syncId, :displayName, :normalizedKey, :aliases, :legacyGroup)")

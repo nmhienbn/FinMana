@@ -104,6 +104,106 @@ public class TransactionRepository {
         return modelV2Dao.getAllPayments();
     }
 
+    /** Reads the persisted v2 model without rebuilding or writing any projection tables. */
+    public ModelV2Snapshot loadModelV2() {
+        ModelV2Snapshot snapshot = new ModelV2Snapshot();
+        snapshot.people.addAll(modelV2Dao.getAllPeople());
+        snapshot.debts.addAll(modelV2Dao.getAllDebts());
+        snapshot.payments.addAll(modelV2Dao.getAllPayments());
+        snapshot.bills.addAll(modelV2Dao.getAllBills());
+        snapshot.splits.addAll(modelV2Dao.getAllSplits());
+
+        // ledgerTransactionSyncIds is derived data rather than a v2 table. Reuse the projector's
+        // exact ledger selection, but discard that temporary projection and never persist it.
+        List<MoneyTransaction> active = transactionDao.getActiveList();
+        snapshot.ledgerTransactionSyncIds.addAll(
+            LegacyProjector.project(active, snapshot.people).ledgerTransactionSyncIds);
+        return snapshot;
+    }
+
+    public FinanceCalculatorV2 modelV2Calculator(ModelV2Snapshot snapshot) {
+        return new FinanceCalculatorV2(transactionDao.getActiveList(), snapshot);
+    }
+
+    /**
+     * Renames whole legacy debtParty labels, preserves the person's stable id and remembers the
+     * previous name as an alias. Joined legacy labels never have their individual parts rewritten.
+     */
+    public void renamePerson(String personSyncId, String newName) {
+        PersonEntity person = requirePerson(personSyncId);
+        String cleanedName = PersonRenamePlanner.cleanName(newName);
+        if (cleanedName.isEmpty()) throw new IllegalArgumentException("Person name is required");
+        for (PersonEntity other : modelV2Dao.getAllPeople()) {
+            if (other.syncId.equals(person.syncId)) continue;
+            if (PersonRenamePlanner.sameName(other.displayName, cleanedName)
+                    || PersonRenamePlanner.containsName(
+                        PersonRenamePlanner.parseAliases(other.aliases), cleanedName)) {
+                throw new IllegalArgumentException("Name belongs to another person; merge instead");
+            }
+        }
+
+        rewriteLegacyPerson(person.displayName, cleanedName);
+        List<String> aliases = PersonRenamePlanner.parseAliases(person.aliases);
+        aliases.add(person.displayName);
+        person.displayName = cleanedName;
+        person.normalizedKey = PersonRenamePlanner.normalizedNameKey(cleanedName);
+        person.aliases = PersonRenamePlanner.joinAliases(aliases);
+        modelV2Dao.updatePersonBySyncId(person.syncId, person.displayName, person.normalizedKey,
+            person.aliases, person.legacyGroup);
+        rebuildModelV2();
+    }
+
+    /** Moves all legacy rows and aliases to the destination, then removes the source person. */
+    public void mergePeople(String fromSyncId, String intoSyncId) {
+        PersonEntity from = requirePerson(fromSyncId);
+        PersonEntity into = requirePerson(intoSyncId);
+        if (from.syncId.equals(into.syncId)) return;
+
+        rewriteLegacyPerson(from.displayName, into.displayName);
+        List<String> aliases = PersonRenamePlanner.parseAliases(into.aliases);
+        aliases.addAll(PersonRenamePlanner.parseAliases(from.aliases));
+        aliases.add(from.displayName);
+        into.aliases = PersonRenamePlanner.joinAliases(aliases);
+        modelV2Dao.updatePersonBySyncId(into.syncId, into.displayName, into.normalizedKey,
+            into.aliases, into.legacyGroup);
+        modelV2Dao.deletePersonBySyncId(from.syncId);
+        rebuildModelV2();
+    }
+
+    public void updatePersonAliases(String personSyncId, List<String> aliases) {
+        PersonEntity person = requirePerson(personSyncId);
+        modelV2Dao.updatePersonBySyncId(person.syncId, person.displayName, person.normalizedKey,
+            PersonRenamePlanner.joinAliases(aliases), person.legacyGroup);
+        rebuildModelV2();
+    }
+
+    private PersonEntity requirePerson(String syncId) {
+        PersonEntity person = modelV2Dao.getPersonBySyncId(syncId);
+        if (person == null) throw new IllegalArgumentException("Unknown person");
+        return person;
+    }
+
+    private void rewriteLegacyPerson(String oldName, String newName) {
+        java.util.Set<String> changedSplitParents = new java.util.HashSet<>();
+        for (Long rowId : modelV2Dao.getLegacyDebtPartyRowIds()) {
+            MoneyTransaction row = transactionDao.getById(rowId);
+            if (row == null) continue;
+            String rewritten = PersonRenamePlanner.rewrittenParty(
+                row.debtParty, oldName, newName);
+            if (rewritten == null || rewritten.equals(row.debtParty)) continue;
+            row.debtParty = rewritten;
+            row.synced = false;
+            row.localRevision++;
+            transactionDao.update(row);
+            if (row.isSplitPart()) changedSplitParents.add(row.parentSyncId);
+        }
+        // Split children are pushed through their top-level legacy row.
+        for (String parentSyncId : changedSplitParents) {
+            MoneyTransaction parent = transactionDao.getBySyncId(parentSyncId);
+            if (parent != null) transactionDao.markSplitForPush(parent);
+        }
+    }
+
     private String text(int resourceId, Object... args) {
         return sheetsSync.localizedContext().getString(resourceId, args);
     }

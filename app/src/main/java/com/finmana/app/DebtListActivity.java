@@ -20,10 +20,14 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.Category;
 import com.finmana.app.data.DebtNames;
-import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.RepaymentAllocator;
 import com.finmana.app.data.TransactionType;
+import com.finmana.app.data.v2.DebtEntity;
+import com.finmana.app.data.v2.DebtPaymentEntity;
+import com.finmana.app.data.v2.FinanceCalculatorV2;
+import com.finmana.app.data.v2.ModelV2Snapshot;
+import com.finmana.app.data.v2.PersonEntity;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -35,8 +39,10 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -62,6 +68,8 @@ public class DebtListActivity extends AppCompatActivity {
     private LinearLayout peopleContainer;
     private TextView emptyText;
     private MaterialButton addPayableButton;
+    private DebtUiModel model;
+    private int modelLoadGeneration;
     private boolean payableTab;
     private boolean settlementInProgress;
 
@@ -83,12 +91,14 @@ public class DebtListActivity extends AppCompatActivity {
         viewModel.activeTransactions.observe(this, transactions -> {
             allTransactions.clear();
             if (transactions != null) allTransactions.addAll(transactions);
-            render();
+            loadModel();
         });
         viewModel.categories.observe(this, loaded -> {
             categories.clear();
             if (loaded != null) categories.addAll(loaded);
         });
+        getSupportFragmentManager().setFragmentResultListener("person_changed", this,
+            (requestKey, result) -> loadModel());
     }
 
     private void bindViews() {
@@ -117,12 +127,30 @@ public class DebtListActivity extends AppCompatActivity {
         });
     }
 
+    private void loadModel() {
+        final int generation = ++modelLoadGeneration;
+        final List<MoneyTransaction> transactions = new ArrayList<>(allTransactions);
+        final String unknownName = getString(R.string.debt_unknown_party);
+        executor.execute(() -> {
+            try {
+                ModelV2Snapshot snapshot = app.getRepository().loadModelV2();
+                FinanceCalculatorV2 calculator = app.getRepository().modelV2Calculator(snapshot);
+                DebtUiModel loaded = new DebtUiModel(snapshot, calculator, transactions, unknownName);
+                runOnUiThread(() -> {
+                    if (generation != modelLoadGeneration || isFinishing() || isDestroyed()) return;
+                    model = loaded;
+                    render();
+                });
+            } catch (RuntimeException error) {
+                android.util.Log.w("FinMana-DebtList", "Unable to load model v2", error);
+            }
+        });
+    }
+
     private void render() {
         if (peopleContainer == null) return;
         addPayableButton.setVisibility(payableTab ? View.VISIBLE : View.GONE);
-        TransactionType repaymentType = payableTab ? TransactionType.EXPENSE : TransactionType.INCOME;
-        List<PersonGroup> groups = buildGroups(
-            RepaymentAllocator.openDebts(repaymentType, allTransactions));
+        List<PersonGroup> groups = model == null ? Collections.emptyList() : model.groups(payableTab);
         peopleContainer.removeAllViews();
         emptyText.setText(payableTab ? R.string.debt_no_payables : R.string.debt_no_receivables);
         emptyText.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
@@ -135,30 +163,32 @@ public class DebtListActivity extends AppCompatActivity {
         }
     }
 
-    private List<PersonGroup> buildGroups(List<RepaymentAllocator.OpenDebt> openDebts) {
-        Map<String, PersonGroup> byName = new LinkedHashMap<>();
-        for (RepaymentAllocator.OpenDebt debt : openDebts) {
-            if (debt.source == null) continue;
-            String key = DebtNames.normalize(debt.counterparty);
-            PersonGroup group = byName.get(key);
+    private static List<PersonGroup> buildGroups(ModelV2Snapshot snapshot,
+                                                  FinanceCalculatorV2 calculator,
+                                                  String direction, String unknownName) {
+        Map<String, PersonEntity> peopleById = new HashMap<>();
+        for (PersonEntity person : snapshot.people) {
+            if (person != null) peopleById.put(text(person.syncId), person);
+        }
+        Map<String, PersonGroup> byPerson = new LinkedHashMap<>();
+        for (DebtEntity debt : snapshot.debts) {
+            if (debt == null || debt.deleted || !direction.equals(debt.direction)) continue;
+            long remaining = calculator.remaining(debt.syncId);
+            if (remaining <= 0) continue;
+            String key = text(debt.personSyncId);
+            PersonGroup group = byPerson.get(key);
             if (group == null) {
-                group = new PersonGroup(key);
-                byName.put(key, group);
+                group = new PersonGroup(key, peopleById.get(key), unknownName);
+                byPerson.put(key, group);
             }
             group.debts.add(debt);
-            group.totalRemaining = saturatedAdd(group.totalRemaining, debt.remainingAmount);
-            group.oldestOccurredAt = Math.min(group.oldestOccurredAt, debt.occurredAt);
-            if (debt.occurredAt >= group.latestOccurredAt) {
-                group.latestOccurredAt = debt.occurredAt;
-                String displayName = DebtNames.displayName(debt.counterparty);
-                group.displayName = displayName.isEmpty()
-                    ? getString(R.string.debt_unknown_party) : displayName;
-            }
+            group.totalRemaining = saturatedAdd(group.totalRemaining, remaining);
+            group.oldestOccurredAt = Math.min(group.oldestOccurredAt, debt.createdAt);
+            group.latestOccurredAt = Math.max(group.latestOccurredAt, debt.createdAt);
         }
-        List<PersonGroup> result = new ArrayList<>(byName.values());
+        List<PersonGroup> result = new ArrayList<>(byPerson.values());
         for (PersonGroup group : result) {
-            group.debts.sort(Comparator.comparingLong(
-                (RepaymentAllocator.OpenDebt debt) -> debt.occurredAt).reversed());
+            group.debts.sort(Comparator.comparingLong((DebtEntity debt) -> debt.createdAt).reversed());
         }
         result.sort(Comparator.comparingLong((PersonGroup group) -> group.latestOccurredAt).reversed());
         return result;
@@ -187,6 +217,8 @@ public class DebtListActivity extends AppCompatActivity {
                 expandedPeople.remove(group.key);
             }
         });
+        row.findViewById(R.id.buttonDebtEditPerson).setOnClickListener(v ->
+            PersonEditSheet.newInstance(group.key).show(getSupportFragmentManager(), "person_edit"));
         row.findViewById(R.id.buttonDebtMarkPaid).setOnClickListener(v -> showSettlementOptions(group));
         View remind = row.findViewById(R.id.buttonDebtRemind);
         // Reminding is only meaningful for money other people owe me.
@@ -196,22 +228,23 @@ public class DebtListActivity extends AppCompatActivity {
 
     private void populateDetails(LinearLayout container, PersonGroup group) {
         container.removeAllViews();
-        for (RepaymentAllocator.OpenDebt debt : group.debts) {
-            MoneyTransaction source = debt.source;
+        DebtUiModel current = model;
+        if (current == null) return;
+        for (DebtEntity debt : group.debts) {
+            MoneyTransaction source = current.sourceFor(debt);
             LinearLayout bill = new LinearLayout(this);
             bill.setOrientation(LinearLayout.VERTICAL);
             bill.setLayoutParams(verticalParams(16));
             container.addView(bill);
 
             addDetailText(bill, getString(R.string.debt_bill_summary,
-                formatDate(source.occurredAt), displayNote(source.note)),
+                formatDate(debt.createdAt), displayNote(debt.note)),
                 R.style.TextAppearance_FinMana_Title, 0);
             addDetailText(bill, getString(R.string.debt_owed_amount,
-                MoneyFormat.format(source.debtPrincipalAmount())),
-                R.style.TextAppearance_FinMana_Body, 4);
+                MoneyFormat.format(debt.principal)), R.style.TextAppearance_FinMana_Body, 4);
             addDetailText(bill, getString(R.string.debt_repayment_summary,
-                MoneyFormat.format(FinanceCalculator.repaidAmount(source, allTransactions)),
-                MoneyFormat.format(debt.remainingAmount)),
+                MoneyFormat.format(current.repaidAmount(debt.syncId)),
+                MoneyFormat.format(current.calculator.remaining(debt.syncId))),
                 R.style.TextAppearance_FinMana_BodySmall, 4);
 
             if (canResplit(source)) {
@@ -225,25 +258,21 @@ public class DebtListActivity extends AppCompatActivity {
                 });
                 bill.addView(resplit);
             }
-            addRepaymentRows(bill, source);
+            addRepaymentRows(bill, debt, current);
         }
     }
 
     private boolean canResplit(MoneyTransaction source) {
-        return !payableTab && source.type == TransactionType.EXPENSE && source.isAdvance()
-            && !source.isSplitParent() && !source.isSplitPart();
+        return source != null && !payableTab && source.type == TransactionType.EXPENSE
+            && source.isAdvance() && !source.isSplitParent() && !source.isSplitPart();
     }
 
-    private void addRepaymentRows(LinearLayout bill, MoneyTransaction source) {
-        TransactionType expectedType = source.isPayable() ? TransactionType.EXPENSE : TransactionType.INCOME;
-        List<MoneyTransaction> repayments = new ArrayList<>();
-        for (MoneyTransaction transaction : allTransactions) {
-            if (transaction.type == expectedType
-                    && source.syncId.equals(transaction.reimbursementForSyncId)) {
-                repayments.add(transaction);
-            }
-        }
-        repayments.sort(Comparator.comparingLong((MoneyTransaction tx) -> tx.occurredAt).reversed());
+    private void addRepaymentRows(LinearLayout bill, DebtEntity debt, DebtUiModel current) {
+        List<DebtPaymentEntity> repayments = new ArrayList<>();
+        List<DebtPaymentEntity> indexed = current.paymentsByDebt.get(text(debt.syncId));
+        if (indexed != null) repayments.addAll(indexed);
+        repayments.sort(Comparator.comparingLong((DebtPaymentEntity payment) -> payment.paidAt)
+            .reversed().thenComparing(payment -> text(payment.syncId)));
         if (repayments.isEmpty()) {
             addDetailText(bill, getString(R.string.debt_no_details),
                 R.style.TextAppearance_FinMana_BodySmall, 8);
@@ -251,9 +280,11 @@ public class DebtListActivity extends AppCompatActivity {
         }
         addDetailText(bill, getString(R.string.debt_repayments),
             R.style.TextAppearance_FinMana_Label, 12);
-        for (MoneyTransaction repayment : repayments) {
+        for (DebtPaymentEntity repayment : repayments) {
+            String description = repayment.transactionSyncId == null
+                ? getString(R.string.debt_payment_cash) : displayNote(repayment.note);
             String summary = getString(R.string.debt_bill_summary,
-                formatDate(repayment.occurredAt), displayNote(repayment.note));
+                formatDate(repayment.paidAt), description);
             addDetailText(bill, summary + "\n" + MoneyFormat.format(repayment.amount),
                 R.style.TextAppearance_FinMana_BodySmall, 6);
         }
@@ -376,11 +407,24 @@ public class DebtListActivity extends AppCompatActivity {
         });
     }
 
-    private List<RepaymentAllocator.OpenDebt> freshPersonDebts(TransactionType type, String personKey) {
+    private List<RepaymentAllocator.OpenDebt> freshPersonDebts(TransactionType type,
+                                                                String personSyncId) {
+        ModelV2Snapshot snapshot = app.getRepository().loadModelV2();
+        FinanceCalculatorV2 calculator = app.getRepository().modelV2Calculator(snapshot);
+        String direction = type == TransactionType.INCOME
+            ? DebtEntity.DIRECTION_THEY_OWE : DebtEntity.DIRECTION_I_OWE;
+        Set<String> selectedLegacyIds = new HashSet<>();
+        for (DebtEntity debt : snapshot.debts) {
+            if (debt != null && !debt.deleted && direction.equals(debt.direction)
+                    && personSyncId.equals(text(debt.personSyncId))
+                    && calculator.remaining(debt.syncId) > 0) {
+                selectedLegacyIds.add(legacySourceSyncId(debt));
+            }
+        }
         List<MoneyTransaction> fresh = app.getDatabase().transactionDao().getActiveList();
         List<RepaymentAllocator.OpenDebt> result = new ArrayList<>();
         for (RepaymentAllocator.OpenDebt debt : RepaymentAllocator.openDebts(type, fresh)) {
-            if (personKey.equals(DebtNames.normalize(debt.counterparty))) result.add(debt);
+            if (debt.source != null && selectedLegacyIds.contains(debt.source.syncId)) result.add(debt);
         }
         return result;
     }
@@ -388,17 +432,18 @@ public class DebtListActivity extends AppCompatActivity {
     private void finishSettlement(int messageResource) {
         runOnUiThread(() -> {
             settlementInProgress = false;
-            if (!isFinishing() && !isDestroyed()) Toast.makeText(this, messageResource, Toast.LENGTH_SHORT).show();
+            if (isFinishing() || isDestroyed()) return;
+            Toast.makeText(this, messageResource, Toast.LENGTH_SHORT).show();
+            loadModel();
         });
     }
 
     private void sendReminder(PersonGroup group) {
         StringBuilder bills = new StringBuilder();
-        for (RepaymentAllocator.OpenDebt debt : group.debts) {
-            if (debt.source == null) continue;
+        for (DebtEntity debt : group.debts) {
             if (bills.length() > 0) bills.append('\n');
-            bills.append(getString(R.string.debt_bill_summary, formatDate(debt.occurredAt),
-                displayNote(debt.source.note)));
+            bills.append(getString(R.string.debt_bill_summary, formatDate(debt.createdAt),
+                displayNote(debt.note)));
         }
         String text = getString(R.string.debt_reminder_text,
             MoneyFormat.format(group.totalRemaining), bills.toString());
@@ -528,16 +573,66 @@ public class DebtListActivity extends AppCompatActivity {
         }
     }
 
+    private static String legacySourceSyncId(DebtEntity debt) {
+        String splitId = text(debt.splitSyncId);
+        return splitId.startsWith("sp-") && splitId.length() > 3
+            ? splitId.substring(3) : text(debt.originTransactionSyncId);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static final class DebtUiModel {
+        final FinanceCalculatorV2 calculator;
+        final List<PersonGroup> receivableGroups;
+        final List<PersonGroup> payableGroups;
+        final Map<String, MoneyTransaction> transactionsById = new HashMap<>();
+        final Map<String, List<DebtPaymentEntity>> paymentsByDebt = new HashMap<>();
+        final Map<String, Long> repaidByDebt = new HashMap<>();
+
+        DebtUiModel(ModelV2Snapshot snapshot, FinanceCalculatorV2 calculator,
+                    List<MoneyTransaction> transactions, String unknownName) {
+            this.calculator = calculator;
+            receivableGroups = buildGroups(snapshot, calculator,
+                DebtEntity.DIRECTION_THEY_OWE, unknownName);
+            payableGroups = buildGroups(snapshot, calculator, DebtEntity.DIRECTION_I_OWE, unknownName);
+            for (MoneyTransaction transaction : transactions) {
+                if (transaction != null) transactionsById.put(text(transaction.syncId), transaction);
+            }
+            for (DebtPaymentEntity payment : snapshot.payments) {
+                if (payment == null) continue;
+                String debtId = text(payment.debtSyncId);
+                paymentsByDebt.computeIfAbsent(debtId, ignored -> new ArrayList<>()).add(payment);
+                repaidByDebt.merge(debtId, payment.amount, Long::sum);
+            }
+        }
+
+        List<PersonGroup> groups(boolean payable) {
+            return payable ? payableGroups : receivableGroups;
+        }
+
+        long repaidAmount(String debtSyncId) {
+            return repaidByDebt.getOrDefault(text(debtSyncId), 0L);
+        }
+
+        MoneyTransaction sourceFor(DebtEntity debt) {
+            return transactionsById.get(legacySourceSyncId(debt));
+        }
+    }
+
     private static final class PersonGroup {
         final String key;
-        final List<RepaymentAllocator.OpenDebt> debts = new ArrayList<>();
-        String displayName = "";
+        final List<DebtEntity> debts = new ArrayList<>();
+        final String displayName;
         long totalRemaining;
         long latestOccurredAt = Long.MIN_VALUE;
         long oldestOccurredAt = Long.MAX_VALUE;
 
-        PersonGroup(String key) {
+        PersonGroup(String key, PersonEntity person, String unknownName) {
             this.key = key;
+            String personName = person == null ? "" : text(person.displayName).trim();
+            displayName = personName.isEmpty() ? unknownName : personName;
         }
     }
 
@@ -550,6 +645,7 @@ public class DebtListActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        modelLoadGeneration++;
         executor.shutdownNow();
         super.onDestroy();
     }

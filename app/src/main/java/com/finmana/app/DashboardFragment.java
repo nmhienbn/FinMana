@@ -18,11 +18,14 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.Budget;
 import com.finmana.app.data.ChartPoint;
-import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.TransactionType;
+import com.finmana.app.data.v2.DebtEntity;
+import com.finmana.app.data.v2.FinanceCalculatorV2;
+import com.finmana.app.data.v2.ModelV2Snapshot;
+import com.finmana.app.data.v2.PersonEntity;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -40,9 +43,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DashboardFragment extends Fragment {
+    private final ExecutorService debtExecutor = Executors.newSingleThreadExecutor();
+    private FinManaApplication app;
     private MainViewModel viewModel;
+    private int debtLoadGeneration;
     private MaterialButtonToggleGroup periodToggleGroup;
     private ExtendedFloatingActionButton fabAddTransaction;
     private TextView textIncome, textExpense, textNet, textComparison, textPeriodLabel,
@@ -82,6 +90,7 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        app = (FinManaApplication) requireActivity().getApplication();
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         periodToggleGroup = view.findViewById(R.id.toggleGroupPeriod);
@@ -138,6 +147,7 @@ public class DashboardFragment extends Fragment {
             latestTransactions = transactions == null ? new ArrayList<>() : transactions;
             refresh(latestTransactions);
             renderBudgets();
+            loadDebtOverview();
         });
         viewModel.budgets.observe(getViewLifecycleOwner(), budgets -> {
             latestBudgets = budgets == null ? new ArrayList<>() : budgets;
@@ -293,7 +303,6 @@ public class DashboardFragment extends Fragment {
             R.plurals.missing_notes_count, missingNotes, missingNotes));
 
         renderTopCategories(filtered);
-        renderDebtOverview(all);
         List<ChartPoint> points = chartPoints(filtered, selectedPeriod);
         chartView.setPoints(points);
         chartView.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);
@@ -429,35 +438,56 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private void renderDebtOverview(List<MoneyTransaction> all) {
-        layoutDebtSources.removeAllViews();
-        Map<String, Long> byPerson = new java.util.LinkedHashMap<>();
-        Map<String, String> displayNames = new java.util.LinkedHashMap<>();
-        long total = 0;
-        long payableTotal = 0;
-        for (MoneyTransaction source : all) {
-            long remaining = FinanceCalculator.remainingDebt(source, all);
-            if (remaining == 0) continue;
-            if (source.isPayable()) {
-                payableTotal += remaining;
-                continue;
+    private void loadDebtOverview() {
+        final int generation = ++debtLoadGeneration;
+        debtExecutor.execute(() -> {
+            try {
+                ModelV2Snapshot snapshot = app.getRepository().loadModelV2();
+                FinanceCalculatorV2 calculator = app.getRepository().modelV2Calculator(snapshot);
+                Map<String, PersonEntity> peopleById = new HashMap<>();
+                for (PersonEntity person : snapshot.people) {
+                    if (person != null) peopleById.put(person.syncId, person);
+                }
+                Map<String, Long> remainingByPerson = new java.util.LinkedHashMap<>();
+                for (DebtEntity debt : snapshot.debts) {
+                    if (debt == null || debt.deleted
+                            || !DebtEntity.DIRECTION_THEY_OWE.equals(debt.direction)) continue;
+                    long remaining = calculator.remaining(debt.syncId);
+                    if (remaining > 0) {
+                        remainingByPerson.merge(debt.personSyncId, remaining, Long::sum);
+                    }
+                }
+                List<DebtPersonTotal> people = new ArrayList<>();
+                for (Map.Entry<String, Long> entry : remainingByPerson.entrySet()) {
+                    PersonEntity person = peopleById.get(entry.getKey());
+                    String name = person == null || person.displayName == null
+                        || person.displayName.trim().isEmpty()
+                        ? getString(R.string.debt_unknown_party) : person.displayName.trim();
+                    people.add(new DebtPersonTotal(name, entry.getValue()));
+                }
+                people.sort((a, b) -> Long.compare(b.amount, a.amount));
+                DebtOverview overview = new DebtOverview(calculator.totalReceivableRemaining(),
+                    calculator.totalPayableRemaining(),
+                    new ArrayList<>(people.subList(0, Math.min(3, people.size()))));
+                android.app.Activity activity = getActivity();
+                if (activity == null) return;
+                activity.runOnUiThread(() -> {
+                    if (generation != debtLoadGeneration || !isAdded() || getView() == null) return;
+                    renderDebtOverview(overview);
+                });
+            } catch (RuntimeException error) {
+                android.util.Log.w("FinMana-Dashboard", "Unable to load debt model v2", error);
             }
-            if (!source.isAdvance()) continue;
-            total += remaining;
-            String display = source.debtParty.trim().isEmpty()
-                ? getString(R.string.debt_unknown_party) : DebtNames.displayName(source.debtParty);
-            String key = DebtNames.normalize(display);
-            byPerson.merge(key, remaining, Long::sum);
-            displayNames.putIfAbsent(key, display);
-        }
-        List<Map.Entry<String, Long>> people = new ArrayList<>(byPerson.entrySet());
-        people.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
-        for (int i = 0; i < Math.min(3, people.size()); i++) {
-            Map.Entry<String, Long> person = people.get(i);
+        });
+    }
+
+    private void renderDebtOverview(DebtOverview overview) {
+        layoutDebtSources.removeAllViews();
+        for (DebtPersonTotal person : overview.people) {
             View item = LayoutInflater.from(requireContext())
                 .inflate(R.layout.item_category_summary, layoutDebtSources, false);
-            ((TextView) item.findViewById(R.id.textCatName)).setText(displayNames.get(person.getKey()));
-            ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(person.getValue()));
+            ((TextView) item.findViewById(R.id.textCatName)).setText(person.displayName);
+            ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(person.amount));
             TextView debtLabel = item.findViewById(R.id.textCatPct);
             debtLabel.setText(R.string.debt_remaining);
             int debtColor = ContextCompat.getColor(requireContext(), R.color.transfer);
@@ -476,9 +506,32 @@ public class DashboardFragment extends Fragment {
             item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
             layoutDebtSources.addView(item);
         }
-        textDebtTotal.setText(MoneyFormat.format(total));
-        textPayableTotal.setText(MoneyFormat.format(payableTotal));
-        textNoDebt.setVisibility(total == 0 && payableTotal == 0 ? View.VISIBLE : View.GONE);
+        textDebtTotal.setText(MoneyFormat.format(overview.receivableTotal));
+        textPayableTotal.setText(MoneyFormat.format(overview.payableTotal));
+        textNoDebt.setVisibility(overview.receivableTotal == 0 && overview.payableTotal == 0
+            ? View.VISIBLE : View.GONE);
+    }
+
+    private static final class DebtPersonTotal {
+        final String displayName;
+        final long amount;
+
+        DebtPersonTotal(String displayName, long amount) {
+            this.displayName = displayName;
+            this.amount = amount;
+        }
+    }
+
+    private static final class DebtOverview {
+        final long receivableTotal;
+        final long payableTotal;
+        final List<DebtPersonTotal> people;
+
+        DebtOverview(long receivableTotal, long payableTotal, List<DebtPersonTotal> people) {
+            this.receivableTotal = receivableTotal;
+            this.payableTotal = payableTotal;
+            this.people = people;
+        }
     }
 
     private List<ChartPoint> chartPoints(List<MoneyTransaction> items, Period period) {
@@ -514,5 +567,17 @@ public class DashboardFragment extends Fragment {
         }
         int from = Math.max(0, all.size() - 7);
         return all.subList(from, all.size());
+    }
+
+    @Override
+    public void onDestroyView() {
+        debtLoadGeneration++;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        debtExecutor.shutdownNow();
+        super.onDestroy();
     }
 }

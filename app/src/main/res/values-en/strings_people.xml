@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="person_edit_title">Edit person</string>
+    <string name="person_name">Person’s name</string>
+    <string name="person_avatar_description">Avatar for %1$s</string>
+    <string name="person_debt_summary">Owes me %1$s · I owe %2$s</string>
+    <string name="person_legacy_group_hint">This legacy label combines several people. You can only rename the label.</string>
+    <string name="person_alias_label">Other names (bank names)</string>
+    <string name="person_alias_hint">Enter another name</string>
+    <string name="person_alias_invalid">Another name cannot be blank or duplicate an existing name</string>
+    <string name="person_merge_action">Merge into another person…</string>
+    <string name="person_merge_title">Merge person</string>
+    <string name="person_merge_target_hint">Destination person</string>
+    <string name="person_merge_target_required">Select a destination person</string>
+    <string name="person_merge_confirmation_title">Confirm merge</string>
+    <string name="person_merge_confirm_action">Merge</string>
+    <string name="person_name_required">Enter a person’s name</string>
+    <string name="person_name_duplicate">This name belongs to another person. Use merge instead.</string>
+    <string name="person_load_error">Couldn’t load person</string>
+    <string name="person_save_error">Couldn’t save changes</string>
+    <string name="person_name_saved">Name saved</string>
+    <string name="person_aliases_saved">Other names saved</string>
+    <string name="person_merged">People merged</string>
+    <plurals name="person_merge_confirmation_message">
+        <item quantity="one">Move %1$d debt from “%2$s” to “%3$s”? “%2$s” will be deleted.</item>
+        <item quantity="other">Move %1$d debts from “%2$s” to “%3$s”? “%2$s” will be deleted.</item>
+    </plurals>
+    <string name="person_debt_owed_to_me">Owes me %1$s</string>
+    <string name="person_debt_i_owe">I owe %1$s</string>
+    <string name="person_debt_settled">All settled</string>
+</resources>

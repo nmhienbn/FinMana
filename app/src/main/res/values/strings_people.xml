@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="person_edit_title">Chỉnh sửa người</string>
+    <string name="person_name">Tên người</string>
+    <string name="person_avatar_description">Ảnh đại diện của %1$s</string>
+    <string name="person_debt_summary">Còn nợ tôi %1$s · Tôi còn nợ %2$s</string>
+    <string name="person_legacy_group_hint">Nhãn này gộp nhiều người. Bạn chỉ có thể đổi tên nhãn.</string>
+    <string name="person_alias_label">Tên khác (tên ngân hàng)</string>
+    <string name="person_alias_hint">Nhập tên khác</string>
+    <string name="person_alias_invalid">Tên khác không được trống hoặc trùng với tên hiện có</string>
+    <string name="person_merge_action">Gộp vào người khác…</string>
+    <string name="person_merge_title">Gộp người</string>
+    <string name="person_merge_target_hint">Người đích</string>
+    <string name="person_merge_target_required">Chọn người đích</string>
+    <string name="person_merge_confirmation_title">Xác nhận gộp</string>
+    <string name="person_merge_confirm_action">Gộp</string>
+    <string name="person_name_required">Nhập tên người</string>
+    <string name="person_name_duplicate">Tên đã thuộc về người khác. Hãy dùng chức năng gộp người.</string>
+    <string name="person_load_error">Không thể tải thông tin người</string>
+    <string name="person_save_error">Không thể lưu thay đổi</string>
+    <string name="person_name_saved">Đã lưu tên</string>
+    <string name="person_aliases_saved">Đã lưu tên khác</string>
+    <string name="person_merged">Đã gộp người</string>
+    <plurals name="person_merge_confirmation_message">
+        <item quantity="one">Chuyển %1$d khoản nợ từ “%2$s” sang “%3$s”? Người “%2$s” sẽ bị xoá.</item>
+        <item quantity="other">Chuyển %1$d khoản nợ từ “%2$s” sang “%3$s”? Người “%2$s” sẽ bị xoá.</item>
+    </plurals>
+    <string name="person_debt_owed_to_me">Còn nợ tôi %1$s</string>
+    <string name="person_debt_i_owe">Tôi còn nợ %1$s</string>
+    <string name="person_debt_settled">Không còn nợ</string>
+</resources>
