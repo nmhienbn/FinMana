@@ -24,7 +24,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
@@ -56,10 +55,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private String selectedPurpose = DisplayLabels.PURPOSE_REGULAR;
 
     private TextInputEditText editNote;
-    private ChipGroup chipGroupCategories;
-    private LinearLayout layoutAddCategory;
-    private TextInputLayout inputNewCategory;
-    private TextInputEditText editNewCategory;
+    private MaterialAutoCompleteTextView dropdownCategory;
     private TextInputEditText editAdvancedAmount;
     private TextInputEditText editDebtParty;
     private MaterialAutoCompleteTextView editReimbursement;
@@ -155,7 +151,6 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         bindHeader();
         bindAdvanced();
         bindRawNotification();
-        bindCategoryEditor();
         bindSplitControls();
 
         renderCategoryChips();
@@ -179,10 +174,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
 
     private void bindViews(View view) {
         editNote = view.findViewById(R.id.editNote);
-        chipGroupCategories = view.findViewById(R.id.chipGroupCategories);
-        layoutAddCategory = view.findViewById(R.id.layoutAddCategory);
-        inputNewCategory = view.findViewById(R.id.inputNewCategory);
-        editNewCategory = view.findViewById(R.id.editNewCategory);
+        dropdownCategory = view.findViewById(R.id.dropdownEditCategory);
         editAdvancedAmount = view.findViewById(R.id.editAdvancedAmount);
         editDebtParty = view.findViewById(R.id.editDebtParty);
         editReimbursement = view.findViewById(R.id.editReimbursement);
@@ -245,9 +237,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             ((TextInputLayout) requireView().findViewById(R.id.inputEditNote)).setHint(
                 R.string.split_shared_note);
             requireView().findViewById(R.id.label_transaction_category).setVisibility(View.GONE);
-            View chips = requireView().findViewById(R.id.chipGroupCategories);
-            if (chips.getParent() instanceof View) ((View) chips.getParent()).setVisibility(View.GONE);
-            layoutAddCategory.setVisibility(View.GONE);
+            requireView().findViewById(R.id.dropdownEditCategoryLayout).setVisibility(View.GONE);
             buttonAdvanced.setVisibility(View.GONE);
             advancedContent.setVisibility(View.GONE);
         }
@@ -380,69 +370,21 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         });
     }
 
-    private void bindCategoryEditor() {
-        requireView().findViewById(R.id.buttonCancelCategory).setOnClickListener(v -> {
-            layoutAddCategory.setVisibility(View.GONE);
-            editNewCategory.setText("");
-            inputNewCategory.setError(null);
-        });
-        requireView().findViewById(R.id.buttonConfirmCategory).setOnClickListener(v -> {
-            String name = editNewCategory.getText() == null ? ""
-                : editNewCategory.getText().toString().trim();
-            inputNewCategory.setError(name.isEmpty() ? getString(R.string.category_name_required) : null);
-            if (name.isEmpty()) return;
-            viewModel.addCategory(name, transaction.type);
-            selectedCategory = name;
-            editNewCategory.setText("");
-            layoutAddCategory.setVisibility(View.GONE);
-            renderCategoryChips();
-        });
-    }
-
     private void renderCategoryChips() {
         if (transaction.isSplitParent()) return;
-        if (chipGroupCategories == null || getContext() == null) return;
-        chipGroupCategories.removeAllViews();
-        Map<String, Integer> usage = new HashMap<>();
+        if (dropdownCategory == null || getContext() == null) return;
+        Set<String> names = new LinkedHashSet<>();
         for (MoneyTransaction item : allTransactions) {
             if (item.type == transaction.type && item.category != null && !item.category.trim().isEmpty()
                     && !MoneyTransaction.SPLIT_CATEGORY.equals(item.category)) {
-                usage.put(item.category, usage.getOrDefault(item.category, 0) + 1);
+                names.add(item.category);
             }
         }
-        Set<String> names = new LinkedHashSet<>(usage.keySet());
         for (Category category : categories) {
             if (transaction.type.name().equals(category.typeStr)) names.add(category.name);
         }
-        if (selectedCategory != null && !selectedCategory.trim().isEmpty()) names.add(selectedCategory);
-        List<String> ordered = new ArrayList<>(names);
-        ordered.sort((left, right) -> {
-            int count = Integer.compare(usage.getOrDefault(right, 0), usage.getOrDefault(left, 0));
-            return count != 0 ? count : left.compareToIgnoreCase(right);
-        });
-
-        int selectedId = View.NO_ID;
-        for (String name : ordered) {
-            Chip chip = new Chip(requireContext());
-            chip.setId(View.generateViewId());
-            chip.setTag(name);
-            chip.setText(DisplayLabels.category(requireContext(), name));
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(true);
-            chip.setOnClickListener(v -> selectedCategory = name);
-            chipGroupCategories.addView(chip);
-            if (name.equals(selectedCategory)) selectedId = chip.getId();
-        }
-        if (selectedId != View.NO_ID) chipGroupCategories.check(selectedId);
-
-        Chip add = new Chip(requireContext());
-        add.setText(R.string.add_category);
-        add.setCheckable(false);
-        add.setOnClickListener(v -> {
-            layoutAddCategory.setVisibility(View.VISIBLE);
-            editNewCategory.requestFocus();
-        });
-        chipGroupCategories.addView(add);
+        CategoryDropdown.bind(dropdownCategory, transaction.type, names, selectedCategory,
+            name -> selectedCategory = name);
     }
 
     private void renderDebtOptions() {

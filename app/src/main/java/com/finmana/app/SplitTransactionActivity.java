@@ -30,7 +30,6 @@ import com.finmana.app.notification.QuickNoteNotifier;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -292,7 +291,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
         final TextInputLayout debtPartyLayout;
         final TextInputLayout reimbursementLayout;
         final MaterialAutoCompleteTextView reimbursement;
-        final ChipGroup categoryGroup;
+        final MaterialAutoCompleteTextView categoryDropdown;
         final Chip purpose;
         Map<String, String> debtOptions = new java.util.LinkedHashMap<>();
 
@@ -307,7 +306,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
             debtPartyLayout = root.findViewById(R.id.inputSplitPartDebtParty);
             reimbursementLayout = root.findViewById(R.id.inputSplitPartReimbursement);
             reimbursement = root.findViewById(R.id.editSplitPartReimbursement);
-            categoryGroup = root.findViewById(R.id.chipGroupSplitPartCategories);
+            categoryDropdown = root.findViewById(R.id.dropdownSplitPartCategory);
             purpose = root.findViewById(R.id.chipSplitPartPurpose);
 
             AmountInputFormatter.attach(amount);
@@ -380,53 +379,15 @@ public class SplitTransactionActivity extends AppCompatActivity {
         }
 
         void renderCategoryChips() {
-            categoryGroup.removeAllViews();
             Set<String> names = new LinkedHashSet<>(categoryNames);
-            if (!draft.category.trim().isEmpty()
-                    && !MoneyTransaction.SPLIT_CATEGORY.equals(draft.category)) names.add(draft.category);
-            int selected = View.NO_ID;
-            for (String name : names) {
-                Chip chip = new Chip(SplitTransactionActivity.this);
-                chip.setId(View.generateViewId());
-                chip.setTag(name);
-                chip.setText(DisplayLabels.category(SplitTransactionActivity.this, name));
-                chip.setCheckable(true);
-                chip.setOnClickListener(v -> {
-                    draft.category = name;
-                    markDirty();
-                });
-                categoryGroup.addView(chip);
-                if (name.equals(draft.category)) selected = chip.getId();
-            }
-            if (selected != View.NO_ID) categoryGroup.check(selected);
-            Chip other = new Chip(SplitTransactionActivity.this);
-            other.setText(R.string.split_other_category);
-            other.setCheckable(false);
-            other.setOnClickListener(v -> showAddCategory(this));
-            categoryGroup.addView(other);
-        }
-    }
-
-    private void showAddCategory(PartController controller) {
-        TextInputEditText input = new TextInputEditText(this);
-        input.setHint(R.string.category_name);
-        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
-        input.setPadding(padding, padding, padding, padding);
-        new MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.add_category)
-            .setView(input)
-            .setPositiveButton(R.string.action_add, (dialog, which) -> {
-                String name = input.getText() == null ? "" : input.getText().toString().trim();
-                if (name.isEmpty() || MoneyTransaction.SPLIT_CATEGORY.equals(name)) return;
-                executor.execute(() -> app.getRepository().insertCategory(
-                    new Category(name, parent.type)));
-                categoryNames.add(name);
-                controller.draft.category = name;
-                controller.renderCategoryChips();
+            String selected = draft.category.trim().isEmpty()
+                || MoneyTransaction.SPLIT_CATEGORY.equals(draft.category) ? null : draft.category;
+            CategoryDropdown.bind(categoryDropdown, parent.type, names, selected, name -> {
+                if (!categoryNames.contains(name)) categoryNames.add(name);
+                draft.category = name;
                 markDirty();
-            })
-            .setNegativeButton(R.string.action_cancel, null)
-            .show();
+            });
+        }
     }
 
     private void markDirty() {

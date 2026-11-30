@@ -113,20 +113,20 @@
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurface" />
 
-            <HorizontalScrollView
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/dropdownQuickNoteCategoryLayout"
+                style="@style/Widget.FinMana.TextInputLayout.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:scrollbars="none">
+                app:endIconMode="dropdown_menu">
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipGroupQuickNoteCategories"
-                    android:layout_width="wrap_content"
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/dropdownQuickNoteCategory"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:selectionRequired="true"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
+                    android:inputType="none"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
                 style="?attr/textInputOutlinedStyle"

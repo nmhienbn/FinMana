@@ -104,7 +104,8 @@ final class TransactionRowBinder {
             "↔ ", MoneyFormat.format(Math.abs(tx.amount))) : MoneyFormat.signed(tx.amount, income);
         amount.setText(amountText);
         int incomeColor = ContextCompat.getColor(context, R.color.income);
-        amount.setTextColor(income && !tx.internalTransfer ? incomeColor : normalText);
+        int expenseColor = ContextCompat.getColor(context, R.color.expense);
+        amount.setTextColor(tx.internalTransfer ? normalText : income ? incomeColor : expenseColor);
 
         int iconColor = tx.internalTransfer ? ContextCompat.getColor(context, R.color.transfer)
             : income ? incomeColor : normalText;

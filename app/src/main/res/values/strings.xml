@@ -177,7 +177,6 @@
     <string name="edit_transaction_note_hint">Lý do / ghi chú</string>
     <string name="edit_transaction_split_details">Chi tiết tách</string>
     <string name="edit_transaction_edit_split">Sửa tách khoản</string>
-    <string name="edit_transaction_new_category_hint">Tên danh mục mới</string>
     <string name="edit_transaction_advanced">Nâng cao</string>
     <string name="edit_transaction_purpose_hint">Phân loại nghiệp vụ</string>
     <string name="edit_transaction_advance_total_hint">Tổng tiền ứng hộ</string>
@@ -401,7 +400,6 @@
     <string name="split_linked_debt_edit_message">Chi hộ của giao dịch gốc sẽ được chuyển sang phần 1 (đã đánh dấu sẵn). Các khoản hoàn ứng đang trỏ vào giao dịch này sẽ chuyển sang phần Chi hộ đầu tiên; nếu không có, chúng vẫn trỏ vào giao dịch gốc. Hoàn ứng trên khoản thu cũng được chuyển sang phần 1.</string>
     <string name="split_linked_debt_message">Khoản chi hộ/hoàn ứng của giao dịch gốc sẽ được chuyển sang phần 1. Các khoản hoàn ứng đang trỏ vào giao dịch gốc sẽ chuyển sang phần Chi hộ đầu tiên; nếu không có phần Chi hộ, chúng vẫn trỏ vào giao dịch gốc.</string>
     <string name="split_part_title">Phần %1$d</string>
-    <string name="split_other_category">+ Khác</string>
     <string name="split_remove_linked_part_title">Xóa phần có khoản hoàn ứng?</string>
     <string name="split_remove_linked_part_message">Các khoản thu đang liên kết với phần này sẽ vẫn được giữ, nhưng liên kết công nợ cần được kiểm tra lại.</string>
     <string name="split_remove_part_action">Xóa phần</string>

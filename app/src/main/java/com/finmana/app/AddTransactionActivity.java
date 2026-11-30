@@ -16,8 +16,7 @@ import com.finmana.app.data.Category;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -37,7 +36,7 @@ public class AddTransactionActivity extends BaseSettingsActivity {
 
     private TextInputLayout inputAmount;
     private TextInputEditText editAmount, editNote, editDate, editTime;
-    private ChipGroup chipGroupCategories;
+    private MaterialAutoCompleteTextView dropdownCategory;
     private TextView textCategoryError;
     private MaterialButton buttonExpense, buttonIncome, buttonSave;
 
@@ -55,7 +54,7 @@ public class AddTransactionActivity extends BaseSettingsActivity {
         editNote = findViewById(R.id.editManualNote);
         editDate = findViewById(R.id.editManualDate);
         editTime = findViewById(R.id.editManualTime);
-        chipGroupCategories = findViewById(R.id.chipGroupManualCategories);
+        dropdownCategory = findViewById(R.id.dropdownManualCategory);
         textCategoryError = findViewById(R.id.textManualCategoryError);
         buttonExpense = findViewById(R.id.buttonManualExpense);
         buttonIncome = findViewById(R.id.buttonManualIncome);
@@ -123,26 +122,13 @@ public class AddTransactionActivity extends BaseSettingsActivity {
         if (selectedCategory == null || !names.contains(selectedCategory)) {
             selectedCategory = selectedType == TransactionType.EXPENSE
                 && names.contains("Chưa phân loại") ? "Chưa phân loại"
-                : names.isEmpty() ? null : names.get(0);
+                : names.isEmpty() ? null : CategoryDropdown.sortedNames(this, names).get(0);
         }
 
-        chipGroupCategories.removeAllViews();
-        int selectedId = View.NO_ID;
-        for (String name : names) {
-            Chip chip = new Chip(this);
-            chip.setId(View.generateViewId());
-            chip.setTag(name);
-            chip.setText(DisplayLabels.category(this, name));
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(true);
-            chip.setOnClickListener(v -> {
-                selectedCategory = name;
-                textCategoryError.setVisibility(View.GONE);
-            });
-            chipGroupCategories.addView(chip);
-            if (name.equals(selectedCategory)) selectedId = chip.getId();
-        }
-        if (selectedId != View.NO_ID) chipGroupCategories.check(selectedId);
+        CategoryDropdown.bind(dropdownCategory, selectedType, names, selectedCategory, name -> {
+            selectedCategory = name;
+            textCategoryError.setVisibility(View.GONE);
+        });
         if (selectedCategory != null) textCategoryError.setVisibility(View.GONE);
     }
 

@@ -87,21 +87,20 @@
                 android:textAppearance="@style/TextAppearance.FinMana.Title"
                 android:textColor="?attr/colorOnSurface" />
 
-            <HorizontalScrollView
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/dropdownManualCategoryLayout"
+                style="@style/Widget.FinMana.TextInputLayout.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:scrollbars="none">
+                app:endIconMode="dropdown_menu">
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipGroupManualCategories"
-                    android:layout_width="wrap_content"
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/dropdownManualCategory"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:chipSpacingHorizontal="8dp"
-                    app:selectionRequired="true"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
+                    android:inputType="none"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
                 android:id="@+id/textManualCategoryError"

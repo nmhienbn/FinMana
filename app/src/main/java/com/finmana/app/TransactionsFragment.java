@@ -516,6 +516,12 @@ public class TransactionsFragment extends Fragment {
                 holder.textDayNet.setText(holder.itemView.getContext().getString(
                     R.string.amount_with_sign, row.dayNet >= 0 ? "+" : "−",
                     MoneyFormat.format(Math.abs(row.dayNet))));
+                holder.textDayNet.setTextColor(row.dayNet > 0
+                    ? ContextCompat.getColor(holder.itemView.getContext(), R.color.income)
+                    : row.dayNet < 0
+                    ? ContextCompat.getColor(holder.itemView.getContext(), R.color.expense)
+                    : MaterialColors.getColor(holder.textDayNet,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant));
                 holder.itemView.setOnClickListener(null);
                 return;
             }
@@ -530,10 +536,8 @@ public class TransactionsFragment extends Fragment {
                     R.string.note_missing) : tx.note.trim());
                 boolean income = tx.type == TransactionType.INCOME;
                 amount.setText(MoneyFormat.signed(tx.amount, income));
-                amount.setTextColor(income
-                    ? ContextCompat.getColor(holder.itemView.getContext(), R.color.income)
-                    : MaterialColors.getColor(amount,
-                        com.google.android.material.R.attr.colorOnSurface));
+                amount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
+                    income ? R.color.income : R.color.expense));
                 holder.itemView.setOnClickListener(v -> partListener.onItemClick(tx));
                 return;
             }

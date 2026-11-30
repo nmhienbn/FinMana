@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.finmana.app.CategoryDropdown;
 import com.finmana.app.DisplayLabels;
 import com.finmana.app.EditTransactionBottomSheet;
 import com.finmana.app.CounterpartyExtractor;
@@ -25,8 +26,7 @@ import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.RepaymentAllocator;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.text.SimpleDateFormat;
@@ -53,7 +53,8 @@ public class QuickNoteActivity extends AppCompatActivity {
     private TextView textRawNotification;
     private MaterialButton buttonRawNotification;
     private TextInputEditText editNote;
-    private ChipGroup chipGroupCategories;
+    private MaterialAutoCompleteTextView dropdownCategory;
+    private String selectedCategory;
     private Button buttonSave;
     private Button buttonSkip;
 
@@ -77,7 +78,7 @@ public class QuickNoteActivity extends AppCompatActivity {
         textRawNotification = findViewById(R.id.textQuickNoteRaw);
         buttonRawNotification = findViewById(R.id.buttonQuickNoteRaw);
         editNote = findViewById(R.id.editQuickNote);
-        chipGroupCategories = findViewById(R.id.chipGroupQuickNoteCategories);
+        dropdownCategory = findViewById(R.id.dropdownQuickNoteCategory);
         buttonSave = findViewById(R.id.buttonQuickNoteSave);
         buttonSkip = findViewById(R.id.buttonQuickNoteSkip);
         android.widget.Button buttonSplit = findViewById(R.id.buttonQuickNoteSplit);
@@ -183,23 +184,9 @@ public class QuickNoteActivity extends AppCompatActivity {
         textRawNotification.setText(transaction.rawNotification);
         buttonRawNotification.setVisibility(transaction.rawNotification.isEmpty() ? View.GONE : View.VISIBLE);
 
-        chipGroupCategories.removeAllViews();
-        int selectedChipId = View.NO_ID;
-        for (String name : categoryNames) {
-            Chip chip = new Chip(this);
-            chip.setId(View.generateViewId());
-            chip.setTag(name);
-            chip.setText(DisplayLabels.category(this, name));
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(true);
-            chipGroupCategories.addView(chip);
-            if (name.equals(transaction.category)) selectedChipId = chip.getId();
-        }
-        if (selectedChipId != View.NO_ID) {
-            chipGroupCategories.check(selectedChipId);
-        } else if (chipGroupCategories.getChildCount() > 0) {
-            chipGroupCategories.check(chipGroupCategories.getChildAt(0).getId());
-        }
+        selectedCategory = transaction.category;
+        CategoryDropdown.bind(dropdownCategory, transaction.type, categoryNames,
+            selectedCategory, name -> selectedCategory = name);
 
         buttonSave.setEnabled(true);
         editNote.requestFocus();
@@ -244,10 +231,8 @@ public class QuickNoteActivity extends AppCompatActivity {
         if (transaction == null) return;
         String note = editNote.getText() == null ? "" : editNote.getText().toString().trim();
         String category = transaction.category;
-        int checkedId = chipGroupCategories.getCheckedChipId();
-        Chip checkedChip = checkedId == View.NO_ID ? null : chipGroupCategories.findViewById(checkedId);
-        if (checkedChip != null && checkedChip.getTag() instanceof String) {
-            category = (String) checkedChip.getTag();
+        if (selectedCategory != null && !selectedCategory.trim().isEmpty()) {
+            category = selectedCategory;
         }
 
         buttonSave.setEnabled(false);

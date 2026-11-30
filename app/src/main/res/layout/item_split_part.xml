@@ -58,21 +58,22 @@
                 android:textAppearance="@style/TextAppearance.FinMana.Title" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <HorizontalScrollView
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/dropdownSplitPartCategoryLayout"
+            style="@style/Widget.FinMana.TextInputLayout.Dropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:overScrollMode="never"
-            android:scrollbars="none">
+            android:hint="@string/category_label"
+            app:endIconMode="dropdown_menu">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupSplitPartCategories"
-                android:layout_width="wrap_content"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/dropdownSplitPartCategory"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="8dp"
-                app:singleLine="true"
-                app:singleSelection="true" />
-        </HorizontalScrollView>
+                android:inputType="none"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             style="?attr/textInputOutlinedStyle"

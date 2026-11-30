@@ -177,7 +177,6 @@
     <string name="edit_transaction_note_hint">Reason / note</string>
     <string name="edit_transaction_split_details">Split details</string>
     <string name="edit_transaction_edit_split">Edit split</string>
-    <string name="edit_transaction_new_category_hint">New category name</string>
     <string name="edit_transaction_advanced">Advanced</string>
     <string name="edit_transaction_purpose_hint">Transaction purpose</string>
     <string name="edit_transaction_advance_total_hint">Total advance amount</string>
@@ -401,7 +400,6 @@
     <string name="split_linked_debt_edit_message">The original transaction’s advance will move to part 1 (already marked). Reimbursements linked to this transaction will move to the first advance part; otherwise, they will remain linked to the original. Reimbursements on income will also move to part 1.</string>
     <string name="split_linked_debt_message">The original transaction’s advance or reimbursement will move to part 1. Reimbursements linked to the original will move to the first advance part; if there is none, they will remain linked to the original.</string>
     <string name="split_part_title">Part %1$d</string>
-    <string name="split_other_category">+ Other</string>
     <string name="split_remove_linked_part_title">Remove a part with linked reimbursements?</string>
     <string name="split_remove_linked_part_message">Income transactions linked to this part will be kept, but their repayment links need to be reviewed.</string>
     <string name="split_remove_part_action">Remove part</string>

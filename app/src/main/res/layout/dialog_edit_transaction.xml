@@ -166,67 +166,20 @@
             android:textAppearance="@style/TextAppearance.FinMana.Title"
             android:textColor="?attr/colorOnSurface" />
 
-        <HorizontalScrollView
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/dropdownEditCategoryLayout"
+            style="@style/Widget.FinMana.TextInputLayout.Dropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:overScrollMode="never"
-            android:scrollbars="none">
+            app:endIconMode="dropdown_menu">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupCategories"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="8dp"
-                app:singleLine="true"
-                app:singleSelection="true" />
-        </HorizontalScrollView>
-
-        <LinearLayout
-            android:id="@+id/layoutAddCategory"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/inputNewCategory"
-                style="?attr/textInputOutlinedStyle"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/dropdownEditCategory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/edit_transaction_new_category_hint">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/editNewCategory"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textCapSentences"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonCancelCategory"
-                    style="@style/Widget.FinMana.Button.Text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/action_cancel" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonConfirmCategory"
-                    style="@style/Widget.FinMana.Button.Text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/add_category" />
-            </LinearLayout>
-        </LinearLayout>
+                android:inputType="none"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <LinearLayout
             android:id="@+id/buttonAdvanced"
