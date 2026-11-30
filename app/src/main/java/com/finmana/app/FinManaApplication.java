@@ -58,7 +58,7 @@ public class FinManaApplication extends Application {
         if (repository == null)
             repository = new TransactionRepository(
                 getDatabase().transactionDao(), getDatabase().categoryDao(),
-                getBalanceParser(), getSheetsSync(),
+                getDatabase().modelV2Dao(), getBalanceParser(), getSheetsSync(),
                 new QuickNoteNotifier(this, getDatabase().transactionDao(),
                     getDatabase().categoryDao(), getSettingsStore()),
                 new BudgetAlertNotifier(this, getDatabase().budgetDao(),
@@ -75,8 +75,11 @@ public class FinManaApplication extends Application {
             seedDemoData();
             return;
         }
-        new Thread(() -> getRepository().ensureUsedCategoriesExist(),
-            "finmana-category-backfill").start();
+        new Thread(() -> {
+            TransactionRepository repository = getRepository();
+            repository.ensureUsedCategoriesExist();
+            repository.rebuildModelV2();
+        }, "finmana-category-backfill").start();
         QuickNoteNotifier.createNotificationChannel(this);
         NoteReminderWorker.createNotificationChannel(this);
         BudgetAlertNotifier.createNotificationChannel(this);

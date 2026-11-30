@@ -2,6 +2,7 @@ package com.finmana.app.data;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -30,5 +31,32 @@ public class AppDatabaseMigrationTest {
             AppDatabase.MIGRATION_8_9_SQL[2]);
         assertEquals("UPDATE categories SET typeStr = 'ALL'",
             AppDatabase.MIGRATION_8_9_SQL[3]);
+    }
+
+    @Test
+    public void migration9To10TargetsV2SchemaVersion() {
+        assertNotNull(AppDatabase.MIGRATION_9_10);
+        assertEquals(9, AppDatabase.MIGRATION_9_10.startVersion);
+        assertEquals(10, AppDatabase.MIGRATION_9_10.endVersion);
+    }
+
+    @Test
+    public void migration9To10CreatesEveryV2TableAndUniqueIndex() {
+        assertEquals(13, AppDatabase.MIGRATION_9_10_SQL.length);
+        String sql = String.join("\n", AppDatabase.MIGRATION_9_10_SQL);
+        String[] tables = {
+            "accounts", "people", "transaction_splits", "bills", "debts", "debt_payments"
+        };
+        for (String table : tables) {
+            assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS `" + table + "`"));
+        }
+        String[] indexes = {
+            "index_accounts_syncId", "index_people_syncId", "index_people_normalizedKey",
+            "index_transaction_splits_syncId", "index_bills_syncId", "index_debts_syncId",
+            "index_debt_payments_syncId"
+        };
+        for (String index : indexes) {
+            assertTrue(sql.contains("CREATE UNIQUE INDEX IF NOT EXISTS `" + index + "`"));
+        }
     }
 }

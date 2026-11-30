@@ -9,9 +9,19 @@ import androidx.room.TypeConverters;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.finmana.app.data.v2.AccountEntity;
+import com.finmana.app.data.v2.BillEntity;
+import com.finmana.app.data.v2.DebtEntity;
+import com.finmana.app.data.v2.DebtPaymentEntity;
+import com.finmana.app.data.v2.ModelV2Dao;
+import com.finmana.app.data.v2.PersonEntity;
+import com.finmana.app.data.v2.TransactionSplitEntity;
+
 @Database(
-    entities = {MoneyTransaction.class, ParsePattern.class, Category.class, ExcludedApp.class, Budget.class},
-    version = 9,
+    entities = {MoneyTransaction.class, ParsePattern.class, Category.class, ExcludedApp.class,
+        Budget.class, AccountEntity.class, PersonEntity.class, TransactionSplitEntity.class,
+        BillEntity.class, DebtEntity.class, DebtPaymentEntity.class},
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -21,6 +31,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract CategoryDao categoryDao();
     public abstract ExcludedAppDao excludedAppDao();
     public abstract BudgetDao budgetDao();
+    public abstract ModelV2Dao modelV2Dao();
 
     private static volatile AppDatabase INSTANCE;
 
@@ -85,6 +96,48 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final String[] MIGRATION_9_10_SQL = {
+        "CREATE TABLE IF NOT EXISTS `accounts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+            + "`syncId` TEXT, `name` TEXT, `bank` TEXT, `maskedNo` TEXT, "
+            + "`isOwn` INTEGER NOT NULL)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_accounts_syncId` ON `accounts` (`syncId`)",
+        "CREATE TABLE IF NOT EXISTS `people` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+            + "`syncId` TEXT, `displayName` TEXT, `normalizedKey` TEXT, `aliases` TEXT, "
+            + "`legacyGroup` INTEGER NOT NULL)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_people_syncId` ON `people` (`syncId`)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_people_normalizedKey` "
+            + "ON `people` (`normalizedKey`)",
+        "CREATE TABLE IF NOT EXISTS `transaction_splits` "
+            + "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `syncId` TEXT, "
+            + "`transactionSyncId` TEXT, `categoryName` TEXT, `amount` INTEGER NOT NULL, "
+            + "`note` TEXT, `position` INTEGER NOT NULL)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_transaction_splits_syncId` "
+            + "ON `transaction_splits` (`syncId`)",
+        "CREATE TABLE IF NOT EXISTS `bills` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+            + "`syncId` TEXT, `transactionSyncId` TEXT, `title` TEXT, `mode` TEXT, "
+            + "`myShare` INTEGER NOT NULL)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_bills_syncId` ON `bills` (`syncId`)",
+        "CREATE TABLE IF NOT EXISTS `debts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+            + "`syncId` TEXT, `personSyncId` TEXT, `direction` TEXT, `kind` TEXT, "
+            + "`principal` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `billSyncId` TEXT, "
+            + "`originTransactionSyncId` TEXT, `splitSyncId` TEXT, `categoryName` TEXT, "
+            + "`note` TEXT, `deleted` INTEGER NOT NULL)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_debts_syncId` ON `debts` (`syncId`)",
+        "CREATE TABLE IF NOT EXISTS `debt_payments` "
+            + "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `syncId` TEXT, "
+            + "`debtSyncId` TEXT, `transactionSyncId` TEXT, `amount` INTEGER NOT NULL, "
+            + "`paidAt` INTEGER NOT NULL, `note` TEXT)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_debt_payments_syncId` "
+            + "ON `debt_payments` (`syncId`)"
+    };
+
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            for (String sql : MIGRATION_9_10_SQL) database.execSQL(sql);
+        }
+    };
+
     public static AppDatabase create(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -94,7 +147,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         AppDatabase.class,
                         "finmana.db"
                     ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-                        MIGRATION_7_8, MIGRATION_8_9)
+                        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .allowMainThreadQueries()
                     .build();
                 }

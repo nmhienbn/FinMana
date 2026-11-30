@@ -7,6 +7,12 @@ import androidx.lifecycle.LiveData;
 import com.finmana.app.AppLocale;
 import com.finmana.app.BuildConfig;
 import com.finmana.app.R;
+import com.finmana.app.data.v2.DebtEntity;
+import com.finmana.app.data.v2.DebtPaymentEntity;
+import com.finmana.app.data.v2.LegacyProjector;
+import com.finmana.app.data.v2.ModelV2Dao;
+import com.finmana.app.data.v2.ModelV2Snapshot;
+import com.finmana.app.data.v2.PersonEntity;
 import com.finmana.app.google.GoogleSheetsSync;
 import com.finmana.app.google.SplitMergeDecision;
 import com.finmana.app.notification.BudgetAlertNotifier;
@@ -24,6 +30,7 @@ import java.util.Map;
 public class TransactionRepository {
     private final TransactionDao transactionDao;
     private final CategoryDao categoryDao;
+    private final ModelV2Dao modelV2Dao;
     private final BalanceParser parser;
     private final GoogleSheetsSync sheetsSync;
     private final QuickNoteNotifier quickNoteNotifier;
@@ -46,15 +53,49 @@ public class TransactionRepository {
     }
 
     public TransactionRepository(TransactionDao transactionDao, CategoryDao categoryDao,
-                                  BalanceParser parser, GoogleSheetsSync sheetsSync,
-                                  QuickNoteNotifier quickNoteNotifier,
+                                  ModelV2Dao modelV2Dao, BalanceParser parser,
+                                  GoogleSheetsSync sheetsSync, QuickNoteNotifier quickNoteNotifier,
                                   BudgetAlertNotifier budgetAlertNotifier) {
         this.transactionDao = transactionDao;
         this.categoryDao = categoryDao;
+        this.modelV2Dao = modelV2Dao;
         this.parser = parser;
         this.sheetsSync = sheetsSync;
         this.quickNoteNotifier = quickNoteNotifier;
         this.budgetAlertNotifier = budgetAlertNotifier;
+    }
+
+    /** Rebuilds the phase-1 normalized projection. Call on a background thread. */
+    public void rebuildModelV2() {
+        try {
+            // Deleted legacy rows need not be read because LegacyProjector ignores them.
+            List<MoneyTransaction> active = transactionDao.getActiveList();
+            ModelV2Snapshot snapshot = LegacyProjector.project(active, modelV2Dao.getAllPeople());
+            modelV2Dao.replaceProjection(snapshot);
+            if (com.finmana.app.BuildConfig.DEBUG) {
+                List<String> problems = com.finmana.app.data.v2.ModelV2Check.compare(
+                    active, snapshot, java.time.ZoneId.systemDefault());
+                android.util.Log.i("FinMana-ModelV2", problems.isEmpty()
+                    ? "v2 totals equal v9 (" + active.size() + " rows, "
+                        + snapshot.debts.size() + " debts, " + snapshot.payments.size()
+                        + " payments, " + snapshot.people.size() + " people)"
+                    : "v2 MISMATCH: " + String.join(" | ", problems));
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("FinMana-ModelV2", "Unable to rebuild model v2", e);
+        }
+    }
+
+    public List<PersonEntity> getPeople() {
+        return modelV2Dao.getAllPeople();
+    }
+
+    public List<DebtEntity> getDebts() {
+        return modelV2Dao.getAllDebts();
+    }
+
+    public List<DebtPaymentEntity> getDebtPayments() {
+        return modelV2Dao.getAllPayments();
     }
 
     private String text(int resourceId, Object... args) {
@@ -147,6 +188,7 @@ public class TransactionRepository {
         }
         forgetRemovedCategory(updated.name);
         refreshCategoryVisuals();
+        rebuildModelV2();
     }
 
     private static final String REMOVED_CATEGORIES_PREFS = "category_tombstones";
@@ -192,6 +234,7 @@ public class TransactionRepository {
         categoryDao.mergeWithDependencies(from, into, transactionDao);
         rememberRemovedCategory(from.name);
         refreshCategoryVisuals();
+        rebuildModelV2();
     }
 
     public void deleteCategory(String name, String reassignTo) {
@@ -205,6 +248,7 @@ public class TransactionRepository {
         categoryDao.deleteWithDependencies(category, target.name, transactionDao);
         rememberRemovedCategory(category.name);
         refreshCategoryVisuals();
+        rebuildModelV2();
     }
 
     public Map<String, Integer> categoryUsageCounts() {
@@ -291,6 +335,7 @@ public class TransactionRepository {
         } catch (RuntimeException e) {
             android.util.Log.e("FinMana", "Quick note failed for tx " + id, e);
         }
+        rebuildModelV2();
     }
 
     public long insertManual(long amount, TransactionType type, String category,
@@ -307,7 +352,9 @@ public class TransactionRepository {
         transaction.parser = "manual";
         transaction.fingerprint = "manual:" + transaction.syncId;
         transaction.synced = false;
-        return transactionDao.insert(transaction);
+        long id = transactionDao.insert(transaction);
+        if (id != -1) rebuildModelV2();
+        return id;
     }
 
     /** Creates a payable without involving a bank account. Loans use an excluded INCOME row. */
@@ -338,6 +385,7 @@ public class TransactionRepository {
             transaction.id = id;
             budgetAlertNotifier.checkAfterInsert(transaction);
         }
+        if (id != -1) rebuildModelV2();
         return id;
     }
 
@@ -354,6 +402,7 @@ public class TransactionRepository {
             current.localRevision++;
             transactionDao.update(current);
             quickNoteNotifier.cancel(current.id);
+            rebuildModelV2();
             return;
         }
         List<SplitDraft> drafts = new ArrayList<>();
@@ -382,6 +431,7 @@ public class TransactionRepository {
         current.localRevision++;
         transactionDao.update(current);
         transactionDao.markPartsEdited(current.syncId);
+        rebuildModelV2();
     }
 
     public void updateFinancialDetails(MoneyTransaction transaction, String note, String category,
@@ -398,6 +448,7 @@ public class TransactionRepository {
             current.localRevision++;
             transactionDao.update(current);
             transactionDao.markPartsEdited(current.syncId);
+            rebuildModelV2();
             return;
         }
         current.category = category == null ? current.category : category.trim();
@@ -413,6 +464,7 @@ public class TransactionRepository {
         current.synced = false;
         current.localRevision++;
         transactionDao.update(current);
+        rebuildModelV2();
     }
 
     public MoneyTransaction getById(long id) {
@@ -428,18 +480,21 @@ public class TransactionRepository {
         current.localRevision++;
         transactionDao.update(current);
         transactionDao.markPartsEdited(current.syncId);
+        rebuildModelV2();
     }
 
     public void updateNote(long id, String note) {
         transactionDao.updateNote(id, note == null ? "" : note.trim());
         MoneyTransaction current = transactionDao.getById(id);
         if (current != null && current.isSplitParent()) transactionDao.markPartsEdited(current.syncId);
+        rebuildModelV2();
     }
 
     public void updateCategory(long id, String category) {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null || current.isSplitParent()) return;
         transactionDao.updateCategory(id, category == null ? current.category : category.trim());
+        rebuildModelV2();
     }
 
     public List<MoneyTransaction> getParts(String parentSyncId) {
@@ -450,18 +505,21 @@ public class TransactionRepository {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null) return;
         transactionDao.softDeleteWithParts(current, System.currentTimeMillis());
+        rebuildModelV2();
     }
 
     public void restore(long id) {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null) return;
         transactionDao.restoreWithParts(current);
+        rebuildModelV2();
     }
 
     public void permanentDelete(MoneyTransaction transaction) {
         MoneyTransaction current = transactionDao.getById(transaction.id);
         if (current == null) return;
         transactionDao.deleteWithParts(current);
+        rebuildModelV2();
     }
 
     public void purgeOldDeleted(int daysOld) {
@@ -474,6 +532,7 @@ public class TransactionRepository {
         }
         transactionDao.purgeOldDeleted(cutoff);
         transactionDao.purgeOrphanParts();
+        rebuildModelV2();
     }
 
     /** Atomically saves a split and keeps the IDs of retained parts stable. */
@@ -563,6 +622,7 @@ public class TransactionRepository {
             SplitSupport.repaymentSplitTarget(parts, parent.syncId));
         for (MoneyTransaction part : changedBudgetParts) budgetAlertNotifier.checkAfterInsert(part);
         quickNoteNotifier.cancel(parent.id);
+        rebuildModelV2();
     }
 
     public boolean unsplit(long parentId) {
@@ -581,6 +641,7 @@ public class TransactionRepository {
         }
         SplitSupport.consolidateRepaymentDetails(parent, parts);
         transactionDao.unsplit(parent, category, partSyncIds, true);
+        rebuildModelV2();
         return true;
     }
 
@@ -683,6 +744,7 @@ public class TransactionRepository {
         sheetsSync.pushHelper(token, categoryDao.getAllList(), transactionDao.getActiveList());
 
         purgeOldDeleted(30);
+        rebuildModelV2();
         progress.onStep(0, totalSteps, sheetsSync.getSyncStats().summary());
         return result;
         } finally {
