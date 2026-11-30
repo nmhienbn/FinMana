@@ -10,6 +10,8 @@ import com.finmana.app.data.CategoryChangePlanner;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionType;
+import com.finmana.app.data.v2.FinanceCalculatorV2;
+import com.finmana.app.data.v2.ModelV2Snapshot;
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -1559,6 +1561,213 @@ public class GoogleSheetsSync {
             newRowCount));
     }
 
+    /**
+     * Rebuilds the app-owned v2 mirror tabs. Existing legacy tabs are deliberately untouched.
+     * A failure in one mirror is logged without preventing the other mirrors from updating.
+     */
+    public void pushModelV2(String token, int year, ModelV2Snapshot snapshot,
+                            FinanceCalculatorV2 calculator) throws Exception {
+        String spreadsheetId = requireModelV2SpreadsheetId(year);
+        SpreadsheetState state = getSpreadsheetState(token, spreadsheetId);
+        Map<String, List<List<Object>>> plan = ModelV2SheetPlanner.plan(
+            year, snapshot, calculator, java.time.ZoneId.of(state.timeZone));
+        String[] tabs = {ModelV2SheetPlanner.TAB_PEOPLE, ModelV2SheetPlanner.TAB_BILLS,
+            ModelV2SheetPlanner.TAB_DEBTS, ModelV2SheetPlanner.TAB_PAYMENTS};
+        for (String tab : tabs) {
+            try {
+                pushModelV2Tab(token, state, tab, plan.get(tab));
+            } catch (Exception e) {
+                logError("Model v2 - " + tab + ": cập nhật thất bại", e);
+            }
+        }
+    }
+
+    /** Copies the complete yearly source file before the first v2 mirror push. */
+    public String backupSpreadsheet(String token, int year) throws Exception {
+        String spreadsheetId = requireModelV2SpreadsheetId(year);
+        JSONObject source = get(token, "https://www.googleapis.com/drive/v3/files/"
+            + spreadsheetId + "?fields=id,parents,trashed");
+        if (source.optBoolean("trashed", false)) throw new IOException("trashed");
+        JSONObject metadata = new JSONObject().put("name", "Backup trước v2 - FinMana " + year);
+        JSONArray parents = source.optJSONArray("parents");
+        if (parents != null) metadata.put("parents", parents);
+        JSONObject copy = post(token, "https://www.googleapis.com/drive/v3/files/"
+            + spreadsheetId + "/copy?fields=id", metadata);
+        String copyId = copy.getString("id");
+        log("Model v2: đã tạo bản sao lưu FinMana " + year + " (" + copyId + ")");
+        return copyId;
+    }
+
+    private String requireModelV2SpreadsheetId(int year) throws IOException {
+        String spreadsheetId = settingsStore.getSpreadsheetIdForYear(year);
+        if (spreadsheetId.isEmpty()) {
+            throw new IOException(text(R.string.sync_sheet_not_found, "FinMana " + year));
+        }
+        return spreadsheetId;
+    }
+
+    /** One values update and one structural batchUpdate per tab, including surplus-row cleanup. */
+    private void pushModelV2Tab(String token, SpreadsheetState state, String tab,
+                                List<List<Object>> dataRows) throws Exception {
+        SheetInfo info = state.sheets.get(tab);
+        if (info == null) info = createSheet(token, state, tab);
+        List<String> headers = ModelV2SheetPlanner.headers(tab);
+        int width = headers.size();
+        String lastColumn = columnName(width);
+        String range = URLEncoder.encode(sheetRange(tab, "A1:" + lastColumn), "UTF-8");
+        JSONObject before = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
+            + state.spreadsheetId + "/values/" + range + "?majorDimension=ROWS");
+        JSONArray oldValues = before.optJSONArray("values");
+        int oldRowCount = oldValues == null ? 0 : oldValues.length();
+
+        JSONArray rows = new JSONArray().put(headerRow(headers));
+        if (dataRows != null) {
+            for (List<Object> dataRow : dataRows) {
+                JSONArray row = new JSONArray();
+                for (int c = 0; c < width; c++) {
+                    Object value = dataRow != null && c < dataRow.size() ? dataRow.get(c) : "";
+                    row.put(value == null ? "" : value);
+                }
+                rows.put(row);
+            }
+        }
+        int targetRowCount = rows.length();
+        int writeRowCount = Math.max(targetRowCount, oldRowCount);
+        while (rows.length() < writeRowCount) {
+            JSONArray blank = new JSONArray();
+            for (int c = 0; c < width; c++) blank.put("");
+            rows.put(blank);
+        }
+        putValues(token, state.spreadsheetId,
+            sheetRange(tab, "A1:" + lastColumn + writeRowCount), rows, "RAW");
+
+        int tableEndRow = Math.max(2, targetRowCount);
+        JSONObject desiredRange = modelV2GridRange(info.sheetId, tableEndRow, width);
+        JSONObject table = standardModelV2Table(info, tab, desiredRange, !info.tableId.isEmpty());
+        JSONArray requests = new JSONArray();
+        addModelV2FormatRequests(requests, info.sheetId, tab, width);
+        if (info.tableId.isEmpty()) {
+            requests.put(new JSONObject().put("addTable", new JSONObject().put("table", table)));
+        } else {
+            requests.put(new JSONObject().put("updateTable", new JSONObject()
+                .put("table", table).put("fields", "range,columnProperties")));
+        }
+        // Keep this after add/updateTable: native typed columns otherwise replace cell formats.
+        JSONObject moneyFormat = new JSONObject().put("type", "NUMBER").put("pattern", "#,##0");
+        for (int column : modelV2MoneyColumns(tab)) {
+            requests.put(repeatCellFormat(info.sheetId, 1, 0, column, column + 1,
+                new JSONObject().put("numberFormat", moneyFormat),
+                "userEnteredFormat.numberFormat"));
+        }
+        JSONObject response = batchUpdate(token, state.spreadsheetId, requests);
+        if (info.tableId.isEmpty()) applyAddedModelV2Table(info, response);
+        else {
+            info.tableRange = desiredRange;
+            info.columnProperties = table.getJSONArray("columnProperties");
+        }
+        synchronized (stats) { stats.sheetsNormalized++; }
+        log("Model v2 - " + tab + ": " + dataRowsSize(dataRows) + " dòng, bảng A1:"
+            + lastColumn + tableEndRow + ", xóa " + Math.max(0, oldRowCount - targetRowCount)
+            + " dòng dư");
+    }
+
+    private static int dataRowsSize(List<List<Object>> rows) {
+        return rows == null ? 0 : rows.size();
+    }
+
+    private static JSONArray headerRow(List<String> headers) {
+        JSONArray row = new JSONArray();
+        for (String header : headers) row.put(header);
+        return row;
+    }
+
+    private static JSONObject modelV2GridRange(int sheetId, int endRow, int width) throws Exception {
+        return new JSONObject().put("sheetId", sheetId)
+            .put("startRowIndex", 0).put("endRowIndex", endRow)
+            .put("startColumnIndex", 0).put("endColumnIndex", width);
+    }
+
+    private static String modelV2TableName(String tab) {
+        if (ModelV2SheetPlanner.TAB_PEOPLE.equals(tab)) return "Nguoi";
+        if (ModelV2SheetPlanner.TAB_BILLS.equals(tab)) return "ChiaBill";
+        if (ModelV2SheetPlanner.TAB_DEBTS.equals(tab)) return "CongNo";
+        return "ThanhToanNo";
+    }
+
+    private static int[] modelV2MoneyColumns(String tab) {
+        if (ModelV2SheetPlanner.TAB_PEOPLE.equals(tab)) return new int[]{4, 5};
+        if (ModelV2SheetPlanner.TAB_BILLS.equals(tab)) return new int[]{4};
+        if (ModelV2SheetPlanner.TAB_DEBTS.equals(tab)) return new int[]{6, 7, 8};
+        return new int[]{4};
+    }
+
+    private static JSONObject standardModelV2Table(SheetInfo info, String tab, JSONObject range,
+                                                    boolean includeId) throws Exception {
+        List<String> headers = ModelV2SheetPlanner.headers(tab);
+        String name = info.tableName.isEmpty() ? modelV2TableName(tab) : info.tableName;
+        JSONObject table = new JSONObject().put("name", name).put("range", range);
+        if (includeId) table.put("tableId", info.tableId);
+        JSONArray columns = new JSONArray();
+        Set<Integer> moneyColumns = new HashSet<>();
+        for (int column : modelV2MoneyColumns(tab)) moneyColumns.add(column);
+        for (int c = 0; c < headers.size(); c++) {
+            // Dates are planner-formatted text. CURRENCY gives numeric amounts native table cells;
+            // their exact #,##0 display format is applied after every table write.
+            columns.put(new JSONObject().put("columnIndex", c)
+                .put("columnName", headers.get(c))
+                .put("columnType", moneyColumns.contains(c) ? "CURRENCY" : "TEXT"));
+        }
+        table.put("columnProperties", columns);
+        return table;
+    }
+
+    private void addModelV2FormatRequests(JSONArray requests, int sheetId,
+                                          String tab, int width) throws Exception {
+        requests.put(new JSONObject().put("updateSheetProperties", new JSONObject()
+            .put("properties", new JSONObject().put("sheetId", sheetId)
+                .put("gridProperties", new JSONObject().put("frozenRowCount", 1)))
+            .put("fields", "gridProperties.frozenRowCount")));
+        JSONObject headerFormat = new JSONObject()
+            .put("backgroundColor", new JSONObject().put("red", 0.356).put("green", 0.329)
+                .put("blue", 0.659))
+            .put("textFormat", new JSONObject().put("bold", true)
+                .put("foregroundColor", new JSONObject().put("red", 1).put("green", 1)
+                    .put("blue", 1)))
+            .put("horizontalAlignment", "CENTER").put("verticalAlignment", "MIDDLE");
+        requests.put(repeatCellFormat(sheetId, 0, 1, 0, width, headerFormat,
+            "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"));
+        requests.put(dimensionRequest(sheetId, "ROWS", 0, 1, 36));
+        int[] widths;
+        if (ModelV2SheetPlanner.TAB_PEOPLE.equals(tab)) {
+            widths = new int[]{220, 220, 320, 110, 160, 160};
+        } else if (ModelV2SheetPlanner.TAB_BILLS.equals(tab)) {
+            widths = new int[]{220, 220, 260, 140, 160};
+        } else if (ModelV2SheetPlanner.TAB_DEBTS.equals(tab)) {
+            widths = new int[]{220, 155, 180, 220, 140, 140, 140, 140, 140, 160, 220, 220, 260};
+        } else {
+            widths = new int[]{260, 155, 260, 180, 140, 220, 260};
+        }
+        for (int c = 0; c < widths.length; c++) {
+            requests.put(dimensionRequest(sheetId, "COLUMNS", c, c + 1, widths[c]));
+        }
+        requests.put(repeatCellFormat(sheetId, 1, 0, 0, width,
+            new JSONObject().put("verticalAlignment", "MIDDLE").put("wrapStrategy", "WRAP"),
+            "userEnteredFormat(verticalAlignment,wrapStrategy)"));
+    }
+
+    private void applyAddedModelV2Table(SheetInfo info, JSONObject response) throws Exception {
+        JSONArray replies = response.optJSONArray("replies");
+        if (replies != null) {
+            for (int i = 0; i < replies.length(); i++) {
+                JSONObject addTable = replies.getJSONObject(i).optJSONObject("addTable");
+                if (addTable == null) continue;
+                info.readTable(addTable.getJSONObject("table"));
+                if (!info.tableId.isEmpty()) return;
+            }
+        }
+        throw new IOException(text(R.string.sync_add_table_missing_id));
+    }
+
     public void pushHelper(String token, List<Category> categories,
                            List<MoneyTransaction> transactions) throws Exception {
         int year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR);
@@ -1711,12 +1920,17 @@ public class GoogleSheetsSync {
 
     private void putValues(String token, String spreadsheetId, String rangeValue,
                            JSONArray values) throws Exception {
+        putValues(token, spreadsheetId, rangeValue, values, "USER_ENTERED");
+    }
+
+    private void putValues(String token, String spreadsheetId, String rangeValue,
+                           JSONArray values, String valueInputOption) throws Exception {
         String range = URLEncoder.encode(rangeValue, "UTF-8");
         JSONObject body = new JSONObject().put("range", rangeValue)
             .put("majorDimension", "ROWS").put("values", values);
         request(token, new Request.Builder()
             .url("https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
-                + "/values/" + range + "?valueInputOption=USER_ENTERED")
+                + "/values/" + range + "?valueInputOption=" + valueInputOption)
             .put(RequestBody.create(body.toString(), JSON_MT)));
     }
 

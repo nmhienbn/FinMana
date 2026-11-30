@@ -69,6 +69,14 @@ public class SettingsStore {
         prefs.edit().putString("sheet_" + year, sheetId).apply();
     }
 
+    public boolean isModelV2SheetBackedUp(int year) {
+        return prefs.getBoolean("v2_sheet_backup_" + year, false);
+    }
+
+    public void setModelV2SheetBackedUp(int year) {
+        prefs.edit().putBoolean("v2_sheet_backup_" + year, true).apply();
+    }
+
     public boolean isMonthTemplatePrepared(String spreadsheetId, int month) {
         return prefs.getBoolean("month_template_" + spreadsheetId + "_" + month, false);
     }

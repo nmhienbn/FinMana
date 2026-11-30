@@ -507,6 +507,8 @@
     <string name="sync_step_sync_splits">Đồng bộ tách khoản...</string>
     <string name="sync_step_push_transactions">Đẩy giao dịch lên Sheet...</string>
     <string name="sync_step_sync_categories">Đồng bộ danh mục...</string>
+    <string name="sync_step_sync_model_v2">Đồng bộ công nợ và chia bill</string>
+    <string name="sync_model_v2_failed">Không thể đồng bộ công nợ và chia bill</string>
     <string name="sync_prev_year_skipped">Đã bỏ qua đồng bộ năm trước</string>
     <string name="sync_prev_year_split_skipped">Đã bỏ qua đồng bộ tách khoản năm trước</string>
     <string name="sync_skip_invalid_split">Bỏ merge split có dòng lỗi: %1$s</string>

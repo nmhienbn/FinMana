@@ -9,6 +9,7 @@ import com.finmana.app.BuildConfig;
 import com.finmana.app.R;
 import com.finmana.app.data.v2.DebtEntity;
 import com.finmana.app.data.v2.DebtPaymentEntity;
+import com.finmana.app.data.v2.FinanceCalculatorV2;
 import com.finmana.app.data.v2.LegacyProjector;
 import com.finmana.app.data.v2.ModelV2Dao;
 import com.finmana.app.data.v2.ModelV2Snapshot;
@@ -68,22 +69,27 @@ public class TransactionRepository {
     /** Rebuilds the phase-1 normalized projection. Call on a background thread. */
     public void rebuildModelV2() {
         try {
-            // Deleted legacy rows need not be read because LegacyProjector ignores them.
-            List<MoneyTransaction> active = transactionDao.getActiveList();
-            ModelV2Snapshot snapshot = LegacyProjector.project(active, modelV2Dao.getAllPeople());
-            modelV2Dao.replaceProjection(snapshot);
-            if (com.finmana.app.BuildConfig.DEBUG) {
-                List<String> problems = com.finmana.app.data.v2.ModelV2Check.compare(
-                    active, snapshot, java.time.ZoneId.systemDefault());
-                android.util.Log.i("FinMana-ModelV2", problems.isEmpty()
-                    ? "v2 totals equal v9 (" + active.size() + " rows, "
-                        + snapshot.debts.size() + " debts, " + snapshot.payments.size()
-                        + " payments, " + snapshot.people.size() + " people)"
-                    : "v2 MISMATCH: " + String.join(" | ", problems));
-            }
+            rebuildModelV2Snapshot();
         } catch (RuntimeException e) {
             android.util.Log.w("FinMana-ModelV2", "Unable to rebuild model v2", e);
         }
+    }
+
+    private ModelV2Snapshot rebuildModelV2Snapshot() {
+        // Deleted legacy rows need not be read because LegacyProjector ignores them.
+        List<MoneyTransaction> active = transactionDao.getActiveList();
+        ModelV2Snapshot snapshot = LegacyProjector.project(active, modelV2Dao.getAllPeople());
+        modelV2Dao.replaceProjection(snapshot);
+        if (com.finmana.app.BuildConfig.DEBUG) {
+            List<String> problems = com.finmana.app.data.v2.ModelV2Check.compare(
+                active, snapshot, java.time.ZoneId.systemDefault());
+            android.util.Log.i("FinMana-ModelV2", problems.isEmpty()
+                ? "v2 totals equal v9 (" + active.size() + " rows, "
+                    + snapshot.debts.size() + " debts, " + snapshot.payments.size()
+                    + " payments, " + snapshot.people.size() + " people)"
+                : "v2 MISMATCH: " + String.join(" | ", problems));
+        }
+        return snapshot;
     }
 
     public List<PersonEntity> getPeople() {
@@ -647,13 +653,15 @@ public class TransactionRepository {
 
     public synchronized SyncResult syncAll(SyncProgress progress) throws Exception {
         if (BuildConfig.DEMO_MODE) return new SyncResult(sheetsSync.localizedContext());
-        int totalSteps = 7;
+        int totalSteps = 8;
         sheetsSync.beginSync(message -> progress.onStep(0, totalSteps, message));
         try {
         String token = sheetsSync.token();
         SyncResult result = new SyncResult(sheetsSync.localizedContext());
 
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+        java.util.Set<Integer> modelV2Years = new java.util.LinkedHashSet<>();
+        modelV2Years.add(currentYear);
         int step = 0;
 
         step++; progress.onStep(step, totalSteps,
@@ -675,6 +683,7 @@ public class TransactionRepository {
         mergePulledCategories(sheetCats, result, true);
 
         int prevYear = currentYear - 1;
+        modelV2Years.add(prevYear);
         List<GoogleSheetsSync.SheetRow> prevRows = new ArrayList<>();
         step++; progress.onStep(step, totalSteps,
             text(R.string.sync_step_pull_transactions, prevYear));
@@ -715,7 +724,12 @@ public class TransactionRepository {
         List<MoneyTransaction> unsynced = transactionDao.unsynced();
         List<MoneyTransaction> toPush = new java.util.ArrayList<>();
         for (MoneyTransaction tx : unsynced) {
-            if (!tx.deleted) toPush.add(tx);
+            if (!tx.deleted) {
+                toPush.add(tx);
+                Calendar occurredAt = Calendar.getInstance();
+                occurredAt.setTimeInMillis(tx.occurredAt);
+                modelV2Years.add(occurredAt.get(Calendar.YEAR));
+            }
         }
         if (!toPush.isEmpty()) {
             // Đánh dấu synced ngay khi từng giao dịch push thành công để push dở
@@ -737,19 +751,56 @@ public class TransactionRepository {
         }
         // Full replacement propagates edits and removes renamed/deleted rows remotely.
         sheetsSync.pushCategories(token, allCategories);
+        for (int year = currentYear; year <= currentYear + 1; year++) {
+            if (!sheetsSync.settingsStore.getSpreadsheetIdForYear(year).isEmpty()) {
+                modelV2Years.add(year);
+            }
+        }
         for (Category cat : catsToPush) {
             categoryDao.markSynced(cat.name, cat.typeStr);
         }
         result.categoriesPushed = catsToPush.size();
         sheetsSync.pushHelper(token, categoryDao.getAllList(), transactionDao.getActiveList());
 
+        step++; progress.onStep(step, totalSteps, text(R.string.sync_step_sync_model_v2));
         purgeOldDeleted(30);
-        rebuildModelV2();
+        ModelV2Snapshot snapshot = null;
+        FinanceCalculatorV2 calculator = null;
+        try {
+            snapshot = rebuildModelV2Snapshot();
+            calculator = new FinanceCalculatorV2(transactionDao.getActiveList(), snapshot);
+        } catch (Exception e) {
+            reportModelV2SyncFailure(progress, totalSteps, e);
+        }
+        if (snapshot != null) {
+            for (Integer year : modelV2Years) {
+                try {
+                    if (!sheetsSync.settingsStore.isModelV2SheetBackedUp(year)) {
+                        sheetsSync.backupSpreadsheet(token, year);
+                        sheetsSync.settingsStore.setModelV2SheetBackedUp(year);
+                    }
+                    sheetsSync.pushModelV2(token, year, snapshot, calculator);
+                } catch (Exception e) {
+                    reportModelV2SyncFailure(progress, totalSteps, e);
+                }
+            }
+        }
+
         progress.onStep(0, totalSteps, sheetsSync.getSyncStats().summary());
         return result;
         } finally {
             sheetsSync.endSync();
         }
+    }
+
+    private void reportModelV2SyncFailure(SyncProgress progress, int totalSteps, Exception error) {
+        GoogleSheetsSync.SyncStats stats = sheetsSync.getSyncStats();
+        synchronized (stats) { stats.errors++; }
+        String message = text(R.string.sync_model_v2_failed);
+        android.util.Log.w("FinMana-Sync", message, error);
+        String detail = error.getMessage();
+        progress.onStep(0, totalSteps, detail == null || detail.isEmpty() ? message
+            : text(R.string.sync_log_error_with_detail, message, detail));
     }
 
     /** Returns old split-parent IDs mapped to IDs adopted from matching month rows. */

@@ -508,6 +508,8 @@
     <string name="sync_step_sync_splits">Syncing split transactions...</string>
     <string name="sync_step_push_transactions">Pushing transactions to Sheets...</string>
     <string name="sync_step_sync_categories">Syncing categories...</string>
+    <string name="sync_step_sync_model_v2">Syncing debts and split bills</string>
+    <string name="sync_model_v2_failed">Unable to sync debts and split bills</string>
     <string name="sync_prev_year_skipped">Previous-year sync skipped</string>
     <string name="sync_prev_year_split_skipped">Previous-year split sync skipped</string>
     <string name="sync_skip_invalid_split">Skipping split merge with invalid rows: %1$s</string>
