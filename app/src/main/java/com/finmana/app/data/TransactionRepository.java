@@ -97,8 +97,18 @@ public class TransactionRepository {
         long id = transactionDao.insert(tx);
         if (id == -1) return;
         tx.id = id;
-        budgetAlertNotifier.checkAfterInsert(tx);
-        quickNoteNotifier.show(tx);
+        // The transaction is already saved: a failing notification must never crash
+        // the listener service or stop later steps.
+        try {
+            budgetAlertNotifier.checkAfterInsert(tx);
+        } catch (RuntimeException e) {
+            android.util.Log.e("FinMana", "Budget alert failed for tx " + id, e);
+        }
+        try {
+            quickNoteNotifier.show(tx);
+        } catch (RuntimeException e) {
+            android.util.Log.e("FinMana", "Quick note failed for tx " + id, e);
+        }
     }
 
     public long insertManual(long amount, TransactionType type, String category,

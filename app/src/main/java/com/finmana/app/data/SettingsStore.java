@@ -12,7 +12,13 @@ public class SettingsStore {
 
     public SettingsStore(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        liveData.setValue(load());
+        // Notification listeners and workers create a store off the main thread;
+        // setValue() would throw there and crash the process.
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            liveData.setValue(load());
+        } else {
+            liveData.postValue(load());
+        }
     }
 
     public AppSettings get() {
