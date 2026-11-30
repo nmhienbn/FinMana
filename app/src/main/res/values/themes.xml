@@ -1,11 +1,421 @@
-<resources>
-    <style name="Theme.FinMana" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">#167D5B</item>
-        <item name="colorPrimaryVariant">#0E5A40</item>
-        <item name="colorSecondary">#2D6A91</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:navigationBarColor">#F5FBF7</item>
-        <item name="android:statusBarColor">#F5FBF7</item>
-        <item name="android:windowLightStatusBar">true</item>
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.FinMana" parent="Theme.Material3.DayNight.NoActionBar" tools:targetApi="27">
+        <item name="colorPrimary">@color/green_primary</item>
+        <item name="colorOnPrimary">@color/green_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/green_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/green_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/green_secondary</item>
+        <item name="colorOnSecondary">@color/green_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/green_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/green_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/green_tertiary</item>
+        <item name="colorOnTertiary">@color/green_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/green_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/green_onTertiaryContainer</item>
+        <item name="colorError">@color/green_error</item>
+        <item name="colorOnError">@color/green_onError</item>
+        <item name="colorErrorContainer">@color/green_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/green_onErrorContainer</item>
+        <item name="android:colorBackground">@color/green_background</item>
+        <item name="colorOnBackground">@color/green_onBackground</item>
+        <item name="colorSurface">@color/green_surface</item>
+        <item name="colorOnSurface">@color/green_onSurface</item>
+        <item name="colorSurfaceVariant">@color/green_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/green_onSurfaceVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/green_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/green_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/green_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/green_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/green_surfaceContainerHighest</item>
+        <item name="colorOutline">@color/green_outline</item>
+        <item name="colorOutlineVariant">@color/green_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/green_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/green_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/green_inversePrimary</item>
+        <item name="materialCardViewStyle">@style/Widget.FinMana.Card</item>
+        <item name="chipStyle">@style/Widget.FinMana.Chip</item>
+        <item name="textInputStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputOutlinedStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputFilledStyle">@style/Widget.FinMana.TextInputLayout.Filled</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FinMana.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FinMana.MaterialAlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.FinMana.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.FinMana.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Widget.FinMana.Button.Text</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.FinMana.ExtendedFloatingActionButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.FinMana.FloatingActionButton</item>
+        <item name="bottomNavigationStyle">@style/Widget.FinMana.BottomNavigationView</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
+    </style>
+
+    <style name="Theme.FinMana" parent="Base.Theme.FinMana" />
+
+    <style name="Theme.FinMana.Blue" parent="Theme.Material3.DayNight.NoActionBar" tools:targetApi="27">
+        <item name="colorPrimary">@color/blue_primary</item>
+        <item name="colorOnPrimary">@color/blue_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/blue_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/blue_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/blue_secondary</item>
+        <item name="colorOnSecondary">@color/blue_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/blue_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/blue_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/blue_tertiary</item>
+        <item name="colorOnTertiary">@color/blue_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/blue_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/blue_onTertiaryContainer</item>
+        <item name="colorError">@color/blue_error</item>
+        <item name="colorOnError">@color/blue_onError</item>
+        <item name="colorErrorContainer">@color/blue_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/blue_onErrorContainer</item>
+        <item name="android:colorBackground">@color/blue_background</item>
+        <item name="colorOnBackground">@color/blue_onBackground</item>
+        <item name="colorSurface">@color/blue_surface</item>
+        <item name="colorOnSurface">@color/blue_onSurface</item>
+        <item name="colorSurfaceVariant">@color/blue_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/blue_onSurfaceVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/blue_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/blue_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/blue_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/blue_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/blue_surfaceContainerHighest</item>
+        <item name="colorOutline">@color/blue_outline</item>
+        <item name="colorOutlineVariant">@color/blue_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/blue_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/blue_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/blue_inversePrimary</item>
+        <item name="materialCardViewStyle">@style/Widget.FinMana.Card</item>
+        <item name="chipStyle">@style/Widget.FinMana.Chip</item>
+        <item name="textInputStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputOutlinedStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputFilledStyle">@style/Widget.FinMana.TextInputLayout.Filled</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FinMana.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FinMana.MaterialAlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.FinMana.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.FinMana.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Widget.FinMana.Button.Text</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.FinMana.ExtendedFloatingActionButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.FinMana.FloatingActionButton</item>
+        <item name="bottomNavigationStyle">@style/Widget.FinMana.BottomNavigationView</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
+    </style>
+
+    <style name="Theme.FinMana.Purple" parent="Theme.Material3.DayNight.NoActionBar" tools:targetApi="27">
+        <item name="colorPrimary">@color/purple_primary</item>
+        <item name="colorOnPrimary">@color/purple_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/purple_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/purple_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/purple_secondary</item>
+        <item name="colorOnSecondary">@color/purple_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/purple_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/purple_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/purple_tertiary</item>
+        <item name="colorOnTertiary">@color/purple_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/purple_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/purple_onTertiaryContainer</item>
+        <item name="colorError">@color/purple_error</item>
+        <item name="colorOnError">@color/purple_onError</item>
+        <item name="colorErrorContainer">@color/purple_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/purple_onErrorContainer</item>
+        <item name="android:colorBackground">@color/purple_background</item>
+        <item name="colorOnBackground">@color/purple_onBackground</item>
+        <item name="colorSurface">@color/purple_surface</item>
+        <item name="colorOnSurface">@color/purple_onSurface</item>
+        <item name="colorSurfaceVariant">@color/purple_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/purple_onSurfaceVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/purple_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/purple_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/purple_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/purple_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/purple_surfaceContainerHighest</item>
+        <item name="colorOutline">@color/purple_outline</item>
+        <item name="colorOutlineVariant">@color/purple_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/purple_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/purple_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/purple_inversePrimary</item>
+        <item name="materialCardViewStyle">@style/Widget.FinMana.Card</item>
+        <item name="chipStyle">@style/Widget.FinMana.Chip</item>
+        <item name="textInputStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputOutlinedStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputFilledStyle">@style/Widget.FinMana.TextInputLayout.Filled</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FinMana.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FinMana.MaterialAlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.FinMana.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.FinMana.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Widget.FinMana.Button.Text</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.FinMana.ExtendedFloatingActionButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.FinMana.FloatingActionButton</item>
+        <item name="bottomNavigationStyle">@style/Widget.FinMana.BottomNavigationView</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
+    </style>
+
+    <style name="Theme.FinMana.Orange" parent="Theme.Material3.DayNight.NoActionBar" tools:targetApi="27">
+        <item name="colorPrimary">@color/orange_primary</item>
+        <item name="colorOnPrimary">@color/orange_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/orange_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/orange_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/orange_secondary</item>
+        <item name="colorOnSecondary">@color/orange_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/orange_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/orange_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/orange_tertiary</item>
+        <item name="colorOnTertiary">@color/orange_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/orange_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/orange_onTertiaryContainer</item>
+        <item name="colorError">@color/orange_error</item>
+        <item name="colorOnError">@color/orange_onError</item>
+        <item name="colorErrorContainer">@color/orange_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/orange_onErrorContainer</item>
+        <item name="android:colorBackground">@color/orange_background</item>
+        <item name="colorOnBackground">@color/orange_onBackground</item>
+        <item name="colorSurface">@color/orange_surface</item>
+        <item name="colorOnSurface">@color/orange_onSurface</item>
+        <item name="colorSurfaceVariant">@color/orange_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/orange_onSurfaceVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/orange_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/orange_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/orange_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/orange_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/orange_surfaceContainerHighest</item>
+        <item name="colorOutline">@color/orange_outline</item>
+        <item name="colorOutlineVariant">@color/orange_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/orange_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/orange_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/orange_inversePrimary</item>
+        <item name="materialCardViewStyle">@style/Widget.FinMana.Card</item>
+        <item name="chipStyle">@style/Widget.FinMana.Chip</item>
+        <item name="textInputStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputOutlinedStyle">@style/Widget.FinMana.TextInputLayout.Outlined</item>
+        <item name="textInputFilledStyle">@style/Widget.FinMana.TextInputLayout.Filled</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FinMana.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FinMana.MaterialAlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.FinMana.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.FinMana.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Widget.FinMana.Button.Text</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.FinMana.ExtendedFloatingActionButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.FinMana.FloatingActionButton</item>
+        <item name="bottomNavigationStyle">@style/Widget.FinMana.BottomNavigationView</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
+    </style>
+
+    <!-- Legacy mode-specific names remain as palette-neutral compatibility aliases. -->
+    <style name="Theme.FinMana.Dark" parent="Theme.FinMana" />
+    <style name="Theme.FinMana.Blue.Dark" parent="Theme.FinMana.Blue" />
+    <style name="Theme.FinMana.Purple.Dark" parent="Theme.FinMana.Purple" />
+    <style name="Theme.FinMana.Orange.Dark" parent="Theme.FinMana.Orange" />
+    <style name="Theme.FinMana.System" parent="Theme.FinMana" />
+
+    <style name="Theme.FinMana.Settings" parent="Theme.FinMana">
+        <item name="android:windowAnimationStyle">@style/SettingsAnimation</item>
+    </style>
+    <style name="Theme.FinMana.Settings.Blue" parent="Theme.FinMana.Blue">
+        <item name="android:windowAnimationStyle">@style/SettingsAnimation</item>
+    </style>
+    <style name="Theme.FinMana.Settings.Purple" parent="Theme.FinMana.Purple">
+        <item name="android:windowAnimationStyle">@style/SettingsAnimation</item>
+    </style>
+    <style name="Theme.FinMana.Settings.Orange" parent="Theme.FinMana.Orange">
+        <item name="android:windowAnimationStyle">@style/SettingsAnimation</item>
+    </style>
+
+    <style name="Theme.FinMana.QuickNote" parent="Theme.FinMana">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+    <style name="Theme.FinMana.QuickNote.Blue" parent="Theme.FinMana.Blue">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+    <style name="Theme.FinMana.QuickNote.Purple" parent="Theme.FinMana.Purple">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+    <style name="Theme.FinMana.QuickNote.Orange" parent="Theme.FinMana.Orange">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+
+    <style name="SettingsAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@android:anim/slide_in_left</item>
+        <item name="android:activityOpenExitAnimation">@android:anim/slide_out_right</item>
+        <item name="android:activityCloseEnterAnimation">@android:anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@android:anim/slide_out_right</item>
+    </style>
+
+    <style name="ShapeAppearance.FinMana.Card" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/card_corner_radius</item>
+    </style>
+    <style name="ShapeAppearance.FinMana.Input" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/input_corner_radius</item>
+    </style>
+    <style name="ShapeAppearance.FinMana.Chip" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/chip_corner_radius</item>
+    </style>
+    <style name="ShapeAppearance.FinMana.Button" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/button_corner_radius</item>
+    </style>
+    <style name="ShapeAppearance.FinMana.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/dialog_corner_radius</item>
+    </style>
+    <style name="ShapeAppearanceOverlay.FinMana.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/bottom_sheet_corner_radius</item>
+        <item name="cornerSizeTopRight">@dimen/bottom_sheet_corner_radius</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Widget.FinMana.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">@dimen/card_stroke_width</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Card</item>
+    </style>
+    <style name="Widget.FinMana.CardView.Filled" parent="Widget.FinMana.Card" />
+    <style name="Widget.FinMana.CardView.Elevated" parent="Widget.FinMana.Card" />
+    <style name="Widget.FinMana.CardView.Chart" parent="Widget.FinMana.Card" />
+    <style name="Widget.FinMana.SettingItem" parent="Widget.FinMana.Card">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+    </style>
+
+    <style name="Widget.FinMana.TextInputLayout.Outlined" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/input_corner_radius</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Input</item>
+    </style>
+    <!-- Dropdown fields: the ExposedDropdownMenu parent supplies the inner text padding. -->
+    <style name="Widget.FinMana.TextInputLayout.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/input_corner_radius</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Input</item>
+    </style>
+    <style name="Widget.FinMana.TextInputLayout.Filled" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxCornerRadiusTopStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/input_corner_radius</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/input_corner_radius</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Input</item>
+    </style>
+
+    <style name="Widget.FinMana.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="chipCornerRadius">@dimen/chip_corner_radius</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Chip</item>
+    </style>
+
+    <style name="Widget.FinMana.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/control_min_height</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Button</item>
+    </style>
+    <style name="Widget.FinMana.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">@dimen/control_min_height</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Button</item>
+    </style>
+    <style name="Widget.FinMana.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/control_min_height</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Button</item>
+    </style>
+    <style name="Widget.FinMana.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/control_min_height</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Button</item>
+    </style>
+
+    <style name="Widget.FinMana.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.FinMana.BottomSheet</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+    </style>
+    <style name="ThemeOverlay.FinMana.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.FinMana.BottomSheet.Modal</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+    <style name="ThemeOverlay.FinMana.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearance">@style/ShapeAppearance.FinMana.Dialog</item>
+    </style>
+
+    <style name="Widget.FinMana.ExtendedFloatingActionButton" parent="Widget.Material3.ExtendedFloatingActionButton.Primary">
+        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
+        <item name="iconTint">?attr/colorOnPrimaryContainer</item>
+    </style>
+    <style name="Widget.FinMana.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
+        <item name="tint">?attr/colorOnPrimaryContainer</item>
+    </style>
+
+    <style name="Widget.FinMana.LinearProgressIndicator" parent="Widget.Material3.LinearProgressIndicator">
+        <item name="trackStopIndicatorSize">0dp</item>
+        <item name="trackCornerRadius">4dp</item>
+        <item name="trackThickness">6dp</item>
+    </style>
+
+    <style name="Widget.FinMana.PeriodButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:insetLeft">2dp</item>
+        <item name="android:insetRight">2dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">2dp</item>
+        <item name="android:paddingRight">2dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.FinMana.PeriodButton</item>
+        <item name="iconPadding">0dp</item>
+    </style>
+
+    <style name="Widget.FinMana.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+        <item name="elevation">0dp</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.FinMana.NavigationIndicator</item>
+        <item name="itemIconTint">@color/nav_item_color</item>
+        <item name="itemTextColor">@color/nav_item_color</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+    <style name="Widget.FinMana.NavigationIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">?attr/colorPrimaryContainer</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
     </style>
 </resources>

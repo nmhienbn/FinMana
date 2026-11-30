@@ -9,6 +9,9 @@ import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionRepository;
 import com.finmana.app.data.TransactionType;
 import com.finmana.app.google.GoogleSheetsSync;
+import com.finmana.app.notification.BudgetAlertNotifier;
+import com.finmana.app.notification.NoteReminderWorker;
+import com.finmana.app.notification.QuickNoteNotifier;
 import com.finmana.app.parser.AiParser;
 import com.finmana.app.parser.BalanceParser;
 
@@ -54,24 +57,35 @@ public class FinManaApplication extends Application {
         if (repository == null)
             repository = new TransactionRepository(
                 getDatabase().transactionDao(), getDatabase().categoryDao(),
-                getBalanceParser(), getSheetsSync());
+                getBalanceParser(), getSheetsSync(),
+                new QuickNoteNotifier(this, getDatabase().transactionDao(),
+                    getDatabase().categoryDao(), getSettingsStore()),
+                new BudgetAlertNotifier(this, getDatabase().budgetDao(),
+                    getDatabase().transactionDao()));
         return repository;
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
+        ThemeHelper.applyTheme(this);
+        QuickNoteNotifier.createNotificationChannel(this);
+        NoteReminderWorker.createNotificationChannel(this);
+        BudgetAlertNotifier.createNotificationChannel(this);
+        NoteReminderWorker.schedule(this);
         seedCategoriesIfNeeded();
     }
 
     private void seedCategoriesIfNeeded() {
         CategoryDao dao = getDatabase().categoryDao();
-        if (!dao.getAllList().isEmpty()) return;
+        if (getSharedPreferences("seed", MODE_PRIVATE).getBoolean("categories_v2", false)
+                && !dao.getAllList().isEmpty()) return;
         List<Category> defaults = Arrays.asList(
             new Category("Lương", TransactionType.INCOME),
             new Category("Thưởng", TransactionType.INCOME),
             new Category("Đầu tư", TransactionType.INCOME),
             new Category("Bán hàng", TransactionType.INCOME),
+            new Category("Thu hộ", TransactionType.INCOME),
             new Category("Khác (thu)", TransactionType.INCOME),
             new Category("Ăn uống", TransactionType.EXPENSE),
             new Category("Đi lại", TransactionType.EXPENSE),
@@ -81,9 +95,12 @@ public class FinManaApplication extends Application {
             new Category("Giáo dục", TransactionType.EXPENSE),
             new Category("Hóa đơn", TransactionType.EXPENSE),
             new Category("Nhà cửa", TransactionType.EXPENSE),
+            new Category("Chi hộ", TransactionType.EXPENSE),
             new Category("Chưa phân loại", TransactionType.EXPENSE),
             new Category("Khác (chi)", TransactionType.EXPENSE)
         );
         dao.insertAll(defaults);
+        getSharedPreferences("seed", MODE_PRIVATE).edit()
+            .putBoolean("categories_v2", true).apply();
     }
 }

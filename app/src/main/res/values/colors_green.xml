@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="green_primary">#17795A</color>
+    <color name="green_onPrimary">#FFFFFF</color>
+    <color name="green_primaryContainer">#C9EEDD</color>
+    <color name="green_onPrimaryContainer">#00281B</color>
+    <color name="green_secondary">#4B635C</color>
+    <color name="green_onSecondary">#FFFFFF</color>
+    <color name="green_secondaryContainer">#CDE8DF</color>
+    <color name="green_onSecondaryContainer">#07201A</color>
+    <color name="green_tertiary">#3F6A86</color>
+    <color name="green_onTertiary">#FFFFFF</color>
+    <color name="green_tertiaryContainer">#DDEBF5</color>
+    <color name="green_onTertiaryContainer">#001E2F</color>
+    <color name="green_error">#C2362B</color>
+    <color name="green_onError">#FFFFFF</color>
+    <color name="green_errorContainer">#FCE4E1</color>
+    <color name="green_onErrorContainer">#410002</color>
+    <color name="green_background">#F4F7F5</color>
+    <color name="green_onBackground">#16201B</color>
+    <color name="green_surface">#FFFFFF</color>
+    <color name="green_onSurface">#16201B</color>
+    <color name="green_surfaceVariant">#DFE6E2</color>
+    <color name="green_onSurfaceVariant">#55625B</color>
+    <color name="green_surfaceContainerLowest">#FFFFFF</color>
+    <color name="green_surfaceContainerLow">#F9FBFA</color>
+    <color name="green_surfaceContainer">#EEF3F0</color>
+    <color name="green_surfaceContainerHigh">#E6ECE8</color>
+    <color name="green_surfaceContainerHighest">#DFE6E2</color>
+    <color name="green_outline">#77837C</color>
+    <color name="green_outlineVariant">#DCE4DF</color>
+    <color name="green_inverseSurface">#2C3530</color>
+    <color name="green_inverseOnSurface">#E3EAE6</color>
+    <color name="green_inversePrimary">#7FD8B2</color>
+    <color name="green_surfaceTint">#17795A</color>
+</resources>

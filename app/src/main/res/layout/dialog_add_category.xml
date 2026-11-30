@@ -1,32 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:paddingHorizontal="24dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp">
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.FinMana.TextInputLayout.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Tên danh mục"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="12dp"
+        android:hint="Tên danh mục">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editCategoryName"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:inputType="textCapSentences"
+            android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.FinMana.TextInputLayout.Dropdown"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Loại">
+        android:hint="Loại danh mục"
+        app:endIconMode="dropdown_menu">
 
-        <AutoCompleteTextView
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
             android:id="@+id/spinnerCategoryType"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="none" />
+            android:inputType="none"
+            android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
-
 </LinearLayout>

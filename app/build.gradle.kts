@@ -38,6 +38,7 @@ dependencies {
     implementation("androidx.activity:activity:1.10.0")
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("androidx.work:work-runtime:2.10.0")
 
     implementation("androidx.room:room-runtime:2.6.1")
     annotationProcessor("androidx.room:room-compiler:2.6.1")

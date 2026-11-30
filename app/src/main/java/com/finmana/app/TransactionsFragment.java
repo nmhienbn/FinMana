@@ -1,35 +1,81 @@
 package com.finmana.app;
 
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.transition.AutoTransition;
+import android.transition.TransitionManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.finmana.app.data.Category;
+import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.TransactionType;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
-import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 public class TransactionsFragment extends Fragment {
     private MainViewModel viewModel;
     private TransactionAdapter adapter;
+    private TextInputEditText editSearch;
+    private TextInputLayout searchBar;
+    private ExtendedFloatingActionButton fabAddTransaction;
+    private View emptyView;
+    private RecyclerView recyclerView;
+    private TextView textTransactionCount;
+    private TextView textEmptyTitle;
+    private TextView textEmptyDescription;
+    private com.google.android.material.button.MaterialButton buttonEmptyAction;
+    private ChipGroup chipGroupFilter;
+    private Chip chipAll;
+    private Chip chipMissingNote;
+    private String pendingFilter;
+    private List<MoneyTransaction> allTransactions = new ArrayList<>();
+    private int filterType = FILTER_ALL;
+    private String filterCategoryName;
+
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_UNCATEGORIZED = 1;
+    private static final int FILTER_MISSING_NOTE = 2;
+    private static final int FILTER_NEEDS_REVIEW = 3;
 
     @Nullable
     @Override
@@ -43,103 +89,514 @@ public class TransactionsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        RecyclerView recyclerView = view.findViewById(R.id.recyclerTransactions);
+        editSearch = view.findViewById(R.id.editSearch);
+        searchBar = view.findViewById(R.id.searchBar);
+        emptyView = view.findViewById(R.id.textEmpty);
+        recyclerView = view.findViewById(R.id.recyclerTransactions);
+        textTransactionCount = view.findViewById(R.id.textTransactionCount);
+        textEmptyTitle = view.findViewById(R.id.textEmptyTitle);
+        textEmptyDescription = view.findViewById(R.id.textEmptyDescription);
+        buttonEmptyAction = view.findViewById(R.id.buttonEmptyAction);
+        chipGroupFilter = view.findViewById(R.id.chipGroupFilter);
+        fabAddTransaction = view.findViewById(R.id.fabAddTransaction);
+        fabAddTransaction.setOnClickListener(v -> openManualEntry());
+        view.findViewById(R.id.buttonSearchTransaction).setOnClickListener(v -> toggleSearch(view));
+        view.findViewById(R.id.buttonTransactionMenu).setOnClickListener(this::showOverflowMenu);
+        buttonEmptyAction.setOnClickListener(v -> {
+            if (allTransactions.isEmpty()) openManualEntry();
+            else clearFilters();
+        });
+
+        setupFilterChips();
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new TransactionAdapter(tx -> showEditDialog(tx));
+        adapter = new TransactionAdapter(tx -> EditTransactionBottomSheet.newInstance(tx)
+            .show(getChildFragmentManager(), "edit_transaction"), part -> {
+                Intent intent = new Intent(requireContext(), SplitTransactionActivity.class)
+                    .putExtra(SplitTransactionActivity.EXTRA_TRANSACTION_ID, part.id);
+                MoneyTransaction parent = null;
+                for (MoneyTransaction tx : allTransactions) {
+                    if (tx.syncId.equals(part.parentSyncId)) {
+                        parent = tx;
+                        break;
+                    }
+                }
+                if (parent != null) {
+                    intent.putExtra(SplitTransactionActivity.EXTRA_TRANSACTION_ID, parent.id)
+                        .putExtra(SplitTransactionActivity.EXTRA_PART_SYNC_ID, part.syncId);
+                    startActivity(intent);
+                }
+            }, this::applyFilters);
         recyclerView.setAdapter(adapter);
+        recyclerView.addItemDecoration(new GroupedCardDecoration(recyclerView));
+        recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recycler, int dx, int dy) {
+                if (dy > 6) fabAddTransaction.shrink();
+                else if (dy < -6) fabAddTransaction.extend();
+            }
+        });
+        attachSwipeDelete(view);
+
+        editSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applyFilters();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
 
         viewModel.activeTransactions.observe(getViewLifecycleOwner(), list -> {
-            if (list != null) adapter.setItems(list);
+            if (list != null) {
+                allTransactions = new ArrayList<>(list);
+                applyFilters();
+            }
         });
+        if ("missing_note".equals(pendingFilter)) showMissingNoteFilter();
     }
 
-    private void showEditDialog(MoneyTransaction tx) {
-        View dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_edit_transaction, null);
-        AutoCompleteTextView editCategory = dialogView.findViewById(R.id.editCategory);
-        com.google.android.material.textfield.TextInputEditText editNote = dialogView.findViewById(R.id.editNote);
+    private void toggleSearch(View root) {
+        boolean show = searchBar.getVisibility() != View.VISIBLE;
+        TransitionManager.beginDelayedTransition((ViewGroup) root, new AutoTransition());
+        searchBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        InputMethodManager keyboard = (InputMethodManager)
+            requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        if (show) {
+            editSearch.requestFocus();
+            if (keyboard != null) keyboard.showSoftInput(editSearch, InputMethodManager.SHOW_IMPLICIT);
+        } else {
+            editSearch.setText("");
+            editSearch.clearFocus();
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(editSearch.getWindowToken(), 0);
+        }
+    }
 
-        editCategory.setText(tx.category);
-        editNote.setText(tx.note);
+    private void openManualEntry() {
+        startActivity(new Intent(requireContext(), AddTransactionActivity.class));
+    }
+
+    private void showOverflowMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        menu.inflate(R.menu.transactions_menu);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_recycle_bin) {
+                startActivity(new Intent(requireContext(), RecycleBinActivity.class));
+                return true;
+            }
+            return false;
+        });
+        menu.show();
+    }
+
+    private void attachSwipeDelete(View root) {
+        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0,
+            ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder source,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView,
+                                    @NonNull RecyclerView.ViewHolder viewHolder) {
+                int type = adapter.getItemViewType(viewHolder.getBindingAdapterPosition());
+                return type == TransactionAdapter.TYPE_HEADER || type == TransactionAdapter.TYPE_PART
+                    ? 0 : super.getSwipeDirs(recyclerView, viewHolder);
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int position = viewHolder.getBindingAdapterPosition();
+                MoneyTransaction transaction = adapter.getTransactionAt(position);
+                if (transaction == null) {
+                    if (position != RecyclerView.NO_POSITION) adapter.notifyItemChanged(position);
+                    return;
+                }
+                viewModel.softDelete(transaction);
+                Snackbar.make(root, "Đã chuyển vào thùng rác", Snackbar.LENGTH_LONG)
+                    .setAnchorView(fabAddTransaction)
+                    .setAction("Hoàn tác", v -> viewModel.restore(transaction))
+                    .show();
+            }
+
+            @Override
+            public void onChildDraw(@NonNull Canvas canvas, @NonNull RecyclerView recycler,
+                                    @NonNull RecyclerView.ViewHolder viewHolder, float dX, float dY,
+                                    int actionState, boolean isCurrentlyActive) {
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE
+                        && viewHolder.getItemViewType() == TransactionAdapter.TYPE_TRANSACTION) {
+                    drawSwipeBackground(canvas, viewHolder, dX);
+                }
+                super.onChildDraw(canvas, recycler, viewHolder, dX, dY, actionState, isCurrentlyActive);
+            }
+        }).attachToRecyclerView(recyclerView);
+    }
+
+    private void drawSwipeBackground(Canvas canvas, RecyclerView.ViewHolder viewHolder, float dX) {
+        if (dX == 0 || getContext() == null) return;
+        View itemView = viewHolder.itemView;
+        float density = getResources().getDisplayMetrics().density;
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(ContextCompat.getColor(requireContext(), R.color.expenseContainer));
+        int position = viewHolder.getBindingAdapterPosition();
+        float radius = getResources().getDimension(R.dimen.card_corner_radius);
+        float top = adapter.isGroupStart(position) ? radius : 0f;
+        float bottom = adapter.isGroupEnd(position) ? radius : 0f;
+        background.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+        background.setBounds(itemView.getLeft(), itemView.getTop(), itemView.getRight(), itemView.getBottom());
+        background.draw(canvas);
+
+        Drawable icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_recycle_bin);
+        if (icon == null) return;
+        icon = icon.mutate();
+        icon.setTint(ContextCompat.getColor(requireContext(), R.color.expense));
+        int size = Math.round(24 * density);
+        int margin = Math.round(24 * density);
+        int centerY = itemView.getTop() + itemView.getHeight() / 2;
+        int left = dX > 0 ? itemView.getLeft() + margin
+            : itemView.getRight() - margin - size;
+        icon.setBounds(left, centerY - size / 2, left + size, centerY + size / 2);
+        icon.setAlpha((int) (255 * Math.min(1f, Math.abs(dX) / (72 * density))));
+        icon.draw(canvas);
+    }
+
+    public void showMissingNoteFilter() {
+        pendingFilter = "missing_note";
+        if (getView() == null || chipGroupFilter == null || chipMissingNote == null) return;
+        if (editSearch.getText() != null && editSearch.getText().length() > 0) {
+            editSearch.setText("");
+        }
+        selectChip(chipMissingNote);
+        filterType = FILTER_MISSING_NOTE;
+        filterCategoryName = null;
+        pendingFilter = null;
+        if (adapter != null) applyFilters();
+    }
+
+    private void selectChip(Chip selected) {
+        for (int i = 0; i < chipGroupFilter.getChildCount(); i++) {
+            ((Chip) chipGroupFilter.getChildAt(i)).setChecked(chipGroupFilter.getChildAt(i) == selected);
+        }
+    }
+
+    private void clearFilters() {
+        if (editSearch.getText() != null && editSearch.getText().length() > 0) editSearch.setText("");
+        selectChip(chipAll);
+        filterType = FILTER_ALL;
+        filterCategoryName = null;
+        applyFilters();
+    }
+
+    private void setupFilterChips() {
+        chipAll = createFilterChip("Tất cả", this::clearFilters);
+        chipGroupFilter.addView(chipAll);
+
+        Chip chipUncategorized = createFilterChip("Chưa phân loại", () -> {
+            selectChip(chipGroupFilter.getChildAt(1) instanceof Chip
+                ? (Chip) chipGroupFilter.getChildAt(1) : chipAll);
+            filterType = FILTER_UNCATEGORIZED;
+            filterCategoryName = null;
+            applyFilters();
+        });
+        chipGroupFilter.addView(chipUncategorized);
+
+        chipMissingNote = createFilterChip("Chưa ghi chú", this::showMissingNoteFilter);
+        chipGroupFilter.addView(chipMissingNote);
+
+        Chip chipNeedsReview = createFilterChip("Cần kiểm tra", () -> {
+            filterType = FILTER_NEEDS_REVIEW;
+            filterCategoryName = null;
+            applyFilters();
+        });
+        chipGroupFilter.addView(chipNeedsReview);
 
         viewModel.categories.observe(getViewLifecycleOwner(), cats -> {
             if (cats == null) return;
-            List<String> names = new ArrayList<>();
-            for (Category c : cats) {
-                if (c.typeStr.equals(tx.type.name())) names.add(c.name);
+            while (chipGroupFilter.getChildCount() > 4) chipGroupFilter.removeViewAt(4);
+            Set<String> actualCategories = new LinkedHashSet<>();
+            for (Category category : cats) {
+                if (!MoneyTransaction.SPLIT_CATEGORY.equals(category.name)) {
+                    actualCategories.add(category.name);
+                }
             }
-            ArrayAdapter<String> catAdapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_dropdown_item_1line, names);
-            editCategory.setAdapter(catAdapter);
+            for (String catName : actualCategories) {
+                Chip chip = createFilterChip(catName, () -> {
+                    filterCategoryName = catName;
+                    filterType = -2;
+                    applyFilters();
+                });
+                chipGroupFilter.addView(chip);
+            }
+            if (filterType == FILTER_ALL) selectChip(chipAll);
         });
+        filterType = FILTER_ALL;
+        chipAll.setChecked(true);
+    }
 
-        new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Ghi chú giao dịch")
-            .setView(dialogView)
-            .setPositiveButton("Lưu", (d, w) -> {
-                String cat = editCategory.getText() != null ? editCategory.getText().toString() : "";
-                String note = editNote.getText() != null ? editNote.getText().toString() : "";
-                viewModel.update(tx, note, cat);
-            })
-            .setNeutralButton("Xóa", (d, w) -> viewModel.softDelete(tx))
-            .setNegativeButton("Hủy", null)
-            .show();
+    private Chip createFilterChip(String label, Runnable action) {
+        Chip chip = new Chip(requireContext());
+        chip.setText(label);
+        chip.setCheckable(true);
+        chip.setOnClickListener(v -> {
+            selectChip(chip);
+            action.run();
+        });
+        return chip;
+    }
+
+    private void applyFilters() {
+        if (adapter == null || editSearch == null) return;
+        String query = editSearch.getText() != null
+            ? editSearch.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
+        String queryDigits = query.replaceAll("[^0-9]", "");
+        List<MoneyTransaction> result = new ArrayList<>();
+        Map<String, List<MoneyTransaction>> parts = SplitSupport.partsByParent(allTransactions);
+        List<MoneyTransaction> topLevel = SplitSupport.topLevel(allTransactions);
+        for (MoneyTransaction tx : topLevel) {
+            List<MoneyTransaction> children = parts.get(tx.syncId);
+            if (filterType == FILTER_UNCATEGORIZED && !SplitSupport.isUncategorized(tx, children)) continue;
+            if (filterType == FILTER_MISSING_NOTE && !SplitSupport.needsNote(tx, children)) continue;
+            if (filterType == FILTER_NEEDS_REVIEW && !SplitSupport.needsReview(tx, children)) continue;
+            if (filterType == -2 && !SplitSupport.matchesCategory(tx, children, filterCategoryName)) continue;
+            if (!SplitSupport.matchesQuery(tx, children, query, queryDigits)) continue;
+            result.add(tx);
+        }
+        adapter.setItems(result, parts);
+        textTransactionCount.setText(result.size() + " giao dịch"
+            + (result.size() != topLevel.size() ? " đang hiển thị" : ""));
+        boolean empty = result.isEmpty();
+        emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
+        recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) {
+            boolean noTransactions = topLevel.isEmpty();
+            textEmptyTitle.setText(noTransactions ? "Chưa có giao dịch nào" : "Không tìm thấy giao dịch");
+            textEmptyDescription.setText(noTransactions
+                ? "Thêm giao dịch thủ công để bắt đầu theo dõi dòng tiền"
+                : "Thử thay đổi từ khóa hoặc xóa bộ lọc hiện tại");
+            buttonEmptyAction.setText(noTransactions ? "Thêm giao dịch" : "Xóa bộ lọc");
+        }
     }
 
     static class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
-        private List<MoneyTransaction> items = new ArrayList<>();
+        static final int TYPE_HEADER = 0;
+        private static final int TYPE_TRANSACTION = 1;
+        static final int TYPE_PART = 2;
+        private List<Row> rows = new ArrayList<>();
+        private Map<String, List<MoneyTransaction>> partsByParent = new LinkedHashMap<>();
+        private final Set<String> expandedParents = new LinkedHashSet<>();
         private final OnItemClickListener listener;
+        private final OnItemClickListener partListener;
+        private final Runnable refreshListener;
+
+        private static class Row {
+            LocalDate day;
+            long dayNet;
+            MoneyTransaction transaction;
+            boolean part;
+        }
 
         interface OnItemClickListener {
             void onItemClick(MoneyTransaction tx);
         }
 
-        TransactionAdapter(OnItemClickListener listener) {
+        TransactionAdapter(OnItemClickListener listener, OnItemClickListener partListener,
+                           Runnable refreshListener) {
             this.listener = listener;
+            this.partListener = partListener;
+            this.refreshListener = refreshListener;
         }
 
-        void setItems(List<MoneyTransaction> items) {
-            this.items = items;
+        void setItems(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts) {
+            this.partsByParent = parts;
+            rows = new ArrayList<>();
+            Map<LocalDate, List<MoneyTransaction>> grouped = new LinkedHashMap<>();
+            for (MoneyTransaction transaction : items) {
+                LocalDate day = Instant.ofEpochMilli(transaction.occurredAt)
+                    .atZone(ZoneId.systemDefault()).toLocalDate();
+                grouped.computeIfAbsent(day, ignored -> new ArrayList<>()).add(transaction);
+            }
+            for (Map.Entry<LocalDate, List<MoneyTransaction>> entry : grouped.entrySet()) {
+                long net = 0;
+                for (MoneyTransaction transaction : entry.getValue()) {
+                    if (transaction.type == TransactionType.INCOME) {
+                        net += FinanceCalculator.incomeForReport(transaction);
+                    } else {
+                        net -= FinanceCalculator.expenseForReport(transaction);
+                    }
+                    List<MoneyTransaction> children = partsByParent.get(transaction.syncId);
+                    if (children != null) {
+                        for (MoneyTransaction part : children) {
+                            if (part.type == TransactionType.INCOME) {
+                                net += FinanceCalculator.incomeForReport(part);
+                            } else {
+                                net -= FinanceCalculator.expenseForReport(part);
+                            }
+                        }
+                    }
+                }
+                Row header = new Row();
+                header.day = entry.getKey();
+                header.dayNet = net;
+                rows.add(header);
+                for (MoneyTransaction transaction : entry.getValue()) {
+                    Row row = new Row();
+                    row.transaction = transaction;
+                    rows.add(row);
+                    List<MoneyTransaction> children = partsByParent.get(transaction.syncId);
+                    if (children != null && expandedParents.contains(transaction.syncId)) {
+                        for (MoneyTransaction part : children) {
+                            Row child = new Row();
+                            child.transaction = part;
+                            child.part = true;
+                            rows.add(child);
+                        }
+                    }
+                }
+            }
             notifyDataSetChanged();
+        }
+
+        boolean isGroupStart(int position) {
+            return position >= 0 && position < rows.size()
+                && (position == 0 || getItemViewType(position - 1) == TYPE_HEADER);
+        }
+
+        boolean isGroupEnd(int position) {
+            return position >= 0 && position < rows.size()
+                && (position == rows.size() - 1 || getItemViewType(position + 1) == TYPE_HEADER);
+        }
+
+        private boolean hasDivider(int position) {
+            return position >= 0 && position < rows.size() - 1
+                && getItemViewType(position) != TYPE_HEADER
+                && getItemViewType(position + 1) != TYPE_HEADER;
+        }
+
+        MoneyTransaction getTransactionAt(int position) {
+            if (position < 0 || position >= rows.size()) return null;
+            Row row = rows.get(position);
+            return row.part ? null : row.transaction;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            if (position < 0 || position >= rows.size()) return TYPE_HEADER;
+            Row row = rows.get(position);
+            return row.day != null ? TYPE_HEADER : row.part ? TYPE_PART : TYPE_TRANSACTION;
         }
 
         @NonNull
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_transaction, parent, false);
+                .inflate(viewType == TYPE_HEADER ? R.layout.item_day_header
+                    : viewType == TYPE_PART ? R.layout.item_transaction_part
+                    : R.layout.item_transaction, parent, false);
             return new VH(view);
         }
 
         @Override
         public void onBindViewHolder(@NonNull VH holder, int position) {
-            MoneyTransaction tx = items.get(position);
-            NumberFormat fmt = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-            String sign = tx.type == TransactionType.INCOME ? "+ " : "- ";
-            int colorRes = tx.type == TransactionType.INCOME ? 0xFF167D5B : 0xFFC54848;
-
-            holder.textCategory.setText(tx.category);
-            holder.textNote.setText(tx.note != null && !tx.note.isEmpty() ? tx.note : tx.sourceName);
-            holder.textDate.setText(new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                .format(new Date(tx.occurredAt)));
-            holder.textAmount.setText(sign + fmt.format(tx.amount) + " đ");
-            holder.textAmount.setTextColor(colorRes);
-            holder.textSync.setText(tx.synced ? "Đã sync" : "Chưa sync");
+            Row row = rows.get(position);
+            if (row.day != null) {
+                LocalDate today = LocalDate.now();
+                String label = row.day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+                if (row.day.equals(today)) label = "Hôm nay · " + label;
+                else if (row.day.equals(today.minusDays(1))) label = "Hôm qua · " + label;
+                holder.textDayHeader.setText(label);
+                holder.textDayNet.setText((row.dayNet >= 0 ? "+" : "−")
+                    + MoneyFormat.format(Math.abs(row.dayNet)));
+                holder.itemView.setOnClickListener(null);
+                return;
+            }
+            MoneyTransaction tx = row.transaction;
+            applyGroupShape(holder.itemView, isGroupStart(position), isGroupEnd(position));
+            if (row.part) {
+                TextView category = holder.itemView.findViewById(R.id.textPartCategory);
+                TextView note = holder.itemView.findViewById(R.id.textPartNote);
+                TextView amount = holder.itemView.findViewById(R.id.textPartAmount);
+                category.setText(tx.category);
+                note.setText(tx.note.trim().isEmpty() ? "Chưa ghi chú" : tx.note.trim());
+                boolean income = tx.type == TransactionType.INCOME;
+                amount.setText(MoneyFormat.signed(tx.amount, income));
+                amount.setTextColor(income
+                    ? ContextCompat.getColor(holder.itemView.getContext(), R.color.income)
+                    : MaterialColors.getColor(amount,
+                        com.google.android.material.R.attr.colorOnSurface));
+                holder.itemView.setOnClickListener(v -> partListener.onItemClick(tx));
+                return;
+            }
+            List<MoneyTransaction> children = partsByParent.get(tx.syncId);
+            TransactionRowBinder.bind(holder.itemView, tx, false, children);
             holder.itemView.setOnClickListener(v -> listener.onItemClick(tx));
+            View badge = holder.itemView.findViewById(R.id.textPurpose);
+            if (tx.isSplitParent()) {
+                badge.setClickable(true);
+                badge.setFocusable(true);
+                badge.setOnClickListener(v -> {
+                    if (!expandedParents.add(tx.syncId)) expandedParents.remove(tx.syncId);
+                    // Rebuild the flattened rows while keeping the active filters unchanged.
+                    refreshListener.run();
+                });
+            } else {
+                badge.setClickable(false);
+                badge.setFocusable(false);
+                badge.setOnClickListener(null);
+            }
+        }
+
+        private static void applyGroupShape(View view, boolean start, boolean end) {
+            if (!(view instanceof MaterialCardView)) return;
+            MaterialCardView card = (MaterialCardView) view;
+            float radius = card.getResources().getDimension(R.dimen.card_corner_radius);
+            card.setShapeAppearanceModel(card.getShapeAppearanceModel().toBuilder()
+                .setTopLeftCornerSize(start ? radius : 0f)
+                .setTopRightCornerSize(start ? radius : 0f)
+                .setBottomLeftCornerSize(end ? radius : 0f)
+                .setBottomRightCornerSize(end ? radius : 0f)
+                .build());
+            card.setStrokeWidth(0);
+        }
+
+        @Override public int getItemCount() { return rows.size(); }
+
+        static class VH extends RecyclerView.ViewHolder {
+            TextView textDayHeader;
+            TextView textDayNet;
+
+            VH(View view) {
+                super(view);
+                textDayHeader = view.findViewById(R.id.textDayHeader);
+                textDayNet = view.findViewById(R.id.textDayNet);
+            }
+        }
+    }
+
+    private static final class GroupedCardDecoration extends RecyclerView.ItemDecoration {
+        private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float density;
+
+        GroupedCardDecoration(View anchor) {
+            density = anchor.getResources().getDisplayMetrics().density;
+            dividerPaint.setColor(MaterialColors.getColor(anchor,
+                com.google.android.material.R.attr.colorOutlineVariant));
         }
 
         @Override
-        public int getItemCount() { return items.size(); }
-
-        static class VH extends RecyclerView.ViewHolder {
-            TextView textCategory, textNote, textDate, textAmount, textSync;
-            VH(View view) {
-                super(view);
-                textCategory = view.findViewById(R.id.textCategory);
-                textNote = view.findViewById(R.id.textNote);
-                textDate = view.findViewById(R.id.textDate);
-                textAmount = view.findViewById(R.id.textAmount);
-                textSync = view.findViewById(R.id.textSync);
+        public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent,
+                               @NonNull RecyclerView.State state) {
+            if (!(parent.getAdapter() instanceof TransactionAdapter)) return;
+            TransactionAdapter adapter = (TransactionAdapter) parent.getAdapter();
+            float inset = 16 * density;
+            float thickness = Math.max(1f, density * 0.5f);
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                int position = parent.getChildAdapterPosition(child);
+                if (position == RecyclerView.NO_POSITION || !adapter.hasDivider(position)) continue;
+                float bottom = child.getBottom() + child.getTranslationY();
+                canvas.drawRect(child.getLeft() + inset, bottom - thickness,
+                    child.getRight() - inset, bottom, dividerPaint);
             }
         }
     }

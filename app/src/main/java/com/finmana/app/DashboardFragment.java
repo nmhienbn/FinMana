@@ -1,40 +1,73 @@
 package com.finmana.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.finmana.app.data.Budget;
+import com.finmana.app.data.Category;
 import com.finmana.app.data.ChartPoint;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.SplitSupport;
+import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.TransactionType;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 
-import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class DashboardFragment extends Fragment {
     private MainViewModel viewModel;
-    private ChipGroup chipGroup;
-    private TextView textIncome, textExpense, textNet;
+    private MaterialButtonToggleGroup periodToggleGroup;
+    private ExtendedFloatingActionButton fabAddTransaction;
+    private TextView textIncome, textExpense, textNet, textComparison, textPeriodLabel,
+        textInternalTransfer;
+    private LinearLayout layoutTopCategories;
+    private View textNoCategories;
+    private View textNoChart;
+    private View cardMissingNotes;
+    private TextView textMissingNotes;
     private BarChartView chartView;
+    private MaterialSwitch switchHideProxy;
+    private MaterialButton btnPreviousPeriod, btnNextPeriod;
+    private TextView textDebtTotal;
+    private View textNoDebt;
+    private LinearLayout layoutDebtSources;
+    private LinearLayout layoutBudgetProgress;
+    private View textNoBudgets;
+    private List<MoneyTransaction> latestTransactions = new ArrayList<>();
+    private List<Budget> latestBudgets = new ArrayList<>();
+
+    private static final String CAT_THU_HO = "Thu hộ";
+    private static final String CAT_CHI_HO = "Chi hộ";
 
     private enum Period { DAY, WEEK, MONTH, QUARTER, YEAR }
     private Period selectedPeriod = Period.MONTH;
+    private ZonedDateTime selectedAnchor = ZonedDateTime.now();
+    private boolean hideProxy = true;
 
     @Nullable
     @Override
@@ -48,67 +81,377 @@ public class DashboardFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        chipGroup = view.findViewById(R.id.chipGroupPeriod);
+        periodToggleGroup = view.findViewById(R.id.toggleGroupPeriod);
         textIncome = view.findViewById(R.id.textIncome);
         textExpense = view.findViewById(R.id.textExpense);
         textNet = view.findViewById(R.id.textNet);
+        textInternalTransfer = view.findViewById(R.id.textInternalTransfer);
+        textComparison = view.findViewById(R.id.textComparison);
+        textPeriodLabel = view.findViewById(R.id.textPeriodLabel);
+        layoutTopCategories = view.findViewById(R.id.layoutTopCategories);
+        textNoCategories = view.findViewById(R.id.textNoCategories);
+        textNoChart = view.findViewById(R.id.textNoChart);
+        cardMissingNotes = view.findViewById(R.id.cardMissingNotes);
+        textMissingNotes = view.findViewById(R.id.textMissingNotes);
         chartView = view.findViewById(R.id.barChart);
+        fabAddTransaction = view.findViewById(R.id.fabAddTransaction);
+        fabAddTransaction.setOnClickListener(v ->
+            startActivity(new Intent(requireContext(), AddTransactionActivity.class)));
+        androidx.core.widget.NestedScrollView scrollView = view.findViewById(R.id.dashboardScroll);
+        scrollView.setOnScrollChangeListener((androidx.core.widget.NestedScrollView v,
+                int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> {
+            if (scrollY > oldScrollY && scrollY > 24) fabAddTransaction.shrink();
+            else if (scrollY < oldScrollY) fabAddTransaction.extend();
+        });
+        cardMissingNotes.setOnClickListener(v ->
+            ((MainActivity) requireActivity()).openMissingNoteTransactions());
+        switchHideProxy = view.findViewById(R.id.switchHideProxy);
+        btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
+        btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
+        textDebtTotal = view.findViewById(R.id.textDebtTotal);
+        textNoDebt = view.findViewById(R.id.textNoDebt);
+        layoutDebtSources = view.findViewById(R.id.layoutDebtSources);
+        layoutBudgetProgress = view.findViewById(R.id.layoutBudgetProgress);
+        textNoBudgets = view.findViewById(R.id.textNoBudgets);
+        view.findViewById(R.id.buttonEditBudgets).setOnClickListener(v ->
+            startActivity(new Intent(requireContext(), SettingsBudgetActivity.class)));
+        setupEmptyStates();
 
-        setupChips();
-        viewModel.activeTransactions.observe(getViewLifecycleOwner(), this::refresh);
+        setupPeriodSelector();
+        btnPreviousPeriod.setOnClickListener(v -> movePeriod(-1));
+        btnNextPeriod.setOnClickListener(v -> movePeriod(1));
+        updatePeriodLabel();
+
+        switchHideProxy.setChecked(hideProxy);
+        switchHideProxy.setOnCheckedChangeListener((btn, checked) -> {
+            hideProxy = checked;
+            refresh(viewModel.activeTransactions.getValue());
+        });
+
+        viewModel.activeTransactions.observe(getViewLifecycleOwner(), transactions -> {
+            latestTransactions = transactions == null ? new ArrayList<>() : transactions;
+            refresh(latestTransactions);
+            renderBudgets();
+        });
+        viewModel.budgets.observe(getViewLifecycleOwner(), budgets -> {
+            latestBudgets = budgets == null ? new ArrayList<>() : budgets;
+            renderBudgets();
+        });
     }
 
-    private void setupChips() {
-        Period[] periods = Period.values();
-        String[] labels = {"Ngày", "Tuần", "Tháng", "Quý", "Năm"};
-        for (int i = 0; i < periods.length; i++) {
-            Chip chip = new Chip(requireContext());
-            chip.setText(labels[i]);
-            chip.setCheckable(true);
-            chip.setChecked(i == selectedPeriod.ordinal());
-            int idx = i;
-            chip.setOnClickListener(v -> {
-                selectedPeriod = periods[idx];
-                for (int j = 0; j < chipGroup.getChildCount(); j++) {
-                    ((Chip) chipGroup.getChildAt(j)).setChecked(j == idx);
+    private void setupEmptyStates() {
+        View.OnClickListener openTransactions = v ->
+            ((MainActivity) requireActivity()).openTransactions();
+        configureEmptyState(textNoBudgets, R.drawable.ic_bar_chart,
+            "Chưa đặt ngân sách", "Tạo hạn mức chi tiêu cho tháng này", "Thiết lập",
+            v -> startActivity(new Intent(requireContext(), SettingsBudgetActivity.class)));
+        configureEmptyState(textNoCategories, R.drawable.ic_category,
+            "Chưa có danh mục chi tiêu", "Dữ liệu sẽ xuất hiện khi bạn có giao dịch trong kỳ",
+            "Xem giao dịch", openTransactions);
+        configureEmptyState(textNoDebt, R.drawable.ic_account,
+            "Không có khoản nào đang chờ hoàn", "Các khoản ứng hộ sẽ được theo dõi tại đây",
+            "Xem giao dịch", openTransactions);
+        configureEmptyState(textNoChart, R.drawable.ic_bar_chart,
+            "Chưa có dữ liệu biểu đồ", "Thêm giao dịch để xem thu chi trong kỳ",
+            "Xem giao dịch", openTransactions);
+    }
+
+    private void configureEmptyState(View container, int iconRes, String title, String description,
+                                     String action, View.OnClickListener listener) {
+        ((android.widget.ImageView) container.findViewById(R.id.imageEmptySection))
+            .setImageResource(iconRes);
+        ((TextView) container.findViewById(R.id.textEmptySectionTitle)).setText(title);
+        ((TextView) container.findViewById(R.id.textEmptySectionDescription)).setText(description);
+        MaterialButton button = container.findViewById(R.id.buttonEmptySection);
+        button.setText(action);
+        button.setOnClickListener(listener);
+    }
+
+    private void setupPeriodSelector() {
+        int[] buttonIds = {R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
+            R.id.periodQuarter, R.id.periodYear};
+        periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
+        periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            Period[] periods = Period.values();
+            for (int i = 0; i < buttonIds.length; i++) {
+                if (buttonIds[i] == checkedId) {
+                    selectedPeriod = periods[i];
+                    selectedAnchor = ZonedDateTime.now();
+                    updatePeriodLabel();
+                    refresh(viewModel.activeTransactions.getValue());
+                    break;
                 }
-                refresh(viewModel.activeTransactions.getValue());
-            });
-            chipGroup.addView(chip);
+            }
+        });
+    }
+
+    private void updatePeriodLabel() {
+        ZonedDateTime now = selectedAnchor;
+        Locale vi = new Locale("vi", "VN");
+        switch (selectedPeriod) {
+            case DAY:
+                textPeriodLabel.setText("Hôm nay, " + now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", vi)));
+                break;
+            case WEEK:
+                ZonedDateTime start = periodStart(now, Period.WEEK);
+                textPeriodLabel.setText("Tuần " + start.format(DateTimeFormatter.ofPattern("dd/MM", vi))
+                    + " – " + start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", vi)));
+                break;
+            case MONTH:
+                textPeriodLabel.setText("Tháng " + now.format(DateTimeFormatter.ofPattern("M yyyy", vi)));
+                break;
+            case QUARTER:
+                textPeriodLabel.setText("Quý " + (((now.getMonthValue() - 1) / 3) + 1) + " " + now.getYear());
+                break;
+            default:
+                textPeriodLabel.setText("Năm " + now.getYear());
         }
+        btnNextPeriod.setEnabled(periodStart(selectedAnchor, selectedPeriod)
+            .isBefore(periodStart(ZonedDateTime.now(), selectedPeriod)));
+    }
+
+    private void movePeriod(int direction) {
+        switch (selectedPeriod) {
+            case DAY: selectedAnchor = selectedAnchor.plusDays(direction); break;
+            case WEEK: selectedAnchor = selectedAnchor.plusWeeks(direction); break;
+            case MONTH: selectedAnchor = selectedAnchor.plusMonths(direction); break;
+            case QUARTER: selectedAnchor = selectedAnchor.plusMonths(3L * direction); break;
+            default: selectedAnchor = selectedAnchor.plusYears(direction); break;
+        }
+        updatePeriodLabel();
+        refresh(viewModel.activeTransactions.getValue());
+    }
+
+    private boolean isProxy(MoneyTransaction tx) {
+        return CAT_THU_HO.equals(tx.category) || CAT_CHI_HO.equals(tx.category);
     }
 
     private void refresh(List<MoneyTransaction> all) {
         if (all == null) return;
         List<MoneyTransaction> filtered = currentPeriod(all, selectedPeriod);
-        long income = 0, expense = 0;
+        long income = 0, expense = 0, internalTransfer = 0;
         for (MoneyTransaction tx : filtered) {
-            if (tx.type == TransactionType.INCOME) income += tx.amount;
-            else expense += tx.amount;
+            if (tx.internalTransfer && tx.type == TransactionType.EXPENSE) {
+                internalTransfer += tx.amount;
+            }
+            if (hideProxy && isProxy(tx)) continue;
+            if (tx.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(tx);
+            else expense += FinanceCalculator.expenseForReport(tx);
         }
-        NumberFormat fmt = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-        textIncome.setText("Thu: " + fmt.format(income) + " đ");
-        textExpense.setText("Chi: " + fmt.format(expense) + " đ");
-        textNet.setText("Dòng tiền ròng: " + fmt.format(income - expense) + " đ");
-        chartView.setPoints(chartPoints(filtered, selectedPeriod));
+        textIncome.setText("+" + MoneyFormat.format(income));
+        textExpense.setText("−" + MoneyFormat.format(expense));
+        textInternalTransfer.setText(MoneyFormat.format(internalTransfer));
+        long net = income - expense;
+        String netSign = net >= 0 ? "+" : "−";
+        textNet.setText(netSign + MoneyFormat.format(Math.abs(net)));
+
+        List<MoneyTransaction> prevFiltered = previousPeriod(all, selectedPeriod);
+        long prevNet = 0;
+        for (MoneyTransaction tx : prevFiltered) {
+            if (hideProxy && isProxy(tx)) continue;
+            if (tx.type == TransactionType.INCOME) prevNet += FinanceCalculator.incomeForReport(tx);
+            else prevNet -= FinanceCalculator.expenseForReport(tx);
+        }
+        if (prevNet != 0) {
+            long diff = net - prevNet;
+            double pct = Math.abs((double) diff / prevNet * 100);
+            String arrow = diff >= 0 ? "↑" : "↓";
+            textComparison.setText(arrow + " " + String.format(Locale.getDefault(), "%.0f", pct) + "% so với kỳ trước");
+            textComparison.setVisibility(View.VISIBLE);
+        } else {
+            textComparison.setText("");
+            textComparison.setVisibility(View.GONE);
+        }
+
+        int missingNotes = 0;
+        Map<String, List<MoneyTransaction>> splitParts = SplitSupport.partsByParent(filtered);
+        for (MoneyTransaction tx : SplitSupport.topLevel(filtered)) {
+            List<MoneyTransaction> parts = splitParts.get(tx.syncId);
+            if (SplitSupport.needsNote(tx, parts) || SplitSupport.needsReview(tx, parts)) {
+                missingNotes++;
+            }
+        }
+        cardMissingNotes.setVisibility(missingNotes > 0 ? View.VISIBLE : View.GONE);
+        textMissingNotes.setText("Cần ghi chú (" + missingNotes + ")");
+
+        renderTopCategories(filtered);
+        renderDebtOverview(all);
+        List<ChartPoint> points = chartPoints(filtered, selectedPeriod);
+        chartView.setPoints(points);
+        chartView.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);
+        textNoChart.setVisibility(points.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderTopCategories(List<MoneyTransaction> filtered) {
+        layoutTopCategories.removeAllViews();
+        Map<String, Long> catTotals = FinanceCalculator.expenseByCategory(filtered, hideProxy);
+        long totalExpense = 0;
+        for (long amount : catTotals.values()) totalExpense += amount;
+        if (catTotals.isEmpty() || totalExpense == 0) {
+            textNoCategories.setVisibility(View.VISIBLE);
+            return;
+        }
+        textNoCategories.setVisibility(View.GONE);
+        List<Map.Entry<String, Long>> sorted = new ArrayList<>(catTotals.entrySet());
+        sorted.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+        int count = Math.min(4, sorted.size());
+        int[] colors = {
+            MaterialColors.getColor(layoutTopCategories,
+                com.google.android.material.R.attr.colorPrimary),
+            ContextCompat.getColor(requireContext(), R.color.transfer),
+            ContextCompat.getColor(requireContext(), R.color.income),
+            MaterialColors.getColor(layoutTopCategories,
+                com.google.android.material.R.attr.colorOnSurfaceVariant)
+        };
+        for (int i = 0; i < count; i++) {
+            Map.Entry<String, Long> entry = sorted.get(i);
+            long amount = entry.getValue();
+            int pct = (int) (amount * 100 / totalExpense);
+            View itemView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_category_summary, layoutTopCategories, false);
+            TextView textName = itemView.findViewById(R.id.textCatName);
+            TextView textAmount = itemView.findViewById(R.id.textCatAmount);
+            TextView textPct = itemView.findViewById(R.id.textCatPct);
+            View indicator = itemView.findViewById(R.id.catIndicator);
+            textName.setText(entry.getKey());
+            textAmount.setText(MoneyFormat.format(amount));
+            textPct.setText(pct + "%");
+            int color = colors[i % colors.length];
+            android.graphics.drawable.GradientDrawable indicatorShape =
+                new android.graphics.drawable.GradientDrawable();
+            indicatorShape.setColor(color);
+            indicatorShape.setCornerRadius(999f);
+            indicator.setBackground(indicatorShape);
+            textPct.setTextColor(color);
+            LinearProgressIndicator proportion = itemView.findViewById(R.id.progressCategory);
+            proportion.setIndicatorColor(color);
+            proportion.setMax(100);
+            proportion.setProgressCompat(pct, false);
+            proportion.setVisibility(View.VISIBLE);
+            layoutTopCategories.addView(itemView);
+        }
     }
 
     private List<MoneyTransaction> currentPeriod(List<MoneyTransaction> items, Period period) {
-        ZonedDateTime now = ZonedDateTime.now();
-        ZonedDateTime start;
-        switch (period) {
-            case DAY: start = now.toLocalDate().atStartOfDay(now.getZone()); break;
-            case WEEK: start = now.minusDays(now.getDayOfWeek().getValue() - 1).toLocalDate().atStartOfDay(now.getZone()); break;
-            case MONTH: start = now.withDayOfMonth(1).toLocalDate().atStartOfDay(now.getZone()); break;
-            case QUARTER: start = now.withMonth(((now.getMonthValue() - 1) / 3) * 3 + 1).withDayOfMonth(1).toLocalDate().atStartOfDay(now.getZone()); break;
-            default: start = now.withDayOfYear(1).toLocalDate().atStartOfDay(now.getZone()); break;
-        }
+        ZonedDateTime now = selectedAnchor;
+        ZonedDateTime start = periodStart(now, period);
         long startMs = start.toInstant().toEpochMilli();
+        long endMs = nextPeriodStart(start, period).toInstant().toEpochMilli();
         List<MoneyTransaction> result = new ArrayList<>();
         for (MoneyTransaction tx : items) {
-            if (tx.occurredAt >= startMs) result.add(tx);
+            if (tx.occurredAt >= startMs && tx.occurredAt < endMs) result.add(tx);
         }
         return result;
+    }
+
+    private List<MoneyTransaction> previousPeriod(List<MoneyTransaction> items, Period period) {
+        ZonedDateTime now = selectedAnchor;
+        ZonedDateTime prevEnd = periodStart(now, period);
+        ZonedDateTime prevStart = periodStart(prevEnd.minusSeconds(1), period);
+        long startMs = prevStart.toInstant().toEpochMilli();
+        long endMs = prevEnd.toInstant().toEpochMilli();
+        List<MoneyTransaction> result = new ArrayList<>();
+        for (MoneyTransaction tx : items) {
+            if (tx.occurredAt >= startMs && tx.occurredAt < endMs) result.add(tx);
+        }
+        return result;
+    }
+
+    private ZonedDateTime periodStart(ZonedDateTime date, Period period) {
+        switch (period) {
+            case DAY: return date.toLocalDate().atStartOfDay(date.getZone());
+            case WEEK: return date.minusDays(date.getDayOfWeek().getValue() - 1).toLocalDate().atStartOfDay(date.getZone());
+            case MONTH: return date.withDayOfMonth(1).toLocalDate().atStartOfDay(date.getZone());
+            case QUARTER: return date.withMonth(((date.getMonthValue() - 1) / 3) * 3 + 1).withDayOfMonth(1).toLocalDate().atStartOfDay(date.getZone());
+            default: return date.withDayOfYear(1).toLocalDate().atStartOfDay(date.getZone());
+        }
+    }
+
+    private ZonedDateTime nextPeriodStart(ZonedDateTime start, Period period) {
+        switch (period) {
+            case DAY: return start.plusDays(1);
+            case WEEK: return start.plusWeeks(1);
+            case MONTH: return start.plusMonths(1);
+            case QUARTER: return start.plusMonths(3);
+            default: return start.plusYears(1);
+        }
+    }
+
+    private void renderBudgets() {
+        if (layoutBudgetProgress == null || getContext() == null) return;
+        layoutBudgetProgress.removeAllViews();
+        textNoBudgets.setVisibility(latestBudgets.isEmpty() ? View.VISIBLE : View.GONE);
+        if (latestBudgets.isEmpty()) return;
+
+        ZonedDateTime now = ZonedDateTime.now();
+        long from = now.withDayOfMonth(1).toLocalDate().atStartOfDay(now.getZone())
+            .toInstant().toEpochMilli();
+        long to = now.plusMonths(1).withDayOfMonth(1).toLocalDate().atStartOfDay(now.getZone())
+            .toInstant().toEpochMilli();
+        List<MoneyTransaction> monthTransactions = new ArrayList<>();
+        for (MoneyTransaction tx : latestTransactions) {
+            if (tx.occurredAt >= from && tx.occurredAt < to) monthTransactions.add(tx);
+        }
+        Map<String, Long> spentByCategory =
+            FinanceCalculator.expenseByCategory(monthTransactions, false);
+
+        int normalColor = com.google.android.material.color.MaterialColors.getColor(
+            layoutBudgetProgress, com.google.android.material.R.attr.colorPrimary);
+        int warningColor = ContextCompat.getColor(requireContext(), R.color.warning);
+        int errorColor = ContextCompat.getColor(requireContext(), R.color.expense);
+        for (Budget budget : latestBudgets) {
+            if (budget.monthlyLimit <= 0) continue;
+            long spent = spentByCategory.getOrDefault(budget.category, 0L);
+            int percent = (int) Math.floor(spent * 100.0 / budget.monthlyLimit);
+            int color = spent > budget.monthlyLimit ? errorColor
+                : spent * 5L > budget.monthlyLimit * 4L ? warningColor : normalColor;
+            View item = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_budget_progress, layoutBudgetProgress, false);
+            ((TextView) item.findViewById(R.id.textBudgetProgressCategory)).setText(budget.category);
+            TextView textPercent = item.findViewById(R.id.textBudgetProgressPercent);
+            textPercent.setText(percent + "%");
+            textPercent.setTextColor(color);
+            ((TextView) item.findViewById(R.id.textBudgetProgressAmount)).setText(
+                MoneyFormat.format(spent) + " / " + MoneyFormat.format(budget.monthlyLimit));
+            LinearProgressIndicator progress = item.findViewById(R.id.progressBudget);
+            progress.setIndicatorColor(color);
+            progress.setProgressCompat(Math.min(100, percent), false);
+            layoutBudgetProgress.addView(item);
+        }
+    }
+
+    private void renderDebtOverview(List<MoneyTransaction> all) {
+        layoutDebtSources.removeAllViews();
+        long total = 0;
+        int visible = 0;
+        for (MoneyTransaction source : all) {
+            if (!source.isAdvance()) continue;
+            long remaining = FinanceCalculator.remainingDebt(source, all);
+            if (remaining == 0) continue;
+            total += remaining;
+            if (visible < 4) {
+                View item = LayoutInflater.from(requireContext())
+                    .inflate(R.layout.item_category_summary, layoutDebtSources, false);
+                ((TextView) item.findViewById(R.id.textCatName)).setText(
+                    source.debtParty.isEmpty() ? "Không rõ người nợ" : source.debtParty);
+                ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(remaining));
+                TextView debtLabel = item.findViewById(R.id.textCatPct);
+                debtLabel.setText("Còn nợ");
+                int debtColor = ContextCompat.getColor(requireContext(), R.color.transfer);
+                debtLabel.setTextColor(debtColor);
+                android.graphics.drawable.GradientDrawable debtIndicator =
+                    new android.graphics.drawable.GradientDrawable();
+                debtIndicator.setColor(debtColor);
+                debtIndicator.setCornerRadius(999f);
+                item.findViewById(R.id.catIndicator).setBackground(debtIndicator);
+                item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
+                layoutDebtSources.addView(item);
+                visible++;
+            }
+        }
+        textDebtTotal.setText(MoneyFormat.format(total));
+        textNoDebt.setVisibility(total == 0 ? View.VISIBLE : View.GONE);
     }
 
     private List<ChartPoint> chartPoints(List<MoneyTransaction> items, Period period) {
@@ -122,13 +465,14 @@ public class DashboardFragment extends Fragment {
         }
         java.util.TreeMap<ZonedDateTime, List<MoneyTransaction>> grouped = new java.util.TreeMap<>();
         for (MoneyTransaction tx : items) {
-            ZonedDateTime date = Instant.ofEpochMilli(tx.occurredAt).atZone(zone);
+            if (hideProxy && isProxy(tx)) continue;
+            ZonedDateTime d = Instant.ofEpochMilli(tx.occurredAt).atZone(zone);
             ZonedDateTime key;
             switch (period) {
-                case DAY: key = date.truncatedTo(ChronoUnit.HOURS); break;
+                case DAY: key = d.truncatedTo(ChronoUnit.HOURS); break;
                 case WEEK:
-                case MONTH: key = date.toLocalDate().atStartOfDay(zone); break;
-                default: key = date.withDayOfMonth(1).toLocalDate().atStartOfDay(zone); break;
+                case MONTH: key = d.toLocalDate().atStartOfDay(zone); break;
+                default: key = d.withDayOfMonth(1).toLocalDate().atStartOfDay(zone); break;
             }
             grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(tx);
         }
@@ -136,8 +480,8 @@ public class DashboardFragment extends Fragment {
         for (var entry : grouped.entrySet()) {
             long inc = 0, exp = 0;
             for (MoneyTransaction tx : entry.getValue()) {
-                if (tx.type == TransactionType.INCOME) inc += tx.amount;
-                else exp += tx.amount;
+                if (tx.type == TransactionType.INCOME) inc += FinanceCalculator.incomeForReport(tx);
+                else exp += FinanceCalculator.expenseForReport(tx);
             }
             all.add(new ChartPoint(entry.getKey().format(keyFmt), inc, exp));
         }

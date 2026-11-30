@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="orange_primary">#FFB593</color>
+    <color name="orange_onPrimary">#57200B</color>
+    <color name="orange_primaryContainer">#7D361E</color>
+    <color name="orange_onPrimaryContainer">#FFDBC9</color>
+    <color name="orange_secondary">#E5C1AC</color>
+    <color name="orange_onSecondary">#422C1C</color>
+    <color name="orange_secondaryContainer">#5B4231</color>
+    <color name="orange_onSecondaryContainer">#FFDBC9</color>
+    <color name="orange_tertiary">#CBC993</color>
+    <color name="orange_onTertiary">#32320A</color>
+    <color name="orange_tertiaryContainer">#49491E</color>
+    <color name="orange_onTertiaryContainer">#E8E5AC</color>
+    <color name="orange_error">#FF9C90</color>
+    <color name="orange_onError">#690005</color>
+    <color name="orange_errorContainer">#47201C</color>
+    <color name="orange_onErrorContainer">#FCE4E1</color>
+    <color name="orange_background">#16110D</color>
+    <color name="orange_onBackground">#EEE1D8</color>
+    <color name="orange_surface">#1C1612</color>
+    <color name="orange_onSurface">#EEE1D8</color>
+    <color name="orange_surfaceVariant">#52443A</color>
+    <color name="orange_onSurfaceVariant">#D7C3B6</color>
+    <color name="orange_surfaceContainerLowest">#110C09</color>
+    <color name="orange_surfaceContainerLow">#19130F</color>
+    <color name="orange_surfaceContainer">#241C17</color>
+    <color name="orange_surfaceContainerHigh">#2D241E</color>
+    <color name="orange_surfaceContainerHighest">#372C25</color>
+    <color name="orange_outline">#9E8D82</color>
+    <color name="orange_outlineVariant">#3B2F27</color>
+    <color name="orange_inverseSurface">#EEE1D8</color>
+    <color name="orange_inverseOnSurface">#211914</color>
+    <color name="orange_inversePrimary">#A66B52</color>
+    <color name="orange_surfaceTint">#FFB593</color>
+</resources>

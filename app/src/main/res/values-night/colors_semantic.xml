@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="income">#7EDBA9</color>
+    <color name="incomeContainer">#173A29</color>
+    <color name="expense">#FF9C90</color>
+    <color name="expenseContainer">#47201C</color>
+    <color name="warning">#F5C26B</color>
+    <color name="warningContainer">#3D2E10</color>
+    <color name="transfer">#A9CDE8</color>
+    <color name="transferContainer">#1D3242</color>
+
+    <color name="color_income">@color/income</color>
+    <color name="color_expense">@color/expense</color>
+    <color name="color_net">@color/transfer</color>
+    <color name="color_income_bg">@color/incomeContainer</color>
+    <color name="color_expense_bg">@color/expenseContainer</color>
+    <color name="color_net_bg">@color/transferContainer</color>
+    <color name="color_budget_warning">@color/warning</color>
+</resources>

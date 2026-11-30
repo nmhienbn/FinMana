@@ -6,17 +6,36 @@ public class AppSettings {
     public final String aiModel;
     public final String driveFolderId;
     public final String spreadsheetId;
+    public final int themeMode;
+    public final String colorSeed;
+    public final boolean quickNoteEnabled;
+    public final boolean noteReminderEnabled;
+
+    public static final int THEME_LIGHT = 0;
+    public static final int THEME_DARK = 1;
+    public static final int THEME_SYSTEM = 2;
+
+    public static final String COLOR_EMERALD = "emerald";
+    public static final String COLOR_BLUE = "blue";
+    public static final String COLOR_PURPLE = "purple";
+    public static final String COLOR_ORANGE = "orange";
 
     public AppSettings() {
-        this("", "", "", "", "");
+        this("", "", "", "", "", THEME_SYSTEM, COLOR_EMERALD, true, true);
     }
 
     public AppSettings(String apiUrl, String apiKey, String aiModel,
-                       String driveFolderId, String spreadsheetId) {
+                       String driveFolderId, String spreadsheetId,
+                       int themeMode, String colorSeed,
+                       boolean quickNoteEnabled, boolean noteReminderEnabled) {
         this.apiUrl = apiUrl;
         this.apiKey = apiKey;
         this.aiModel = aiModel;
         this.driveFolderId = driveFolderId;
         this.spreadsheetId = spreadsheetId;
+        this.themeMode = themeMode;
+        this.colorSeed = colorSeed;
+        this.quickNoteEnabled = quickNoteEnabled;
+        this.noteReminderEnabled = noteReminderEnabled;
     }
 }

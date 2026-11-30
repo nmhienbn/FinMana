@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="blue_primary">#A9C5FF</color>
+    <color name="blue_onPrimary">#003060</color>
+    <color name="blue_primaryContainer">#324B7B</color>
+    <color name="blue_onPrimaryContainer">#D3E3FF</color>
+    <color name="blue_secondary">#BDC7DC</color>
+    <color name="blue_onSecondary">#273141</color>
+    <color name="blue_secondaryContainer">#3D4758</color>
+    <color name="blue_onSecondaryContainer">#D9E3F7</color>
+    <color name="blue_tertiary">#DABCE2</color>
+    <color name="blue_onTertiary">#3D2846</color>
+    <color name="blue_tertiaryContainer">#553F5E</color>
+    <color name="blue_onTertiaryContainer">#F7D8FF</color>
+    <color name="blue_error">#FF9C90</color>
+    <color name="blue_onError">#690005</color>
+    <color name="blue_errorContainer">#47201C</color>
+    <color name="blue_onErrorContainer">#FCE4E1</color>
+    <color name="blue_background">#0F1218</color>
+    <color name="blue_onBackground">#E2E6EF</color>
+    <color name="blue_surface">#161A21</color>
+    <color name="blue_onSurface">#E2E6EF</color>
+    <color name="blue_surfaceVariant">#434750</color>
+    <color name="blue_onSurfaceVariant">#C3C6D0</color>
+    <color name="blue_surfaceContainerLowest">#0B0E13</color>
+    <color name="blue_surfaceContainerLow">#13171D</color>
+    <color name="blue_surfaceContainer">#1B2027</color>
+    <color name="blue_surfaceContainerHigh">#242A33</color>
+    <color name="blue_surfaceContainerHighest">#2D343E</color>
+    <color name="blue_outline">#8D9099</color>
+    <color name="blue_outlineVariant">#303744</color>
+    <color name="blue_inverseSurface">#E2E6EF</color>
+    <color name="blue_inverseOnSurface">#171B22</color>
+    <color name="blue_inversePrimary">#4A6FA5</color>
+    <color name="blue_surfaceTint">#A9C5FF</color>
+</resources>

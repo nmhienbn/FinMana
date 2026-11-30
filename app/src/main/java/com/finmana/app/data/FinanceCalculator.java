@@ -1,0 +1,47 @@
+package com.finmana.app.data;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Shared accounting rules so every screen reports split bills consistently. */
+public final class FinanceCalculator {
+    private FinanceCalculator() {}
+
+    public static long incomeForReport(MoneyTransaction transaction) {
+        return transaction.isReimbursement() || transaction.internalTransfer ? 0
+            : Math.max(0, transaction.amount - transaction.splitTotal);
+    }
+
+    public static long expenseForReport(MoneyTransaction transaction) {
+        return transaction.personalExpenseAmount();
+    }
+
+    /** Category totals using the same personal-expense rules as the dashboard and budgets. */
+    public static Map<String, Long> expenseByCategory(Iterable<MoneyTransaction> transactions,
+                                                        boolean hideProxy) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (MoneyTransaction tx : transactions) {
+            if (tx.deleted || tx.type != TransactionType.EXPENSE) continue;
+            if (hideProxy && (tx.isAdvance() || "Thu hộ".equals(tx.category)
+                    || "Chi hộ".equals(tx.category))) continue;
+            long amount = tx.personalExpenseAmount();
+            if (amount > 0) totals.merge(tx.category, amount, Long::sum);
+        }
+        return totals;
+    }
+
+    public static long repaidAmount(String sourceSyncId, List<MoneyTransaction> transactions) {
+        long total = 0;
+        for (MoneyTransaction transaction : transactions) {
+            if (!transaction.deleted && sourceSyncId.equals(transaction.reimbursementForSyncId)) {
+                total += transaction.amount;
+            }
+        }
+        return total;
+    }
+
+    public static long remainingDebt(MoneyTransaction source, List<MoneyTransaction> transactions) {
+        return Math.max(0, source.advancedAmount - repaidAmount(source.syncId, transactions));
+    }
+}

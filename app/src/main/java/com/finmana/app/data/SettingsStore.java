@@ -35,6 +35,26 @@ public class SettingsStore {
         liveData.postValue(load());
     }
 
+    public void saveThemeMode(int themeMode) {
+        prefs.edit().putInt("theme_mode", themeMode).apply();
+        liveData.postValue(load());
+    }
+
+    public void saveColorSeed(String colorSeed) {
+        prefs.edit().putString("color_seed", colorSeed).apply();
+        liveData.postValue(load());
+    }
+
+    public void saveQuickNoteEnabled(boolean enabled) {
+        prefs.edit().putBoolean("quick_note_enabled", enabled).apply();
+        liveData.postValue(load());
+    }
+
+    public void saveNoteReminderEnabled(boolean enabled) {
+        prefs.edit().putBoolean("note_reminder_enabled", enabled).apply();
+        liveData.postValue(load());
+    }
+
     public String getSpreadsheetIdForYear(int year) {
         return prefs.getString("sheet_" + year, "");
     }
@@ -43,13 +63,40 @@ public class SettingsStore {
         prefs.edit().putString("sheet_" + year, sheetId).apply();
     }
 
+    public boolean isMonthTemplatePrepared(String spreadsheetId, int month) {
+        return prefs.getBoolean("month_template_" + spreadsheetId + "_" + month, false);
+    }
+
+    public void markMonthTemplatePrepared(String spreadsheetId, int month, boolean prepared) {
+        prefs.edit().putBoolean("month_template_" + spreadsheetId + "_" + month, prepared).apply();
+    }
+
+    public boolean isSheetNumberFormatApplied(String spreadsheetId, String sheetTitle,
+                                              int formatVersion) {
+        return prefs.getBoolean(sheetNumberFormatKey(spreadsheetId, sheetTitle, formatVersion), false);
+    }
+
+    public void markSheetNumberFormatApplied(String spreadsheetId, String sheetTitle,
+                                             int formatVersion) {
+        prefs.edit().putBoolean(sheetNumberFormatKey(spreadsheetId, sheetTitle, formatVersion), true).apply();
+    }
+
+    private static String sheetNumberFormatKey(String spreadsheetId, String sheetTitle,
+                                               int formatVersion) {
+        return "sheet_number_format_" + spreadsheetId + "_" + sheetTitle + "_" + formatVersion;
+    }
+
     private AppSettings load() {
         return new AppSettings(
             prefs.getString("api_url", ""),
             prefs.getString("api_key", ""),
             prefs.getString("ai_model", ""),
             prefs.getString("drive_folder_id", ""),
-            ""
+            "",
+            prefs.getInt("theme_mode", AppSettings.THEME_SYSTEM),
+            prefs.getString("color_seed", AppSettings.COLOR_EMERALD),
+            prefs.getBoolean("quick_note_enabled", true),
+            prefs.getBoolean("note_reminder_enabled", true)
         );
     }
 }

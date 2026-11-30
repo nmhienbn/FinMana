@@ -30,3 +30,10 @@ Thumbs.db
 desktop.ini
 
 *.hprof
+
+# Local secrets and personal data (never commit)
+config.toml
+*.xlsx
+error_log.txt
+hs_err_pid*.log
+replay_pid*.log

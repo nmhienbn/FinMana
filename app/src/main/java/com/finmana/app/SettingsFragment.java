@@ -1,58 +1,39 @@
 package com.finmana.app;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
-import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.AppSettings;
-import com.finmana.app.data.Category;
-import com.finmana.app.data.ExcludedApp;
-import com.finmana.app.data.ExcludedAppDao;
-import com.finmana.app.data.TransactionType;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
-import com.google.android.gms.common.api.Scope;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class SettingsFragment extends Fragment {
-    private MainViewModel viewModel;
-    private TextInputEditText editApiUrl, editApiKey;
-    private AutoCompleteTextView spinnerModel;
-    private TextView textGoogleEmail, textSheetId, textNotificationStatus;
-    private Button btnFetchModels, btnSignIn, btnSync, btnNotification;
-    private ChipGroup chipGroupIncome, chipGroupExpense, chipGroupExcluded;
-    private ActivityResultLauncher<Intent> signInLauncher;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static final int REQUEST_POST_NOTIFICATIONS = 410;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        signInLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> updateGoogleUI());
-    }
+    private MainViewModel viewModel;
+    private MaterialCardView cardPermissionStatus;
+    private View layoutPermissionWarning;
+    private View layoutPermissionSuccess;
+    private TextView textAccountSummary;
+    private TextView textNotifSummary;
+    private TextView textNotificationRowSummary;
 
     @Nullable
     @Override
@@ -66,250 +47,156 @@ public class SettingsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        editApiUrl = view.findViewById(R.id.editApiUrl);
-        editApiKey = view.findViewById(R.id.editApiKey);
-        spinnerModel = view.findViewById(R.id.spinnerModel);
-        btnFetchModels = view.findViewById(R.id.btnFetchModels);
-        textGoogleEmail = view.findViewById(R.id.textGoogleEmail);
-        textSheetId = view.findViewById(R.id.textSheetId);
-        btnSignIn = view.findViewById(R.id.btnSignIn);
-        btnSync = view.findViewById(R.id.btnSync);
-        chipGroupIncome = view.findViewById(R.id.chipGroupIncome);
-        chipGroupExpense = view.findViewById(R.id.chipGroupExpense);
-        chipGroupExcluded = view.findViewById(R.id.chipGroupExcluded);
+        bindSettingRow(view, R.id.cardAccount, R.drawable.ic_account,
+            "Tài khoản & đồng bộ", "Chưa đăng nhập");
+        bindSettingRow(view, R.id.cardNotifications, R.drawable.ic_notifications,
+            "Thông báo", "Ghi chú nhanh, nhắc nhở và bộ lọc");
+        bindSettingRow(view, R.id.cardCategory, R.drawable.ic_category,
+            "Danh mục", "Thêm, xóa nhãn phân loại");
+        bindSettingRow(view, R.id.cardBudget, R.drawable.ic_bar_chart,
+            "Ngân sách", "Hạn mức chi tiêu theo danh mục");
+        bindSettingRow(view, R.id.cardAI, R.drawable.ic_ai,
+            "AI & tự động phân loại", "Phân loại giao dịch thông minh");
+        bindSettingRow(view, R.id.cardData, R.drawable.ic_cloud_upload,
+            "Dữ liệu & sao lưu", "Xuất, sao lưu và khôi phục dữ liệu");
+        bindSettingRow(view, R.id.cardRecycleBin, R.drawable.ic_recycle_bin,
+            "Thùng rác", "Khôi phục giao dịch đã xóa trong 30 ngày");
+        bindSettingRow(view, R.id.cardAppearance, R.drawable.ic_palette,
+            "Giao diện", "Màu sắc và chế độ sáng tối");
+        bindSettingRow(view, R.id.cardSecurity, R.drawable.ic_security,
+            "Bảo mật", "Khóa ứng dụng và xác thực");
 
-        Button btnNotification = view.findViewById(R.id.btnNotification);
-        btnNotification.setOnClickListener(v -> startActivity(
-            new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        textNotificationStatus = view.findViewById(R.id.textNotificationStatus);
-        updateNotificationStatus();
+        textAccountSummary = view.findViewById(R.id.cardAccount)
+            .findViewById(R.id.textSettingDescription);
+        textNotificationRowSummary = view.findViewById(R.id.cardNotifications)
+            .findViewById(R.id.textSettingDescription);
+        cardPermissionStatus = view.findViewById(R.id.cardPermissionStatus);
+        layoutPermissionWarning = view.findViewById(R.id.layoutPermissionWarning);
+        layoutPermissionSuccess = view.findViewById(R.id.layoutPermissionSuccess);
+        textNotifSummary = view.findViewById(R.id.textNotifSummary);
+        view.findViewById(R.id.buttonGrantPermission).setOnClickListener(v ->
+            requestPermissionOrOpenListenerSettings());
 
-        btnSignIn.setOnClickListener(v -> {
-            GoogleSignInOptions options = new GoogleSignInOptions.Builder(
-                GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestEmail()
-                .requestScopes(
-                    new Scope("https://www.googleapis.com/auth/drive.file"),
-                    new Scope("https://www.googleapis.com/auth/spreadsheets"))
-                .build();
-            var client = GoogleSignIn.getClient(requireActivity(), options);
-            client.signOut().addOnCompleteListener(t -> {
-                signInLauncher.launch(client.getSignInIntent());
-            });
-        });
+        openOnClick(view, R.id.cardAccount, SettingsAccountActivity.class);
+        openOnClick(view, R.id.cardNotifications, SettingsNotificationActivity.class);
+        openOnClick(view, R.id.cardCategory, SettingsCategoryActivity.class);
+        openOnClick(view, R.id.cardBudget, SettingsBudgetActivity.class);
+        openOnClick(view, R.id.cardAI, SettingsAiActivity.class);
+        openOnClick(view, R.id.cardData, SettingsDataActivity.class);
+        openOnClick(view, R.id.cardRecycleBin, RecycleBinActivity.class);
+        openOnClick(view, R.id.cardAppearance, SettingsAppearanceActivity.class);
+        openOnClick(view, R.id.cardSecurity, SettingsSecurityActivity.class);
 
-        btnSync.setOnClickListener(v -> viewModel.sync());
-        btnFetchModels.setOnClickListener(v -> fetchModels());
-
-        Button btnSaveAi = view.findViewById(R.id.btnSaveAi);
-        btnSaveAi.setOnClickListener(v -> {
-            String url = getText(editApiUrl);
-            String key = getText(editApiKey);
-            String model = getText(spinnerModel);
-            viewModel.saveAi(url, key, model);
-        });
-
-        Button btnAddCategory = view.findViewById(R.id.btnAddCategory);
-        btnAddCategory.setOnClickListener(v -> showAddCategoryDialog());
-
-        Button btnAddExcluded = view.findViewById(R.id.btnAddExcluded);
-        btnAddExcluded.setOnClickListener(v -> showAddExcludedDialog());
-
-        viewModel.settings.observe(getViewLifecycleOwner(), settings -> {
-            editApiUrl.setText(settings.apiUrl);
-            editApiKey.setText(settings.apiKey);
-            spinnerModel.setText(settings.aiModel, false);
-            if (settings.driveFolderId != null && !settings.driveFolderId.isEmpty()) {
-                textSheetId.setText("Đã kết nối thư mục FinMana");
-                textSheetId.setVisibility(View.VISIBLE);
-            } else {
-                textSheetId.setVisibility(View.GONE);
-            }
-        });
-
-        viewModel.categories.observe(getViewLifecycleOwner(), this::renderCategories);
-        viewModel.excludedApps.observe(getViewLifecycleOwner(), this::renderExcludedApps);
+        TextView appVersion = view.findViewById(R.id.textAppVersion);
+        appVersion.setText("FinMana · Phiên bản " + BuildConfig.VERSION_NAME);
+        appVersion.setOnClickListener(v -> showAboutDialog());
 
         viewModel.status.observe(getViewLifecycleOwner(), msg -> {
-            if (msg != null) {
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
-                viewModel.clearStatus();
-            }
+            if (msg != null) viewModel.clearStatus();
         });
-
-        updateGoogleUI();
     }
 
-    private void renderCategories(List<Category> categories) {
-        if (categories == null) return;
-        chipGroupIncome.removeAllViews();
-        chipGroupExpense.removeAllViews();
-        for (Category cat : categories) {
-            Chip chip = new Chip(requireContext());
-            chip.setText(cat.name);
-            chip.setCloseIconVisible(true);
-            chip.setOnCloseIconClickListener(v -> {
-                new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Xóa danh mục?")
-                    .setMessage("Xóa \"" + cat.name + "\"?")
-                    .setPositiveButton("Xóa", (d, w) -> viewModel.removeCategory(cat.name, cat.getType()))
-                    .setNegativeButton("Hủy", null)
-                    .show();
-            });
-            if (cat.typeStr.equals(TransactionType.INCOME.name())) {
-                chipGroupIncome.addView(chip);
-            } else {
-                chipGroupExpense.addView(chip);
-            }
-        }
+    private void bindSettingRow(View root, int rowId, int icon, String title, String description) {
+        View row = root.findViewById(rowId);
+        ((ImageView) row.findViewById(R.id.imageSettingIcon)).setImageResource(icon);
+        ((TextView) row.findViewById(R.id.textSettingTitle)).setText(title);
+        ((TextView) row.findViewById(R.id.textSettingDescription)).setText(description);
     }
 
-    private void showAddCategoryDialog() {
-        View dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_add_category, null);
-        TextInputEditText editName = dialogView.findViewById(R.id.editCategoryName);
-        AutoCompleteTextView spinnerType = dialogView.findViewById(R.id.spinnerCategoryType);
+    private void openOnClick(View root, int rowId, Class<?> destination) {
+        root.findViewById(rowId).setOnClickListener(v ->
+            startActivity(new Intent(requireContext(), destination)));
+    }
 
-        String[] types = {"INCOME", "EXPENSE"};
-        String[] typeLabels = {"Thu nhập", "Chi tiêu"};
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(),
-            android.R.layout.simple_dropdown_item_1line, typeLabels);
-        spinnerType.setAdapter(typeAdapter);
-        spinnerType.setText(typeLabels[1], false);
-
+    private void showAboutDialog() {
         new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Thêm danh mục")
-            .setView(dialogView)
-            .setPositiveButton("Thêm", (d, w) -> {
-                String name = editName.getText() != null ? editName.getText().toString().trim() : "";
-                String typeLabel = spinnerType.getText().toString();
-                if (name.isEmpty()) return;
-                TransactionType type = typeLabel.equals(typeLabels[0])
-                    ? TransactionType.INCOME : TransactionType.EXPENSE;
-                viewModel.addCategory(name, type);
-            })
-            .setNegativeButton("Hủy", null)
+            .setTitle("FinMana")
+            .setMessage("Ứng dụng quản lý thu chi từ thông báo biến động số dư.\nPhiên bản "
+                + BuildConfig.VERSION_NAME)
+            .setPositiveButton("Đóng", null)
             .show();
     }
 
-    private void showAddExcludedDialog() {
-        executor.execute(() -> {
-            List<ExcludedAppDao.SourceAppInfo> known = viewModel.getKnownApps();
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                String[] items = new String[known.size()];
-                boolean[] checked = new boolean[known.size()];
-                for (int i = 0; i < known.size(); i++) {
-                    items[i] = known.get(i).sourceName;
-                    checked[i] = false;
-                }
-                if (items.length == 0) {
-                    Toast.makeText(requireContext(), "Chưa có ứng dụng nào gửi thông báo", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Chọn ứng dụng loại trừ")
-                    .setMultiChoiceItems(items, checked, (d, which, isChecked) -> {})
-                    .setPositiveButton("Loại trừ", (d, w) -> {
-                        for (int i = 0; i < known.size(); i++) {
-                            if (checked[i]) {
-                                viewModel.addExcludedApp(known.get(i).sourcePackage, known.get(i).sourceName);
-                            }
-                        }
-                    })
-                    .setNegativeButton("Hủy", null)
-                    .show();
-            });
-        });
-    }
-
-    private void renderExcludedApps(List<ExcludedApp> apps) {
-        if (apps == null) return;
-        chipGroupExcluded.removeAllViews();
-        for (ExcludedApp app : apps) {
-            Chip chip = new Chip(requireContext());
-            chip.setText(app.appName);
-            chip.setCloseIconVisible(true);
-            chip.setOnCloseIconClickListener(v -> viewModel.removeExcludedApp(app.packageName));
-            chipGroupExcluded.addView(chip);
-        }
-    }
-
-    private void fetchModels() {
-        String url = getText(editApiUrl);
-        String key = getText(editApiKey);
-        if (url.isEmpty() || key.isEmpty()) {
-            Toast.makeText(requireContext(), "Nhập API URL và API Key trước", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        btnFetchModels.setEnabled(false);
-        btnFetchModels.setText("Đang tải...");
-        executor.execute(() -> {
-            var aiParser = ((FinManaApplication) requireActivity().getApplication()).getAiParser();
-            List<String> models = aiParser.fetchModels(url, key);
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                btnFetchModels.setEnabled(true);
-                btnFetchModels.setText("Lấy model");
-                if (models == null || models.isEmpty()) {
-                    Toast.makeText(requireContext(), "Không lấy được danh sách model", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                    android.R.layout.simple_dropdown_item_1line, models);
-                spinnerModel.setAdapter(adapter);
-                if (spinnerModel.getText().toString().isEmpty() && !models.isEmpty()) {
-                    spinnerModel.setText(models.get(0), false);
-                }
-                spinnerModel.showDropDown();
-            });
-        });
-    }
-
-    private void updateGoogleUI() {
-        if (getActivity() == null) return;
-        var account = GoogleSignIn.getLastSignedInAccount(requireContext());
-        if (account != null && account.getEmail() != null) {
-            textGoogleEmail.setText(account.getEmail());
-            btnSignIn.setText("Đổi tài khoản");
-            btnSync.setEnabled(true);
+    private void requestPermissionOrOpenListenerSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !hasPostNotificationPermission()) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                REQUEST_POST_NOTIFICATIONS);
+        } else if (!NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()) {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName()));
         } else {
-            textGoogleEmail.setText("Chưa đăng nhập Google");
-            btnSignIn.setText("Đăng nhập Google");
-            btnSync.setEnabled(false);
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         }
     }
 
-    private String getText(TextView tv) {
-        CharSequence cs = tv.getText();
-        return cs != null ? cs.toString().trim() : "";
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_POST_NOTIFICATIONS && getView() != null) updateSummaries();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        updateGoogleUI();
-        updateNotificationStatus();
+        updateSummaries();
     }
 
-    private void updateNotificationStatus() {
-        if (getContext() == null) return;
-        String pkg = getContext().getPackageName();
-        String flat = android.provider.Settings.Secure.getString(
-            getContext().getContentResolver(), "enabled_notification_listeners");
-        boolean enabled = false;
-        if (flat != null) {
-            for (String name : flat.split(":")) {
-                android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(name);
-                if (cn != null && pkg.equals(cn.getPackageName())) { enabled = true; break; }
-            }
-        }
-        if (enabled) {
-            textNotificationStatus.setText("✓ Đã cấp quyền đọc thông báo");
-            textNotificationStatus.setTextColor(0xFF4CAF50);
+    private void updateSummaries() {
+        if (getActivity() == null || textAccountSummary == null) return;
+        var account = GoogleSignIn.getLastSignedInAccount(requireContext());
+        textAccountSummary.setText(account != null && account.getEmail() != null
+            ? account.getEmail() : "Chưa đăng nhập");
+
+        AppSettings settings = ((FinManaApplication) requireActivity().getApplication())
+            .getSettingsStore().get();
+        String theme = settings.themeMode == AppSettings.THEME_DARK ? "Tối"
+            : settings.themeMode == AppSettings.THEME_LIGHT ? "Sáng" : "Theo hệ thống";
+        View appearance = requireView().findViewById(R.id.cardAppearance);
+        ((TextView) appearance.findViewById(R.id.textSettingDescription)).setText(
+            theme + " · Tùy chọn màu và hiển thị");
+
+        boolean listenerEnabled = isNotificationListenerEnabled();
+        boolean postNotificationsEnabled = hasPostNotificationPermission()
+            && NotificationManagerCompat.from(requireContext()).areNotificationsEnabled();
+        boolean allPermissionsGranted = listenerEnabled && postNotificationsEnabled;
+        if (allPermissionsGranted) {
+            textNotifSummary.setText("Đã cấp đủ quyền · Sẵn sàng ghi nhận giao dịch");
+            textNotificationRowSummary.setText("Đã cấp quyền · Tùy chỉnh thông báo");
+        } else if (!listenerEnabled && !postNotificationsEnabled) {
+            textNotifSummary.setText("Cần cấp quyền đọc và đăng thông báo");
+            textNotificationRowSummary.setText("Cần cấp quyền đọc và đăng thông báo");
+        } else if (!listenerEnabled) {
+            textNotifSummary.setText("Cần cấp quyền đọc thông báo");
+            textNotificationRowSummary.setText("Cần cấp quyền đọc thông báo");
         } else {
-            textNotificationStatus.setText("✗ Chưa cấp quyền đọc thông báo");
-            textNotificationStatus.setTextColor(0xFFF44336);
+            textNotifSummary.setText("Cần cấp quyền đăng thông báo");
+            textNotificationRowSummary.setText("Cần cấp quyền đăng thông báo");
         }
+
+        layoutPermissionWarning.setVisibility(allPermissionsGranted ? View.GONE : View.VISIBLE);
+        layoutPermissionSuccess.setVisibility(allPermissionsGranted ? View.VISIBLE : View.GONE);
+        cardPermissionStatus.setCardBackgroundColor(ContextCompat.getColor(requireContext(),
+            allPermissionsGranted ? R.color.incomeContainer : R.color.warningContainer));
+    }
+
+    private boolean hasPostNotificationPermission() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+            || ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean isNotificationListenerEnabled() {
+        if (getContext() == null) return false;
+        String pkg = getContext().getPackageName();
+        String flat = Settings.Secure.getString(getContext().getContentResolver(),
+            "enabled_notification_listeners");
+        if (flat == null) return false;
+        for (String name : flat.split(":")) {
+            android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(name);
+            if (cn != null && pkg.equals(cn.getPackageName())) return true;
+        }
+        return false;
     }
 }

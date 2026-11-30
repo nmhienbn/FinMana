@@ -3,24 +3,42 @@ package com.finmana.app.data;
 import androidx.lifecycle.LiveData;
 
 import com.finmana.app.google.GoogleSheetsSync;
+import com.finmana.app.google.SplitMergeDecision;
+import com.finmana.app.notification.BudgetAlertNotifier;
+import com.finmana.app.notification.QuickNoteNotifier;
 import com.finmana.app.parser.BalanceParser;
 
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TransactionRepository {
     private final TransactionDao transactionDao;
     private final CategoryDao categoryDao;
     private final BalanceParser parser;
     private final GoogleSheetsSync sheetsSync;
+    private final QuickNoteNotifier quickNoteNotifier;
+    private final BudgetAlertNotifier budgetAlertNotifier;
+    private final CategorySuggester categorySuggester = new CategorySuggester();
+
+    public interface SyncProgress {
+        void onStep(int step, int total, String msg);
+    }
 
     public TransactionRepository(TransactionDao transactionDao, CategoryDao categoryDao,
-                                  BalanceParser parser, GoogleSheetsSync sheetsSync) {
+                                  BalanceParser parser, GoogleSheetsSync sheetsSync,
+                                  QuickNoteNotifier quickNoteNotifier,
+                                  BudgetAlertNotifier budgetAlertNotifier) {
         this.transactionDao = transactionDao;
         this.categoryDao = categoryDao;
         this.parser = parser;
         this.sheetsSync = sheetsSync;
+        this.quickNoteNotifier = quickNoteNotifier;
+        this.budgetAlertNotifier = budgetAlertNotifier;
     }
 
     public LiveData<List<MoneyTransaction>> getActiveTransactions() {
@@ -29,6 +47,10 @@ public class TransactionRepository {
 
     public LiveData<List<MoneyTransaction>> getDeletedTransactions() {
         return transactionDao.observeDeleted();
+    }
+
+    public LiveData<List<MoneyTransaction>> getDeletedParts() {
+        return transactionDao.observeDeletedParts();
     }
 
     public LiveData<List<Category>> getCategories() {
@@ -60,86 +82,282 @@ public class TransactionRepository {
         tx.rawNotification = text;
         tx.parser = parsed.parser;
         tx.fingerprint = fingerprint;
-        transactionDao.insert(tx);
+        String suggestedCategory = categorySuggester.suggest(packageName, text,
+            transactionDao.getRecentBySourceAndType(packageName, parsed.type.name()));
+        if (suggestedCategory != null) tx.category = suggestedCategory;
+        long id = transactionDao.insert(tx);
+        if (id == -1) return;
+        tx.id = id;
+        budgetAlertNotifier.checkAfterInsert(tx);
+        quickNoteNotifier.show(tx);
+    }
+
+    public long insertManual(long amount, TransactionType type, String category,
+                             String note, long occurredAt) {
+        MoneyTransaction transaction = new MoneyTransaction();
+        transaction.amount = amount;
+        transaction.type = type;
+        transaction.category = category.trim();
+        transaction.note = note == null ? "" : note.trim();
+        transaction.occurredAt = occurredAt;
+        transaction.sourcePackage = "manual";
+        transaction.sourceName = "Thủ công";
+        transaction.rawNotification = "";
+        transaction.parser = "manual";
+        transaction.fingerprint = "manual:" + transaction.syncId;
+        transaction.synced = false;
+        return transactionDao.insert(transaction);
     }
 
     public void update(MoneyTransaction transaction) {
-        transaction.synced = false;
-        transactionDao.update(transaction);
+        MoneyTransaction current = transactionDao.getById(transaction.id);
+        if (current == null) return;
+        current.note = transaction.note == null ? "" : transaction.note.trim();
+        if (!current.isSplitParent()) {
+            current.category = transaction.category == null ? current.category : transaction.category.trim();
+        }
+        current.synced = false;
+        current.localRevision++;
+        transactionDao.update(current);
+        transactionDao.markPartsEdited(current.syncId);
+    }
+
+    public void updateFinancialDetails(MoneyTransaction transaction, String note, String category,
+                                       long advancedAmount, String debtParty,
+                                       String reimbursementForSyncId, boolean internalTransfer,
+                                       String accountFrom, String accountTo) {
+        // The bottom sheet reconstructs a partial entity from Bundle arguments. Always
+        // reload the complete row so fields omitted there (and all split fields) survive.
+        MoneyTransaction current = transactionDao.getById(transaction.id);
+        if (current == null) return;
+        current.note = note == null ? "" : note.trim();
+        if (current.isSplitParent()) {
+            current.synced = false;
+            current.localRevision++;
+            transactionDao.update(current);
+            transactionDao.markPartsEdited(current.syncId);
+            return;
+        }
+        current.category = category == null ? current.category : category.trim();
+        current.internalTransfer = internalTransfer;
+        current.advancedAmount = current.type == TransactionType.EXPENSE && !internalTransfer
+            ? Math.max(0, Math.min(advancedAmount, current.amount)) : 0;
+        current.debtParty = current.advancedAmount > 0 && debtParty != null ? debtParty.trim() : "";
+        current.reimbursementForSyncId = current.type == TransactionType.INCOME && !internalTransfer
+            && reimbursementForSyncId != null ? reimbursementForSyncId.trim() : "";
+        current.accountFrom = internalTransfer && accountFrom != null ? accountFrom.trim() : "";
+        current.accountTo = internalTransfer && accountTo != null ? accountTo.trim() : "";
+        current.synced = false;
+        current.localRevision++;
+        transactionDao.update(current);
+    }
+
+    public MoneyTransaction getById(long id) {
+        return transactionDao.getById(id);
+    }
+
+    public void updateQuickNote(long id, String note, String category) {
+        MoneyTransaction current = transactionDao.getById(id);
+        if (current == null) return;
+        current.note = note == null ? "" : note.trim();
+        if (!current.isSplitParent()) current.category = category == null ? current.category : category.trim();
+        current.synced = false;
+        current.localRevision++;
+        transactionDao.update(current);
+        transactionDao.markPartsEdited(current.syncId);
+    }
+
+    public void updateNote(long id, String note) {
+        transactionDao.updateNote(id, note == null ? "" : note.trim());
+        MoneyTransaction current = transactionDao.getById(id);
+        if (current != null && current.isSplitParent()) transactionDao.markPartsEdited(current.syncId);
+    }
+
+    public void updateCategory(long id, String category) {
+        MoneyTransaction current = transactionDao.getById(id);
+        if (current == null || current.isSplitParent()) return;
+        transactionDao.updateCategory(id, category == null ? current.category : category.trim());
+    }
+
+    public List<MoneyTransaction> getParts(String parentSyncId) {
+        return transactionDao.getParts(parentSyncId);
     }
 
     public void softDelete(long id) {
-        transactionDao.softDelete(id, System.currentTimeMillis());
+        MoneyTransaction current = transactionDao.getById(id);
+        if (current == null) return;
+        transactionDao.softDeleteWithParts(current, System.currentTimeMillis());
     }
 
     public void restore(long id) {
-        transactionDao.restore(id);
+        MoneyTransaction current = transactionDao.getById(id);
+        if (current == null) return;
+        transactionDao.restoreWithParts(current);
     }
 
     public void permanentDelete(MoneyTransaction transaction) {
-        transactionDao.delete(transaction);
+        MoneyTransaction current = transactionDao.getById(transaction.id);
+        if (current == null) return;
+        transactionDao.deleteWithParts(current);
     }
 
     public void purgeOldDeleted(int daysOld) {
         long cutoff = System.currentTimeMillis() - (daysOld * 86_400_000L);
+        List<MoneyTransaction> deleted = transactionDao.getDeletedList();
+        for (MoneyTransaction parent : deleted) {
+            if (parent.deletedAt != null && parent.deletedAt < cutoff) {
+                transactionDao.deleteParts(parent.syncId);
+            }
+        }
         transactionDao.purgeOldDeleted(cutoff);
+        transactionDao.purgeOrphanParts();
     }
 
-    public SyncResult syncAll() throws Exception {
+    /** Atomically saves a split and keeps the IDs of retained parts stable. */
+    public void saveSplit(long parentId, String parentNote, List<SplitDraft> drafts) {
+        MoneyTransaction parent = transactionDao.getById(parentId);
+        if (parent == null || parent.internalTransfer || parent.isSplitPart()) return;
+        if (parent.advancedAmount > 0) {
+            boolean advanceAssigned = false;
+            for (SplitDraft draft : drafts) {
+                if (draft.advance && draft.amount > 0) advanceAssigned = true;
+            }
+            if (!advanceAssigned) {
+                throw new IllegalArgumentException("Một phần phải mang khoản chi hộ của giao dịch gốc");
+            }
+        }
+        List<MoneyTransaction> previous = transactionDao.getParts(parent.syncId);
+        Map<String, MoneyTransaction> previousById = new HashMap<>();
+        List<String> oldRepaymentTargets = new ArrayList<>();
+        oldRepaymentTargets.add(parent.syncId);
+        for (MoneyTransaction part : previous) {
+            previousById.put(part.syncId, part);
+            oldRepaymentTargets.add(part.syncId);
+        }
+        List<MoneyTransaction> changedBudgetParts = new ArrayList<>();
+
+        parent.note = parentNote == null ? "" : parentNote.trim();
+        parent.category = MoneyTransaction.SPLIT_CATEGORY;
+        parent.advancedAmount = 0;
+        parent.debtParty = "";
+        parent.reimbursementForSyncId = "";
+        parent.internalTransfer = false;
+        parent.accountFrom = "";
+        parent.accountTo = "";
+        parent.deleted = false;
+        parent.deletedAt = null;
+        parent.synced = false;
+
+        List<MoneyTransaction> parts = new ArrayList<>();
+        for (int i = 0; i < drafts.size(); i++) {
+            SplitDraft draft = drafts.get(i);
+            MoneyTransaction old = draft.syncId == null ? null : previousById.get(draft.syncId);
+            long previousAmount = old == null ? 0 : old.amount;
+            String previousCategory = old == null ? null : old.category;
+            MoneyTransaction part = old == null ? new MoneyTransaction() : old;
+            if (old == null) part.syncId = java.util.UUID.randomUUID().toString();
+            part.parentSyncId = parent.syncId;
+            part.splitPosition = i;
+            part.splitTotal = 0;
+            part.amount = Math.max(0, draft.amount);
+            part.type = parent.type;
+            part.occurredAt = parent.occurredAt;
+            part.sourcePackage = parent.sourcePackage;
+            part.sourceName = parent.sourceName;
+            part.rawNotification = "";
+            part.parser = "split";
+            part.fingerprint = "split:" + part.syncId;
+            part.synced = false;
+            part.deleted = false;
+            part.deletedAt = null;
+            part.internalTransfer = false;
+            part.accountFrom = "";
+            part.accountTo = "";
+            part.category = draft.category == null || draft.category.trim().isEmpty()
+                ? SplitSupport.UNCATEGORIZED : draft.category.trim();
+            part.note = draft.note == null ? "" : draft.note.trim();
+            long requestedAdvance = draft.advancedAmount > 0 ? draft.advancedAmount : part.amount;
+            part.advancedAmount = parent.type == TransactionType.EXPENSE && draft.advance
+                ? Math.min(part.amount, Math.max(0, requestedAdvance)) : 0;
+            part.debtParty = part.advancedAmount > 0 && draft.debtParty != null
+                ? draft.debtParty.trim() : "";
+            part.reimbursementForSyncId = parent.type == TransactionType.INCOME
+                && draft.reimbursementFor != null ? draft.reimbursementFor.trim() : "";
+            parts.add(part);
+            if (old == null || SplitSupport.budgetChanged(previousCategory, previousAmount,
+                    part.category, part.amount)) {
+                changedBudgetParts.add(part);
+            }
+        }
+        transactionDao.saveSplitWithRepayments(parent, parts, oldRepaymentTargets,
+            SplitSupport.repaymentSplitTarget(parts, parent.syncId));
+        for (MoneyTransaction part : changedBudgetParts) budgetAlertNotifier.checkAfterInsert(part);
+        quickNoteNotifier.cancel(parent.id);
+    }
+
+    public boolean unsplit(long parentId) {
+        MoneyTransaction parent = transactionDao.getById(parentId);
+        if (parent == null || !parent.isSplitParent()) return false;
+        List<MoneyTransaction> parts = transactionDao.getParts(parent.syncId);
+        String category = SplitSupport.UNCATEGORIZED;
+        long largest = -1;
+        List<String> partSyncIds = new ArrayList<>();
+        for (MoneyTransaction part : parts) {
+            partSyncIds.add(part.syncId);
+            if (part.amount > largest) {
+                largest = part.amount;
+                category = part.category;
+            }
+        }
+        SplitSupport.consolidateRepaymentDetails(parent, parts);
+        transactionDao.unsplit(parent, category, partSyncIds, true);
+        return true;
+    }
+
+    public synchronized SyncResult syncAll(SyncProgress progress) throws Exception {
+        int totalSteps = 7;
+        sheetsSync.beginSync(message -> progress.onStep(0, totalSteps, message));
+        try {
         String token = sheetsSync.token();
         SyncResult result = new SyncResult();
 
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-        for (int year = currentYear; year >= currentYear - 1; year--) {
-            boolean created = sheetsSync.ensureYearlySpreadsheet(token, year);
-            if (created) transactionDao.resetAllSynced();
+        int step = 0;
 
-            List<GoogleSheetsSync.SheetRow> sheetRows = sheetsSync.pullTransactions(token, year);
+        step++; progress.onStep(step, totalSteps, "Tạo spreadsheet năm " + currentYear + "...");
+        boolean created = sheetsSync.ensureYearlySpreadsheet(token, currentYear);
+        if (created) transactionDao.resetAllSynced();
 
-            sheetsSync.writeBackSyncIds(token, year, sheetRows);
+        step++; progress.onStep(step, totalSteps, "Kéo giao dịch năm " + currentYear + "...");
+        List<GoogleSheetsSync.SheetRow> sheetRows = sheetsSync.pullTransactions(token, currentYear);
+        sheetsSync.writeBackSyncIds(token, currentYear, sheetRows);
 
-            for (GoogleSheetsSync.SheetRow sr : sheetRows) {
-                MoneyTransaction existing = transactionDao.getBySyncId(sr.syncId);
+        step++; progress.onStep(step, totalSteps, "Gộp giao dịch năm " + currentYear + "...");
+        Map<String, String> currentSplitAliases = mergeSheetRows(sheetRows, result);
+        Map<String, String> previousSplitAliases = new LinkedHashMap<>();
+
+        List<String[]> sheetCats = sheetsSync.pullCategories(token, currentYear);
+        for (String[] cat : sheetCats) {
+            try {
+                TransactionType catType = TransactionType.valueOf(cat[1].toUpperCase());
+                Category existing = findCategory(cat[0], catType);
                 if (existing == null) {
-                    existing = findMatchingLocal(sr.amount, sr.type, sr.occurredAt, sr.sourcePackage);
+                    categoryDao.insert(new Category(cat[0], catType));
+                    result.categoriesPulled++;
                 }
-                if (existing != null) {
-                    boolean changed = false;
-                    if (!existing.syncId.equals(sr.syncId)) { existing.syncId = sr.syncId; changed = true; }
-                    if (existing.amount != sr.amount) { existing.amount = sr.amount; changed = true; }
-                    if (existing.type != sr.type) { existing.type = sr.type; changed = true; }
-                    if (!existing.category.equals(sr.category)) { existing.category = sr.category; changed = true; }
-                    if (!existing.note.equals(sr.note)) { existing.note = sr.note; changed = true; }
-                    if (!existing.sourceName.equals(sr.sourceName)) { existing.sourceName = sr.sourceName; changed = true; }
-                    if (!existing.parser.equals(sr.parser)) { existing.parser = sr.parser; changed = true; }
-                    if (!existing.sourcePackage.equals(sr.sourcePackage)) { existing.sourcePackage = sr.sourcePackage; changed = true; }
-                    if (!existing.rawNotification.equals(sr.rawNotification)) { existing.rawNotification = sr.rawNotification; changed = true; }
-                    if (changed) {
-                        existing.synced = true;
-                        transactionDao.update(existing);
-                        result.updated++;
-                    }
-                } else {
-                    MoneyTransaction tx = new MoneyTransaction();
-                    tx.syncId = sr.syncId;
-                    tx.amount = sr.amount;
-                    tx.type = sr.type;
-                    tx.occurredAt = sr.occurredAt;
-                    tx.sourcePackage = sr.sourcePackage;
-                    tx.sourceName = sr.sourceName;
-                    tx.rawNotification = sr.rawNotification;
-                    tx.note = sr.note;
-                    tx.category = sr.category;
-                    tx.parser = sr.parser;
-                    tx.fingerprint = sha256(tx.syncId);
-                    tx.synced = true;
-                    transactionDao.insert(tx);
-                    result.pulled++;
-                }
-            }
+            } catch (Exception ignored) {}
+        }
 
-            List<String[]> sheetCats = sheetsSync.pullCategories(token, year);
-            for (String[] cat : sheetCats) {
+        int prevYear = currentYear - 1;
+        List<GoogleSheetsSync.SheetRow> prevRows = new ArrayList<>();
+        step++; progress.onStep(step, totalSteps, "Kéo giao dịch năm " + prevYear + "...");
+        try {
+            sheetsSync.ensureYearlySpreadsheet(token, prevYear);
+            prevRows = sheetsSync.pullTransactions(token, prevYear);
+            sheetsSync.writeBackSyncIds(token, prevYear, prevRows);
+            previousSplitAliases = mergeSheetRows(prevRows, result);
+            List<String[]> prevCats = sheetsSync.pullCategories(token, prevYear);
+            for (String[] cat : prevCats) {
                 try {
                     TransactionType catType = TransactionType.valueOf(cat[1].toUpperCase());
                     Category existing = findCategory(cat[0], catType);
@@ -149,37 +367,289 @@ public class TransactionRepository {
                     }
                 } catch (Exception ignored) {}
             }
+        } catch (Exception e) {
+            android.util.Log.w("FinMana-Sync", "Prev year sync skipped", e);
         }
 
+        step++; progress.onStep(step, totalSteps, "Đồng bộ tách khoản...");
+        List<GoogleSheetsSync.SplitSyncRow> currentSplitRows =
+            sheetsSync.pullSplitRows(token, currentYear);
+        mergeSplitRows(currentSplitRows, currentYear, result, sheetRows, currentSplitAliases,
+            sheetsSync.getInvalidSplitParentIds(currentYear));
+        try {
+            mergeSplitRows(sheetsSync.pullSplitRows(token, prevYear), prevYear, result,
+                prevRows, previousSplitAliases, sheetsSync.getInvalidSplitParentIds(prevYear));
+        } catch (Exception e) {
+            android.util.Log.w("FinMana-Sync", "Previous-year split sync skipped", e);
+        }
+        List<MoneyTransaction> splitUnsynced = transactionDao.unsynced();
+        Map<String, List<MoneyTransaction>> desiredParts = new LinkedHashMap<>();
+        for (MoneyTransaction tx : splitUnsynced) {
+            if (!tx.deleted && !tx.isSplitPart()) {
+                desiredParts.put(tx.syncId, transactionDao.getParts(tx.syncId));
+            }
+        }
+        Map<String, String> splitAliases = new LinkedHashMap<>(previousSplitAliases);
+        splitAliases.putAll(currentSplitAliases);
+        sheetsSync.pushSplitTransactions(token, splitUnsynced, desiredParts, splitAliases);
+
+        step++; progress.onStep(step, totalSteps, "Đẩy giao dịch lên Sheet...");
         List<MoneyTransaction> unsynced = transactionDao.unsynced();
         List<MoneyTransaction> toPush = new java.util.ArrayList<>();
         for (MoneyTransaction tx : unsynced) {
             if (!tx.deleted) toPush.add(tx);
         }
         if (!toPush.isEmpty()) {
-            sheetsSync.pushTransactions(token, toPush);
-            for (MoneyTransaction tx : toPush) {
-                tx.synced = true;
-                transactionDao.update(tx);
-            }
+            // Đánh dấu synced ngay khi từng giao dịch push thành công để push dở
+            // dang (vd: hết quota giữa chừng) không phải quét lại từ đầu lần sau.
+            sheetsSync.pushTransactions(token, toPush, tx -> {
+                int marked = transactionDao.markSynced(tx.id, tx.localRevision);
+                if (marked > 0 && tx.isSplitParent()) {
+                    transactionDao.markPartsSynced(tx.syncId, tx.localRevision);
+                }
+            });
             result.pushed = toPush.size();
         }
 
+        step++; progress.onStep(step, totalSteps, "Đồng bộ danh mục...");
         List<Category> unsyncedCats = categoryDao.getAllList();
         List<Category> catsToPush = new java.util.ArrayList<>();
         for (Category cat : unsyncedCats) {
             if (!cat.synced) catsToPush.add(cat);
         }
         if (!catsToPush.isEmpty()) {
-            sheetsSync.pushCategories(token, catsToPush);
+            // The sheet is replaced as a whole, so always send the complete list.
+            sheetsSync.pushCategories(token, unsyncedCats);
             for (Category cat : catsToPush) {
                 categoryDao.markSynced(cat.name, cat.typeStr);
             }
             result.categoriesPushed = catsToPush.size();
         }
+        sheetsSync.pushHelper(token, categoryDao.getAllList(), transactionDao.getActiveList());
 
         purgeOldDeleted(30);
+        progress.onStep(0, totalSteps, sheetsSync.getSyncStats().summary());
         return result;
+        } finally {
+            sheetsSync.endSync();
+        }
+    }
+
+    /** Returns old split-parent IDs mapped to IDs adopted from matching month rows. */
+    private Map<String, String> mergeSheetRows(List<GoogleSheetsSync.SheetRow> rows,
+                                               SyncResult result) {
+        Map<String, String> splitAliases = new LinkedHashMap<>();
+        // Local rows that some Sheet row references by its own syncId must never be "matched"
+        // by a different Sheet row (that caused syncIds to flip-flop on every sync and hid
+        // real transactions with the same amount on the same day).
+        java.util.Set<String> claimed = new java.util.HashSet<>();
+        for (GoogleSheetsSync.SheetRow sr : rows) {
+            if (sr.syncId != null && !sr.syncId.isEmpty()) claimed.add(sr.syncId);
+        }
+        for (GoogleSheetsSync.SheetRow sr : rows) {
+            MoneyTransaction existing = transactionDao.getBySyncId(sr.syncId);
+            if (existing == null) {
+                existing = findMatchingLocal(sr.amount, sr.type, sr.occurredAt, claimed);
+                if (existing != null) claimed.add(existing.syncId);
+            }
+            if (existing != null) {
+                boolean split = existing.isSplitParent();
+                if (split && !existing.syncId.equals(sr.syncId)) {
+                    String oldSyncId = existing.syncId;
+                    transactionDao.rekeySplitParent(existing, sr.syncId, sr.split);
+                    splitAliases.put(oldSyncId, sr.syncId);
+                }
+                // A pending local edit wins over the remote copy and is pushed later.
+                if (!existing.synced) {
+                    if (!existing.syncId.equals(sr.syncId) && !split) {
+                        existing.syncId = sr.syncId;
+                        transactionDao.update(existing);
+                    }
+                    continue;
+                }
+                String difference = MergeFieldComparator.firstDifference(existing, sr, split);
+                boolean changed = difference != null;
+                boolean amountChanged = existing.amount != sr.amount;
+                if (!existing.syncId.equals(sr.syncId) && !split) existing.syncId = sr.syncId;
+                if (amountChanged) existing.amount = sr.amount;
+                // The Sheet is the source of truth for synced rows, including the time
+                // (Sheet times have second precision, so ignore sub-second differences).
+                boolean pushPreciseTime = false;
+                if (!split && MergeFieldComparator.sheetTimeDiffers(existing.occurredAt, sr.occurredAt)) {
+                    existing.occurredAt = sr.occurredAt;
+                } else if (!split && Math.abs(existing.occurredAt - sr.occurredAt) >= 1000) {
+                    // Sheet only has the date (00:00:00): keep the precise local time and
+                    // write it back to the Sheet on the push step of this sync.
+                    pushPreciseTime = true;
+                }
+                if (existing.type != sr.type) existing.type = sr.type;
+                if (!split) {
+                    if (!existing.category.equals(sr.category)) existing.category = sr.category;
+                    if (!existing.note.equals(sr.note)) existing.note = sr.note;
+                    if (!existing.sourceName.equals(sr.sourceName)) existing.sourceName = sr.sourceName;
+                    if (!existing.parser.equals(sr.parser)) existing.parser = sr.parser;
+                    if (!existing.sourcePackage.equals(sr.sourcePackage)) existing.sourcePackage = sr.sourcePackage;
+                    if (!existing.rawNotification.equals(sr.rawNotification)) existing.rawNotification = sr.rawNotification;
+                    if (existing.advancedAmount != sr.advancedAmount) existing.advancedAmount = sr.advancedAmount;
+                    if (!existing.debtParty.equals(sr.debtParty)) existing.debtParty = sr.debtParty;
+                    if (!existing.reimbursementForSyncId.equals(sr.reimbursementForSyncId)) {
+                        existing.reimbursementForSyncId = sr.reimbursementForSyncId;
+                    }
+                    if (existing.internalTransfer != sr.internalTransfer) {
+                        existing.internalTransfer = sr.internalTransfer;
+                    }
+                    if (!existing.accountFrom.equals(sr.accountFrom)) existing.accountFrom = sr.accountFrom;
+                    if (!existing.accountTo.equals(sr.accountTo)) existing.accountTo = sr.accountTo;
+                }
+                if (pushPreciseTime) {
+                    existing.synced = false;
+                    existing.localRevision++;
+                    transactionDao.update(existing);
+                    continue;
+                }
+                if (changed) {
+                    existing.synced = true;
+                    transactionDao.update(existing);
+                    if (split && amountChanged) {
+                        transactionDao.recomputeSplitTotal(existing.syncId);
+                        long allocated = 0;
+                        for (MoneyTransaction part : transactionDao.getParts(existing.syncId)) {
+                            allocated += part.amount;
+                        }
+                        existing.splitTotal = allocated;
+                    }
+                    result.markUpdated(existing.syncId, difference);
+                }
+            } else {
+                MoneyTransaction tx = new MoneyTransaction();
+                tx.syncId = sr.syncId;
+                tx.amount = sr.amount;
+                tx.type = sr.type;
+                tx.occurredAt = sr.occurredAt;
+                tx.sourcePackage = sr.sourcePackage;
+                tx.sourceName = sr.sourceName;
+                tx.rawNotification = sr.rawNotification;
+                tx.note = sr.note;
+                tx.category = sr.category;
+                tx.parser = sr.parser;
+                tx.fingerprint = sha256(tx.syncId);
+                tx.synced = true;
+                tx.advancedAmount = sr.advancedAmount;
+                tx.debtParty = sr.debtParty;
+                tx.reimbursementForSyncId = sr.reimbursementForSyncId;
+                tx.internalTransfer = sr.internalTransfer;
+                tx.accountFrom = sr.accountFrom;
+                tx.accountTo = sr.accountTo;
+                long insertedId = transactionDao.insert(tx);
+                if (insertedId == -1) {
+                    // The fingerprint can already belong to an older local row (e.g. one whose
+                    // syncId was rewritten by an earlier sync); use a distinct one instead of
+                    // silently dropping a real transaction.
+                    tx.fingerprint = sha256("sheet-row|" + tx.syncId + "|" + tx.occurredAt);
+                    insertedId = transactionDao.insert(tx);
+                }
+                if (insertedId != -1) result.pulled++;
+            }
+        }
+        return splitAliases;
+    }
+
+    private void mergeSplitRows(List<GoogleSheetsSync.SplitSyncRow> rows, int year,
+                                SyncResult result, List<GoogleSheetsSync.SheetRow> monthRows,
+                                Map<String, String> splitAliases,
+                                java.util.Set<String> invalidParentIds) {
+        Map<String, List<MoneyTransaction>> remoteByParent = new LinkedHashMap<>();
+        java.util.Set<String> invalid = new java.util.LinkedHashSet<>(invalidParentIds);
+        for (String oldId : invalidParentIds) {
+            String newId = splitAliases.get(oldId);
+            if (newId != null) invalid.add(newId);
+        }
+        for (GoogleSheetsSync.SplitSyncRow row : rows) {
+            MoneyTransaction part = row.transaction;
+            String parentId = splitAliases.getOrDefault(part.parentSyncId, part.parentSyncId);
+            part.parentSyncId = parentId;
+            remoteByParent.computeIfAbsent(parentId, ignored -> new ArrayList<>()).add(part);
+        }
+        for (List<MoneyTransaction> parts : remoteByParent.values()) {
+            parts.sort((a, b) -> Integer.compare(a.splitPosition, b.splitPosition));
+        }
+        Map<String, GoogleSheetsSync.SheetRow> monthByParent = new HashMap<>();
+        for (GoogleSheetsSync.SheetRow row : monthRows) monthByParent.put(row.syncId, row);
+
+        java.util.Set<String> parentsToCheck = new java.util.LinkedHashSet<>(remoteByParent.keySet());
+        Calendar start = Calendar.getInstance();
+        start.clear();
+        start.set(year, Calendar.JANUARY, 1);
+        Calendar end = (Calendar) start.clone();
+        end.add(Calendar.YEAR, 1);
+        for (MoneyTransaction local : transactionDao.getByTimeRange(
+                start.getTimeInMillis(), end.getTimeInMillis())) {
+            if (local.isSplitParent() && local.synced) parentsToCheck.add(local.syncId);
+        }
+
+        for (String parentId : parentsToCheck) {
+            if (invalid.contains(parentId)) {
+                android.util.Log.w("FinMana-Sync", "Bỏ merge split có dòng lỗi: " + parentId);
+                continue;
+            }
+            MoneyTransaction parent = transactionDao.getBySyncId(parentId);
+            if (parent == null) continue;
+            List<MoneyTransaction> remote = remoteByParent.get(parentId);
+            List<MoneyTransaction> localParts = transactionDao.getParts(parent.syncId);
+            int remoteCount = remote == null ? 0 : remote.size();
+            GoogleSheetsSync.SheetRow monthRow = monthByParent.get(parentId);
+            // Missing month rows are treated conservatively as still split.
+            boolean remoteStillSplit = monthRow == null || monthRow.split;
+            boolean differs = remoteCount > 0
+                && !MergeFieldComparator.sameSplitParts(localParts, remote);
+            SplitMergeDecision action = SplitMergeDecision.decide(true, parent.synced,
+                parent.isSplitParent(), remoteCount, remoteStillSplit, differs);
+            if (action == SplitMergeDecision.LOCAL_WINS
+                    || action == SplitMergeDecision.NO_CHANGE
+                    || action == SplitMergeDecision.SKIP) continue;
+            if (action == SplitMergeDecision.MARK_UNSYNCED) {
+                transactionDao.markSplitForPush(parent);
+                continue;
+            }
+            if (action == SplitMergeDecision.UNSPLIT_LOCAL) {
+                List<String> partIds = new ArrayList<>();
+                for (MoneyTransaction part : localParts) partIds.add(part.syncId);
+                SplitSupport.consolidateRepaymentDetails(parent, localParts);
+                parent.synced = true;
+                String category = monthRow == null ? SplitSupport.UNCATEGORIZED : monthRow.category;
+                transactionDao.unsplit(parent, category, partIds, false);
+                result.markUpdated(parent.syncId);
+                continue;
+            }
+
+            parent.category = MoneyTransaction.SPLIT_CATEGORY;
+            parent.advancedAmount = 0;
+            parent.debtParty = "";
+            parent.reimbursementForSyncId = "";
+            parent.internalTransfer = false;
+            parent.accountFrom = "";
+            parent.accountTo = "";
+            parent.synced = true;
+            for (MoneyTransaction part : remote) {
+                part.type = parent.type;
+                part.occurredAt = parent.occurredAt;
+                part.sourcePackage = parent.sourcePackage;
+                part.sourceName = parent.sourceName;
+                part.rawNotification = "";
+                part.parser = "split";
+                part.fingerprint = "split:" + part.syncId;
+                part.parentSyncId = parent.syncId;
+                part.synced = true;
+                part.deleted = false;
+                part.deletedAt = null;
+                part.internalTransfer = false;
+                part.splitTotal = 0;
+                part.id = 0;
+            }
+            transactionDao.replaceSplit(parent, remote);
+            transactionDao.setPartsSynced(parent.syncId, true);
+            result.markUpdated(parent.syncId);
+        }
     }
 
     private Category findCategory(String name, TransactionType type) {
@@ -190,16 +660,33 @@ public class TransactionRepository {
         return null;
     }
 
-    private MoneyTransaction findMatchingLocal(long amount, TransactionType type, long occurredAt, String sourcePackage) {
-        long dayStart = occurredAt - (occurredAt % 86400000);
-        long dayEnd = dayStart + 86400000;
-        List<MoneyTransaction> candidates = transactionDao.getByTimeRange(dayStart, dayEnd);
-        for (MoneyTransaction tx : candidates) {
-            if (tx.amount == amount && tx.type == type && !tx.sourcePackage.equals("sheet")) {
-                return tx;
+    /**
+     * Finds an unsynced-by-id local copy of a Sheet row: same amount and type, same calendar day
+     * in Vietnam time, not claimed by another Sheet row, closest in time.
+     */
+    private MoneyTransaction findMatchingLocal(long amount, TransactionType type, long occurredAt,
+                                               java.util.Set<String> claimed) {
+        java.util.Calendar day = java.util.Calendar.getInstance(
+            java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+        day.setTimeInMillis(occurredAt);
+        day.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        day.set(java.util.Calendar.MINUTE, 0);
+        day.set(java.util.Calendar.SECOND, 0);
+        day.set(java.util.Calendar.MILLISECOND, 0);
+        long dayStart = day.getTimeInMillis();
+        long dayEnd = dayStart + 86_400_000L;
+        MoneyTransaction best = null;
+        for (MoneyTransaction tx : transactionDao.getByTimeRange(dayStart, dayEnd)) {
+            if (tx.amount != amount || tx.type != type || tx.isSplitPart()
+                    || tx.sourcePackage.equals("sheet") || claimed.contains(tx.syncId)) {
+                continue;
+            }
+            if (best == null || Math.abs(tx.occurredAt - occurredAt)
+                    < Math.abs(best.occurredAt - occurredAt)) {
+                best = tx;
             }
         }
-        return null;
+        return best;
     }
 
     private String sha256(String value) {
@@ -219,6 +706,24 @@ public class TransactionRepository {
         public int updated = 0;
         public int categoriesPushed = 0;
         public int categoriesPulled = 0;
+        private final java.util.Set<String> updatedIds = new java.util.LinkedHashSet<>();
+
+        /** syncId prefix + first differing field, so the sync report can explain each update. */
+        public final java.util.List<String> updateDetails = new java.util.ArrayList<>();
+
+        public void markUpdated(String syncId) {
+            markUpdated(syncId, null);
+        }
+
+        public void markUpdated(String syncId, String field) {
+            if (syncId != null && updatedIds.add(syncId)) {
+                updated++;
+                if (field != null && updateDetails.size() < 10) {
+                    String shortId = syncId.length() > 8 ? syncId.substring(0, 8) : syncId;
+                    updateDetails.add(shortId + ": " + field);
+                }
+            }
+        }
 
         public String summary() {
             StringBuilder sb = new StringBuilder();
@@ -230,6 +735,9 @@ public class TransactionRepository {
             if (updated > 0) {
                 if (sb.length() > 0) sb.append(", ");
                 sb.append("Cập nhật ").append(updated).append(" gd");
+                if (!updateDetails.isEmpty()) {
+                    sb.append(" (").append(String.join("; ", updateDetails)).append(")");
+                }
             }
             if (categoriesPulled > 0) {
                 if (sb.length() > 0) sb.append(", ");

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_primary">#D0BCFF</color>
+    <color name="purple_onPrimary">#381E72</color>
+    <color name="purple_primaryContainer">#4F378B</color>
+    <color name="purple_onPrimaryContainer">#EADDFF</color>
+    <color name="purple_secondary">#CCC2DC</color>
+    <color name="purple_onSecondary">#332D41</color>
+    <color name="purple_secondaryContainer">#4A4458</color>
+    <color name="purple_onSecondaryContainer">#E8DEF8</color>
+    <color name="purple_tertiary">#EFB8C8</color>
+    <color name="purple_onTertiary">#492532</color>
+    <color name="purple_tertiaryContainer">#633B48</color>
+    <color name="purple_onTertiaryContainer">#FFD9E2</color>
+    <color name="purple_error">#FF9C90</color>
+    <color name="purple_onError">#690005</color>
+    <color name="purple_errorContainer">#47201C</color>
+    <color name="purple_onErrorContainer">#FCE4E1</color>
+    <color name="purple_background">#141118</color>
+    <color name="purple_onBackground">#E8E1EC</color>
+    <color name="purple_surface">#1B1820</color>
+    <color name="purple_onSurface">#E8E1EC</color>
+    <color name="purple_surfaceVariant">#49454F</color>
+    <color name="purple_onSurfaceVariant">#CAC4D0</color>
+    <color name="purple_surfaceContainerLowest">#0F0C13</color>
+    <color name="purple_surfaceContainerLow">#17141D</color>
+    <color name="purple_surfaceContainer">#201C26</color>
+    <color name="purple_surfaceContainerHigh">#29242F</color>
+    <color name="purple_surfaceContainerHighest">#332D3A</color>
+    <color name="purple_outline">#938F99</color>
+    <color name="purple_outlineVariant">#37313F</color>
+    <color name="purple_inverseSurface">#E8E1EC</color>
+    <color name="purple_inverseOnSurface">#1D1922</color>
+    <color name="purple_inversePrimary">#6B52A6</color>
+    <color name="purple_surfaceTint">#D0BCFF</color>
+</resources>
