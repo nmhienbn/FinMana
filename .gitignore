@@ -37,3 +37,4 @@ config.toml
 error_log.txt
 hs_err_pid*.log
 replay_pid*.log
+tools/generate_historical_excel.py
