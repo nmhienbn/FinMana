@@ -58,6 +58,17 @@
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <activity
+            android:name=".ShareBillActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinMana.Settings"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity
+            android:name=".DebtListActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinMana.Settings"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
             android:name=".notification.QuickNoteActivity"
             android:excludeFromRecents="true"
             android:exported="false"

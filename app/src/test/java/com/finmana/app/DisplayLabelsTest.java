@@ -16,6 +16,7 @@ public class DisplayLabelsTest {
         labels.put(R.string.purpose_regular, "Regular income/expense");
         labels.put(R.string.purpose_advance, "Advance / split bill");
         labels.put(R.string.purpose_reimbursement, "Reimbursement");
+        labels.put(R.string.purpose_payable_repayment, "Repay debt");
         labels.put(R.string.purpose_internal_transfer, "Internal transfer");
         labels.put(R.string.purpose_split, "Split transaction");
         return resourceId -> labels.containsKey(resourceId)
@@ -25,7 +26,7 @@ public class DisplayLabelsTest {
     @Test
     public void everyPurposeDisplaySelectionRoundTripsToCanonicalValue() {
         String[] expectedCanonicalValues = {
-            "Thu/chi thông thường", "Ứng hộ / chia bill", "Tiền hoàn ứng",
+            "Thu/chi thông thường", "Ứng hộ / chia bill", "Tiền hoàn ứng", "Trả nợ",
             "Chuyển khoản nội bộ", "Tách khoản"
         };
         List<DisplayLabels.PurposeOption> options = DisplayLabels.purposes(englishResources());

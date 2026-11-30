@@ -12,13 +12,17 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.finmana.app.DisplayLabels;
+import com.finmana.app.EditTransactionBottomSheet;
+import com.finmana.app.CounterpartyExtractor;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.MoneyFormat;
 import com.finmana.app.R;
 import com.finmana.app.SplitTransactionActivity;
+import com.finmana.app.ShareBillActivity;
 import com.finmana.app.ThemeHelper;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.RepaymentAllocator;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
@@ -41,6 +45,7 @@ public class QuickNoteActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private long transactionId;
     private MoneyTransaction transaction;
+    private RepaymentAllocator.MatchSuggestion repaymentSuggestion;
     private List<String> categoryNames = new ArrayList<>();
 
     private TextView textAmount;
@@ -89,6 +94,17 @@ public class QuickNoteActivity extends AppCompatActivity {
                 .putExtra(SplitTransactionActivity.EXTRA_TRANSACTION_ID, transactionId));
             finish();
         });
+        findViewById(R.id.buttonQuickNoteShareBill).setOnClickListener(v -> {
+            startActivity(new android.content.Intent(this, ShareBillActivity.class)
+                .putExtra(ShareBillActivity.EXTRA_TRANSACTION_ID, transactionId));
+            finish();
+        });
+        findViewById(R.id.buttonQuickNoteRepaymentConfirm).setOnClickListener(v -> confirmRepayment());
+        findViewById(R.id.buttonQuickNoteRepaymentEdit).setOnClickListener(v -> {
+            if (transaction == null) return;
+            EditTransactionBottomSheet.newInstance(transaction)
+                .show(getSupportFragmentManager(), "quick_note_repayment");
+        });
 
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
             | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -112,6 +128,10 @@ public class QuickNoteActivity extends AppCompatActivity {
                     orderedNames.add(category.name);
                 }
             }
+            RepaymentAllocator.MatchSuggestion suggestion = loaded == null ? null
+                : RepaymentAllocator.suggestMatch(
+                    CounterpartyExtractor.extract(loaded.rawNotification), loaded.type,
+                    app.getDatabase().transactionDao().getActiveList());
             List<String> names = new ArrayList<>(orderedNames);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -121,6 +141,7 @@ public class QuickNoteActivity extends AppCompatActivity {
                     return;
                 }
                 transaction = loaded;
+                repaymentSuggestion = loaded.isRepayment() ? null : suggestion;
                 categoryNames = names;
                 bindTransaction();
             });
@@ -129,7 +150,10 @@ public class QuickNoteActivity extends AppCompatActivity {
 
     private void bindTransaction() {
         findViewById(R.id.buttonQuickNoteSplit).setVisibility(
-            transaction.internalTransfer ? View.GONE : View.VISIBLE);
+            transaction.internalTransfer || transaction.isPayable() ? View.GONE : View.VISIBLE);
+        findViewById(R.id.buttonQuickNoteShareBill).setVisibility(
+            transaction.type == TransactionType.EXPENSE && !transaction.internalTransfer
+                && !transaction.isPayable() ? View.VISIBLE : View.GONE);
         boolean income = transaction.type == TransactionType.INCOME;
         textAmount.setText(MoneyFormat.signed(transaction.amount, income));
         textAmount.setTextColor(ContextCompat.getColor(this,
@@ -142,6 +166,20 @@ public class QuickNoteActivity extends AppCompatActivity {
             DisplayLabels.sourceName(this, transaction.sourceName), time));
         editNote.setText(transaction.note);
         editNote.setSelection(editNote.length());
+        View suggestionCard = findViewById(R.id.cardQuickNoteRepayment);
+        suggestionCard.setVisibility(repaymentSuggestion == null ? View.GONE : View.VISIBLE);
+        if (repaymentSuggestion != null) {
+            String bill = getString(R.string.debt_list_title);
+            if (!repaymentSuggestion.openDebts.isEmpty()
+                    && repaymentSuggestion.openDebts.get(0).source != null) {
+                MoneyTransaction source = repaymentSuggestion.openDebts.get(0).source;
+                bill = source.note.isEmpty() ? DisplayLabels.category(this, source.category) : source.note;
+            }
+            ((TextView) findViewById(R.id.textQuickNoteRepayment)).setText(getString(
+                transaction.type == TransactionType.INCOME ? R.string.repayment_suggestion_receivable
+                    : R.string.repayment_suggestion_payable,
+                repaymentSuggestion.counterparty, bill));
+        }
         textRawNotification.setText(transaction.rawNotification);
         buttonRawNotification.setVisibility(transaction.rawNotification.isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -176,6 +214,30 @@ public class QuickNoteActivity extends AppCompatActivity {
         textRawNotification.setVisibility(showing ? View.GONE : View.VISIBLE);
         buttonRawNotification.setText(showing ? R.string.show_raw_notification
             : R.string.hide_raw_notification);
+    }
+
+    private void confirmRepayment() {
+        if (transaction == null || repaymentSuggestion == null) return;
+        findViewById(R.id.buttonQuickNoteRepaymentConfirm).setEnabled(false);
+        RepaymentAllocator.Result result = RepaymentAllocator.allocate(transaction.type,
+            transaction.amount, repaymentSuggestion.openDebts);
+        executor.execute(() -> {
+            try {
+                ((FinManaApplication) getApplication()).getRepository()
+                    .applyRepayment(transactionId, result);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, R.string.repayment_applied, Toast.LENGTH_SHORT).show();
+                    QuickNoteNotifier.cancel(this, transactionId);
+                    finish();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    findViewById(R.id.buttonQuickNoteRepaymentConfirm).setEnabled(true);
+                    Toast.makeText(this, R.string.repayment_apply_error, Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
     }
 
     private void save() {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/chipShareBillPerson"
+        style="@style/Widget.Material3.Chip.Assist"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        app:closeIconVisible="true" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/inputShareBillPersonAmount"
+        style="?attr/textInputOutlinedStyle"
+        android:layout_width="132dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:hint="@string/amount_hint"
+        app:suffixText="@string/amount_suffix_dong">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/editShareBillPersonAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="0123456789."
+            android:fontFeatureSettings="tnum"
+            android:inputType="numberDecimal"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

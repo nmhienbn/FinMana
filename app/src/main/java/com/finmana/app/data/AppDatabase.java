@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(
     entities = {MoneyTransaction.class, ParsePattern.class, Category.class, ExcludedApp.class, Budget.class},
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -61,6 +61,16 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final String MIGRATION_7_8_SQL =
+        "ALTER TABLE transactions ADD COLUMN debtKind TEXT NOT NULL DEFAULT ''";
+
+    static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL(MIGRATION_7_8_SQL);
+        }
+    };
+
     public static AppDatabase create(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -69,7 +79,8 @@ public abstract class AppDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         AppDatabase.class,
                         "finmana.db"
-                    ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+                        MIGRATION_7_8)
                     .allowMainThreadQueries()
                     .build();
                 }

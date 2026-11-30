@@ -12,11 +12,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure JVM diff between the split rows currently in an A:K tab and desired
+ * Pure JVM diff between the split rows currently in an A:L tab and desired
  * local parts. Rows are matched by part id (column G), not by position.
  */
 public final class SplitSheetPlanner {
-    public static final int COLUMN_COUNT = 11;
+    public static final int COLUMN_COUNT = 12;
     public static final int COL_TIME = 0;
     public static final int COL_TYPE = 1;
     public static final int COL_AMOUNT = 2;
@@ -28,10 +28,11 @@ public final class SplitSheetPlanner {
     public static final int COL_ADVANCE = 8;
     public static final int COL_DEBT_PARTY = 9;
     public static final int COL_REIMBURSEMENT_FOR = 10;
+    public static final int COL_DEBT_KIND = 11;
 
     public enum OperationType { UPDATE, APPEND, REMOVE }
 
-    /** A raw A:K row together with its one-based spreadsheet row number. */
+    /** A raw A:L row together with its one-based spreadsheet row number. */
     public static final class ExistingRow {
         public final int sheetRowNumber;
         public final List<Object> values;
@@ -62,7 +63,7 @@ public final class SplitSheetPlanner {
         public final String partSyncId;
         /** One-based existing row for UPDATE/REMOVE; zero for APPEND. */
         public final int sheetRowNumber;
-        /** A:K values for UPDATE/APPEND; eleven blanks for non-table REMOVE. */
+        /** A:L values for UPDATE/APPEND; twelve blanks for non-table REMOVE. */
         public final List<Object> values;
         /** True when REMOVE should physically delete the grid row (table mode). */
         public final boolean deleteRow;
@@ -188,7 +189,7 @@ public final class SplitSheetPlanner {
         return new Plan(updates, appends, removals, tableMode);
     }
 
-    /** Canonical A:K representation for one desired split part. */
+    /** Canonical A:L representation for one desired split part. */
     public static List<Object> rowFor(MoneyTransaction part) {
         if (part == null) throw new IllegalArgumentException("Split part is required");
         List<Object> row = new ArrayList<>(COLUMN_COUNT);
@@ -200,9 +201,10 @@ public final class SplitSheetPlanner {
         row.add(text(part.parentSyncId));
         row.add(text(part.syncId));
         row.add(part.splitPosition + 1);
-        row.add(part.isAdvance());
+        row.add(part.advancedAmount);
         row.add(text(part.debtParty));
         row.add(text(part.reimbursementForSyncId));
+        row.add(text(part.debtKind));
         return row;
     }
 
@@ -236,8 +238,13 @@ public final class SplitSheetPlanner {
         for (int column = 0; column < COLUMN_COUNT; column++) {
             Object before = cell(existing, column);
             Object after = desired.get(column);
-            if (after instanceof Boolean) {
-                if (asBoolean(before) != ((Boolean) after)) return false;
+            if (column == COL_ADVANCE) {
+                long oldAmount = amountAt(existing);
+                long newAmount = amountAt(desired);
+                if (GoogleSheetsUtils.parseAdvancedAmount(before, oldAmount)
+                        != GoogleSheetsUtils.parseAdvancedAmount(after, newAmount)) {
+                    return false;
+                }
             } else if (after instanceof Number) {
                 if (!sameNumber(before, (Number) after)) return false;
             } else if (!text(before).equals(text(after))) {
@@ -245,6 +252,11 @@ public final class SplitSheetPlanner {
             }
         }
         return true;
+    }
+
+    private static long amountAt(List<?> row) {
+        Long amount = GoogleSheetsUtils.parseVndAmount(cell(row, COL_AMOUNT));
+        return amount == null ? 0 : amount;
     }
 
     private static boolean sameNumber(Object value, Number expected) {
@@ -261,14 +273,6 @@ public final class SplitSheetPlanner {
         }
         return Double.isFinite(actual)
             && Double.compare(actual, expected.doubleValue()) == 0;
-    }
-
-    private static boolean asBoolean(Object value) {
-        if (value instanceof Boolean) return (Boolean) value;
-        if (value instanceof Number) return ((Number) value).doubleValue() != 0;
-        String normalized = text(value);
-        return normalized.equalsIgnoreCase("true")
-            || normalized.equalsIgnoreCase("yes") || normalized.equals("1");
     }
 
     private static Object cell(List<?> row, int column) {

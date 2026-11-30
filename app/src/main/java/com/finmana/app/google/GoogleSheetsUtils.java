@@ -89,6 +89,20 @@ public final class GoogleSheetsUtils {
         }
     }
 
+    /**
+     * Reads a split advance, including legacy boolean cells where TRUE meant the full part.
+     * Numeric and formatted numeric cells retain their exact VND amount.
+     */
+    public static long parseAdvancedAmount(Object value, long partAmount) {
+        long fullAmount = Math.max(0, partAmount);
+        if (value instanceof Boolean) return (Boolean) value ? fullAmount : 0;
+        String text = value == null ? "" : value.toString().trim();
+        if (text.equalsIgnoreCase("true") || text.equalsIgnoreCase("yes")) return fullAmount;
+        if (text.isEmpty() || text.equalsIgnoreCase("false") || text.equalsIgnoreCase("no")) return 0;
+        Long amount = parseVndAmount(value);
+        return amount == null ? 0 : Math.max(0, Math.min(amount, fullAmount));
+    }
+
     /** A transport-independent representation used to build both CellData and ValueRange rows. */
     public static final class CellValue {
         public final boolean number;
@@ -112,7 +126,7 @@ public final class GoogleSheetsUtils {
 
     /** One canonical transaction row builder for table append, typed update, and values fallback. */
     public static List<CellValue> buildCellDataRow(MoneyTransaction tx, String timeZone) {
-        List<CellValue> row = new ArrayList<>(17);
+        List<CellValue> row = new ArrayList<>(18);
         row.add(CellValue.number(millisToDateSerial(tx.occurredAt, timeZone)));
         row.add(CellValue.text(tx.type.name()));
         row.add(CellValue.number(tx.amount));
@@ -130,6 +144,7 @@ public final class GoogleSheetsUtils {
         row.add(CellValue.text(tx.accountFrom));
         row.add(CellValue.text(tx.accountTo));
         row.add(CellValue.text(transactionPurpose(tx)));
+        row.add(CellValue.text(tx.debtKind));
         return row;
     }
 
@@ -142,7 +157,7 @@ public final class GoogleSheetsUtils {
     }
 
     /**
-     * Converts the planner's domain A:K values to typed Sheets cells. Column A
+     * Converts the planner's domain A:L values to typed Sheets cells. Column A
      * is still an epoch-millis value here; the transport writes it as a date serial.
      */
     public static List<CellValue> buildSplitCellDataRow(List<?> values, String timeZone) {
@@ -156,9 +171,10 @@ public final class GoogleSheetsUtils {
         row.add(CellValue.text(text(values, 5)));
         row.add(CellValue.text(text(values, 6)));
         row.add(CellValue.number(number(values, 7).doubleValue()));
-        row.add(CellValue.text(asBoolean(value(values, 8)) ? "TRUE" : ""));
+        row.add(CellValue.number(parseAdvancedAmount(value(values, 8), number(values, 2).longValue())));
         row.add(CellValue.text(text(values, 9)));
         row.add(CellValue.text(text(values, 10)));
+        row.add(CellValue.text(text(values, 11)));
         return row;
     }
 
@@ -177,13 +193,6 @@ public final class GoogleSheetsUtils {
     private static String text(List<?> row, int column) {
         Object value = value(row, column);
         return value == null ? "" : value.toString();
-    }
-
-    private static boolean asBoolean(Object value) {
-        if (value instanceof Boolean) return (Boolean) value;
-        if (value instanceof Number) return ((Number) value).doubleValue() != 0;
-        String text = value == null ? "" : value.toString().trim();
-        return text.equalsIgnoreCase("true") || text.equalsIgnoreCase("yes") || text.equals("1");
     }
 
     /** Zero-based, end-exclusive block of spreadsheet grid rows. */

@@ -1,6 +1,8 @@
 package com.finmana.app;
 
 import android.app.Application;
+import android.content.Context;
+import android.util.Log;
 
 import com.finmana.app.data.AppDatabase;
 import com.finmana.app.data.Category;
@@ -69,11 +71,25 @@ public class FinManaApplication extends Application {
     public void onCreate() {
         super.onCreate();
         ThemeHelper.applyTheme(this);
+        seedCategoriesIfNeeded();
+        if (BuildConfig.DEMO_MODE) {
+            seedDemoData();
+            return;
+        }
         QuickNoteNotifier.createNotificationChannel(this);
         NoteReminderWorker.createNotificationChannel(this);
         BudgetAlertNotifier.createNotificationChannel(this);
         NoteReminderWorker.schedule(this);
-        seedCategoriesIfNeeded();
+    }
+
+    private void seedDemoData() {
+        try {
+            Class.forName("com.finmana.app.demo.DemoDataSeeder")
+                .getMethod("seed", Context.class).invoke(null, this);
+        } catch (ReflectiveOperationException e) {
+            Log.e("FinMana-Demo", "Unable to seed demo data", e);
+            throw new IllegalStateException("Demo data seeder is unavailable", e);
+        }
     }
 
     private void seedCategoriesIfNeeded() {

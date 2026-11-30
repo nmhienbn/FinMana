@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
+import com.finmana.app.BuildConfig;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.data.ExcludedAppDao;
 import com.finmana.app.data.TransactionRepository;
@@ -23,7 +24,7 @@ public class BalanceNotificationListener extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        if (sbn.getPackageName().equals(getPackageName())) return;
+        if (BuildConfig.DEMO_MODE || sbn.getPackageName().equals(getPackageName())) return;
         refreshExcludedIfNeeded();
         if (excludedPackages.contains(sbn.getPackageName())) return;
         var extras = sbn.getNotification().extras;

@@ -17,6 +17,11 @@ import androidx.room.PrimaryKey;
 public class MoneyTransaction implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
     public static final String SPLIT_CATEGORY = "Nhiều danh mục";
+    public static final String DEBT_KIND_NONE = "";
+    /** Someone else paid this manual expense on the user's behalf. */
+    public static final String DEBT_KIND_PAYABLE_PAID_FOR_ME = "PAYABLE_PAID_FOR_ME";
+    /** A manually recorded cash loan received by the user; not reportable income. */
+    public static final String DEBT_KIND_PAYABLE_LOAN = "PAYABLE_LOAN";
 
     @PrimaryKey(autoGenerate = true)
     public long id;
@@ -47,9 +52,12 @@ public class MoneyTransaction implements java.io.Serializable {
     public long advancedAmount;
     @NonNull
     public String debtParty;
-    /** syncId of the original expense when this income is a reimbursement. */
+    /** syncId of the source debt when this row is an incoming or outgoing repayment. */
     @NonNull
     public String reimbursementForSyncId;
+    /** Empty for ordinary/receivable rows; identifies a manually recorded payable. */
+    @NonNull
+    public String debtKind;
     /** Transfer between accounts owned by the user; excluded from income/expense. */
     public boolean internalTransfer;
     @NonNull
@@ -80,6 +88,7 @@ public class MoneyTransaction implements java.io.Serializable {
         this.advancedAmount = 0;
         this.debtParty = "";
         this.reimbursementForSyncId = "";
+        this.debtKind = DEBT_KIND_NONE;
         this.internalTransfer = false;
         this.accountFrom = "";
         this.accountTo = "";
@@ -97,6 +106,20 @@ public class MoneyTransaction implements java.io.Serializable {
         return type == TransactionType.INCOME && !reimbursementForSyncId.isEmpty();
     }
 
+    public boolean isRepayment() {
+        return !reimbursementForSyncId.isEmpty()
+            && (type == TransactionType.INCOME || type == TransactionType.EXPENSE);
+    }
+
+    public boolean isPayable() {
+        return DEBT_KIND_PAYABLE_PAID_FOR_ME.equals(debtKind)
+            || DEBT_KIND_PAYABLE_LOAN.equals(debtKind);
+    }
+
+    public long debtPrincipalAmount() {
+        return isPayable() ? amount : advancedAmount;
+    }
+
     public boolean isSplitPart() {
         return !parentSyncId.isEmpty();
     }
@@ -110,7 +133,10 @@ public class MoneyTransaction implements java.io.Serializable {
     }
 
     public long personalExpenseAmount() {
-        return type == TransactionType.EXPENSE && !internalTransfer
+        // An outgoing repayment settles a payable which was counted when it was recorded.
+        // Loan principals and repayments never become personal income/expense.
+        return type == TransactionType.EXPENSE && !internalTransfer && !isRepayment()
+            && !DEBT_KIND_PAYABLE_LOAN.equals(debtKind)
             ? Math.max(0, amount - advancedAmount - splitTotal) : 0;
     }
 }

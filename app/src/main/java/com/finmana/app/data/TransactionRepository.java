@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 
 import com.finmana.app.AppLocale;
+import com.finmana.app.BuildConfig;
 import com.finmana.app.R;
 import com.finmana.app.google.GoogleSheetsSync;
 import com.finmana.app.google.SplitMergeDecision;
@@ -117,6 +118,67 @@ public class TransactionRepository {
         return transactionDao.insert(transaction);
     }
 
+    /** Creates a payable without involving a bank account. Loans use an excluded INCOME row. */
+    public long insertPayable(long amount, String person, String note, long occurredAt,
+                              String category, String debtKind) {
+        if (amount <= 0 || (!MoneyTransaction.DEBT_KIND_PAYABLE_PAID_FOR_ME.equals(debtKind)
+                && !MoneyTransaction.DEBT_KIND_PAYABLE_LOAN.equals(debtKind))) {
+            throw new IllegalArgumentException("Invalid payable");
+        }
+        MoneyTransaction transaction = new MoneyTransaction();
+        transaction.amount = amount;
+        transaction.type = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN.equals(debtKind)
+            ? TransactionType.INCOME : TransactionType.EXPENSE;
+        transaction.category = category == null || category.trim().isEmpty()
+            ? "Chưa phân loại" : category.trim();
+        transaction.note = note == null ? "" : note.trim();
+        transaction.occurredAt = occurredAt;
+        transaction.sourcePackage = "manual";
+        transaction.sourceName = "Thủ công";
+        transaction.rawNotification = "";
+        transaction.parser = "manual";
+        transaction.fingerprint = "manual:" + transaction.syncId;
+        transaction.debtParty = DebtNames.displayName(person);
+        transaction.debtKind = debtKind;
+        transaction.synced = false;
+        long id = transactionDao.insert(transaction);
+        if (id != -1 && transaction.type == TransactionType.EXPENSE) {
+            transaction.id = id;
+            budgetAlertNotifier.checkAfterInsert(transaction);
+        }
+        return id;
+    }
+
+    /** Applies a reviewed allocation. Multi-debt payments become ordinary split children. */
+    public void applyRepayment(long transactionId, RepaymentAllocator.Result allocation) {
+        MoneyTransaction current = transactionDao.getById(transactionId);
+        if (current == null || current.isSplitPart() || allocation == null
+                || allocation.allocations.isEmpty()) return;
+        if (allocation.allocations.size() == 1 && allocation.excessAmount == 0) {
+            current.reimbursementForSyncId = allocation.allocations.get(0).targetSyncId;
+            current.internalTransfer = false;
+            current.advancedAmount = 0;
+            current.synced = false;
+            current.localRevision++;
+            transactionDao.update(current);
+            quickNoteNotifier.cancel(current.id);
+            return;
+        }
+        List<SplitDraft> drafts = new ArrayList<>();
+        String category = MoneyTransaction.SPLIT_CATEGORY.equals(current.category)
+            ? SplitSupport.UNCATEGORIZED : current.category;
+        for (RepaymentAllocator.Allocation item : allocation.allocations) {
+            SplitDraft draft = new SplitDraft(null, item.allocatedAmount, category, current.note,
+                false, "", item.targetSyncId, false);
+            drafts.add(draft);
+        }
+        if (allocation.excessAmount > 0) {
+            drafts.add(new SplitDraft(null, allocation.excessAmount, category, current.note,
+                false, "", "", false));
+        }
+        saveSplit(transactionId, current.note, drafts);
+    }
+
     public void update(MoneyTransaction transaction) {
         MoneyTransaction current = transactionDao.getById(transaction.id);
         if (current == null) return;
@@ -151,8 +213,9 @@ public class TransactionRepository {
         current.advancedAmount = current.type == TransactionType.EXPENSE && !internalTransfer
             ? Math.max(0, Math.min(advancedAmount, current.amount)) : 0;
         current.debtParty = current.advancedAmount > 0 && debtParty != null ? debtParty.trim() : "";
-        current.reimbursementForSyncId = current.type == TransactionType.INCOME && !internalTransfer
-            && reimbursementForSyncId != null ? reimbursementForSyncId.trim() : "";
+        current.reimbursementForSyncId = !internalTransfer && reimbursementForSyncId != null
+            ? reimbursementForSyncId.trim() : "";
+        if (current.isRepayment()) current.advancedAmount = 0;
         current.accountFrom = internalTransfer && accountFrom != null ? accountFrom.trim() : "";
         current.accountTo = internalTransfer && accountTo != null ? accountTo.trim() : "";
         current.synced = false;
@@ -224,7 +287,7 @@ public class TransactionRepository {
     /** Atomically saves a split and keeps the IDs of retained parts stable. */
     public void saveSplit(long parentId, String parentNote, List<SplitDraft> drafts) {
         MoneyTransaction parent = transactionDao.getById(parentId);
-        if (parent == null || parent.internalTransfer || parent.isSplitPart()) return;
+        if (parent == null || parent.internalTransfer || parent.isSplitPart() || parent.isPayable()) return;
         if (parent.advancedAmount > 0) {
             boolean advanceAssigned = false;
             for (SplitDraft draft : drafts) {
@@ -238,9 +301,14 @@ public class TransactionRepository {
         Map<String, MoneyTransaction> previousById = new HashMap<>();
         List<String> oldRepaymentTargets = new ArrayList<>();
         oldRepaymentTargets.add(parent.syncId);
+        java.util.Set<String> retainedPartIds = new java.util.HashSet<>();
+        for (SplitDraft draft : drafts) {
+            if (draft.syncId != null && !draft.syncId.isEmpty()) retainedPartIds.add(draft.syncId);
+        }
         for (MoneyTransaction part : previous) {
             previousById.put(part.syncId, part);
-            oldRepaymentTargets.add(part.syncId);
+            // Retained IDs stay attached to their original per-person repayments.
+            if (!retainedPartIds.contains(part.syncId)) oldRepaymentTargets.add(part.syncId);
         }
         List<MoneyTransaction> changedBudgetParts = new ArrayList<>();
 
@@ -289,8 +357,10 @@ public class TransactionRepository {
                 ? Math.min(part.amount, Math.max(0, requestedAdvance)) : 0;
             part.debtParty = part.advancedAmount > 0 && draft.debtParty != null
                 ? draft.debtParty.trim() : "";
-            part.reimbursementForSyncId = parent.type == TransactionType.INCOME
-                && draft.reimbursementFor != null ? draft.reimbursementFor.trim() : "";
+            part.reimbursementForSyncId = draft.reimbursementFor != null
+                ? draft.reimbursementFor.trim() : "";
+            if (part.isRepayment()) part.advancedAmount = 0;
+            part.debtKind = MoneyTransaction.DEBT_KIND_NONE;
             parts.add(part);
             if (old == null || SplitSupport.budgetChanged(previousCategory, previousAmount,
                     part.category, part.amount)) {
@@ -323,6 +393,7 @@ public class TransactionRepository {
     }
 
     public synchronized SyncResult syncAll(SyncProgress progress) throws Exception {
+        if (BuildConfig.DEMO_MODE) return new SyncResult(sheetsSync.localizedContext());
         int totalSteps = 7;
         sheetsSync.beginSync(message -> progress.onStep(0, totalSteps, message));
         try {
@@ -474,15 +545,16 @@ public class TransactionRepository {
                 // A pending local edit wins over the remote copy and is pushed later.
                 if (!existing.synced) {
                     if (!existing.syncId.equals(sr.syncId) && !split) {
-                        existing.syncId = sr.syncId;
-                        transactionDao.update(existing);
+                        transactionDao.rekeyOrdinary(existing, sr.syncId);
                     }
                     continue;
                 }
                 String difference = MergeFieldComparator.firstDifference(existing, sr, split);
                 boolean changed = difference != null;
                 boolean amountChanged = existing.amount != sr.amount;
-                if (!existing.syncId.equals(sr.syncId) && !split) existing.syncId = sr.syncId;
+                if (!existing.syncId.equals(sr.syncId) && !split) {
+                    transactionDao.rekeyOrdinary(existing, sr.syncId);
+                }
                 if (amountChanged) existing.amount = sr.amount;
                 // The Sheet is the source of truth for synced rows, including the time
                 // (Sheet times have second precision, so ignore sub-second differences).
@@ -507,6 +579,7 @@ public class TransactionRepository {
                     if (!existing.reimbursementForSyncId.equals(sr.reimbursementForSyncId)) {
                         existing.reimbursementForSyncId = sr.reimbursementForSyncId;
                     }
+                    if (!existing.debtKind.equals(sr.debtKind)) existing.debtKind = sr.debtKind;
                     if (existing.internalTransfer != sr.internalTransfer) {
                         existing.internalTransfer = sr.internalTransfer;
                     }
@@ -549,6 +622,7 @@ public class TransactionRepository {
                 tx.advancedAmount = sr.advancedAmount;
                 tx.debtParty = sr.debtParty;
                 tx.reimbursementForSyncId = sr.reimbursementForSyncId;
+                tx.debtKind = sr.debtKind;
                 tx.internalTransfer = sr.internalTransfer;
                 tx.accountFrom = sr.accountFrom;
                 tx.accountTo = sr.accountTo;
@@ -690,7 +764,7 @@ public class TransactionRepository {
         long dayEnd = dayStart + 86_400_000L;
         MoneyTransaction best = null;
         for (MoneyTransaction tx : transactionDao.getByTimeRange(dayStart, dayEnd)) {
-            if (tx.amount != amount || tx.type != type || tx.isSplitPart()
+            if (tx.amount != amount || tx.type != type || tx.isSplitPart() || tx.isPayable()
                     || tx.sourcePackage.equals("sheet") || claimed.contains(tx.syncId)) {
                 continue;
             }

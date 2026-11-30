@@ -76,14 +76,31 @@
             </LinearLayout>
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonSplitTransaction"
-            style="@style/Widget.FinMana.Button.Tonal"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/split_transaction_title"
-            app:icon="@drawable/ic_split" />
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonSplitTransaction"
+                style="@style/Widget.FinMana.Button.Tonal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/split_transaction_title"
+                app:icon="@drawable/ic_split" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonShareBill"
+                style="@style/Widget.FinMana.Button.Tonal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/share_bill_action"
+                app:icon="@drawable/ic_account" />
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inputEditNote"
@@ -322,6 +339,14 @@
                     android:layout_height="wrap_content"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonAllocateRepayment"
+                style="@style/Widget.FinMana.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/repayment_allocate_multiple"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/layoutInternalTransfer"

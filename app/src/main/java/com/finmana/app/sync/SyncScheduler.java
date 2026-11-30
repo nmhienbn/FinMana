@@ -11,6 +11,8 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 
+import com.finmana.app.BuildConfig;
+
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -20,6 +22,7 @@ public final class SyncScheduler {
     private SyncScheduler() {}
 
     public static void enqueue(Context context) {
+        if (BuildConfig.DEMO_MODE) return;
         Constraints constraints = new Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build();

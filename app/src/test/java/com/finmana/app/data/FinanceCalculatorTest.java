@@ -128,6 +128,34 @@ public class FinanceCalculatorTest {
         assertEquals(0, FinanceCalculator.incomeForReport(parent));
     }
 
+    @Test
+    public void paidForMePayable_countsOriginalExpenseButNotOutgoingRepayment() {
+        MoneyTransaction payable = transaction(TransactionType.EXPENSE, 120_000);
+        payable.syncId = "payable-paid-for-me";
+        payable.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_PAID_FOR_ME;
+        MoneyTransaction repayment = transaction(TransactionType.EXPENSE, 50_000);
+        repayment.reimbursementForSyncId = payable.syncId;
+
+        assertEquals(120_000, FinanceCalculator.expenseForReport(payable));
+        assertEquals(0, FinanceCalculator.expenseForReport(repayment));
+        assertEquals(70_000, FinanceCalculator.remainingPayable(payable,
+            Arrays.asList(payable, repayment)));
+    }
+
+    @Test
+    public void loanAndOutgoingRepayment_areExcludedFromIncomeAndExpense() {
+        MoneyTransaction loan = transaction(TransactionType.INCOME, 500_000);
+        loan.syncId = "payable-loan";
+        loan.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN;
+        MoneyTransaction repayment = transaction(TransactionType.EXPENSE, 100_000);
+        repayment.reimbursementForSyncId = loan.syncId;
+
+        assertEquals(0, FinanceCalculator.incomeForReport(loan));
+        assertEquals(0, FinanceCalculator.expenseForReport(repayment));
+        assertEquals(400_000, FinanceCalculator.remainingPayable(loan,
+            Arrays.asList(loan, repayment)));
+    }
+
     private MoneyTransaction part(MoneyTransaction parent, String syncId, long amount,
                                   String category) {
         MoneyTransaction part = transaction(parent.type, amount);

@@ -40,7 +40,7 @@ public class SplitSheetPlannerTest {
         assertEquals("three", plan.appends.get(0).partSyncId);
         assertTrue(plan.deleteRows.isEmpty());
         assertFalse(plan.removals.get(0).deleteRow);
-        assertEquals(Collections.nCopies(11, ""), plan.removals.get(0).values);
+        assertEquals(Collections.nCopies(12, ""), plan.removals.get(0).values);
         assertEquals(4, plan.appends.get(0).values.get(7));
     }
 
@@ -54,6 +54,39 @@ public class SplitSheetPlannerTest {
         raw.set(2, "40000");
         raw.set(7, 2.0d);
         raw.set(8, "TRUE");
+        Map<String, List<SplitSheetPlanner.ExistingRow>> existing = new LinkedHashMap<>();
+        existing.put("p", Collections.singletonList(new SplitSheetPlanner.ExistingRow(2, raw)));
+        Map<String, List<MoneyTransaction>> desired = new LinkedHashMap<>();
+        desired.put("p", Collections.singletonList(part));
+
+        assertTrue(SplitSheetPlanner.plan(existing, desired).isEmpty());
+    }
+
+    @Test
+    public void formattedPartialAdvanceAndDebtKindDoNotProduceWrites() {
+        MoneyTransaction part = part("p", "one", 1, 100_000);
+        part.advancedAmount = 40_000;
+        part.debtParty = "An";
+        part.reimbursementForSyncId = "expense-1";
+        part.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN;
+        List<Object> raw = new ArrayList<>(SplitSheetPlanner.rowFor(part));
+        assertEquals(12, raw.size());
+        assertEquals(40_000L, raw.get(SplitSheetPlanner.COL_ADVANCE));
+        raw.set(SplitSheetPlanner.COL_ADVANCE, "40.000 ₫");
+        Map<String, List<SplitSheetPlanner.ExistingRow>> existing = new LinkedHashMap<>();
+        existing.put("p", Collections.singletonList(new SplitSheetPlanner.ExistingRow(2, raw)));
+        Map<String, List<MoneyTransaction>> desired = new LinkedHashMap<>();
+        desired.put("p", Collections.singletonList(part));
+
+        assertTrue(SplitSheetPlanner.plan(existing, desired).isEmpty());
+    }
+
+    @Test
+    public void legacyFalseAdvanceAndMissingDebtKindDoNotProduceWrites() {
+        MoneyTransaction part = part("p", "one", 1, 100_000);
+        List<Object> raw = new ArrayList<>(SplitSheetPlanner.rowFor(part));
+        raw.remove(SplitSheetPlanner.COL_DEBT_KIND);
+        raw.set(SplitSheetPlanner.COL_ADVANCE, "FALSE");
         Map<String, List<SplitSheetPlanner.ExistingRow>> existing = new LinkedHashMap<>();
         existing.put("p", Collections.singletonList(new SplitSheetPlanner.ExistingRow(2, raw)));
         Map<String, List<MoneyTransaction>> desired = new LinkedHashMap<>();
@@ -77,7 +110,7 @@ public class SplitSheetPlannerTest {
         assertEquals(2, grid.removals.size());
         assertTrue(grid.deleteRows.isEmpty());
         assertFalse(grid.removals.get(0).deleteRow);
-        assertEquals(Collections.nCopies(11, ""), grid.removals.get(0).values);
+        assertEquals(Collections.nCopies(12, ""), grid.removals.get(0).values);
         assertTrue(grid.appends.isEmpty());
 
         SplitSheetPlanner.Plan table = SplitSheetPlanner.plan(existing, desired, true);
@@ -88,7 +121,7 @@ public class SplitSheetPlannerTest {
 
     @Test
     public void rawRowsAreGroupedWithTheirActualSheetRowNumbers() {
-        List<Object> ordinary = new ArrayList<>(Collections.nCopies(11, ""));
+        List<Object> ordinary = new ArrayList<>(Collections.nCopies(12, ""));
         List<Object> split = SplitSheetPlanner.rowFor(part("p", "one", 1, 40_000));
         Map<String, List<SplitSheetPlanner.ExistingRow>> grouped =
             SplitSheetPlanner.groupExistingRows(Arrays.asList(ordinary, split), 5);

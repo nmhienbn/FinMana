@@ -9,7 +9,8 @@ public final class FinanceCalculator {
     private FinanceCalculator() {}
 
     public static long incomeForReport(MoneyTransaction transaction) {
-        return transaction.isReimbursement() || transaction.internalTransfer ? 0
+        return transaction.isReimbursement() || transaction.internalTransfer
+                || MoneyTransaction.DEBT_KIND_PAYABLE_LOAN.equals(transaction.debtKind) ? 0
             : Math.max(0, transaction.amount - transaction.splitTotal);
     }
 
@@ -34,7 +35,21 @@ public final class FinanceCalculator {
     public static long repaidAmount(String sourceSyncId, List<MoneyTransaction> transactions) {
         long total = 0;
         for (MoneyTransaction transaction : transactions) {
-            if (!transaction.deleted && sourceSyncId.equals(transaction.reimbursementForSyncId)) {
+            if (!transaction.deleted && transaction.isRepayment()
+                    && sourceSyncId.equals(transaction.reimbursementForSyncId)) {
+                total += transaction.amount;
+            }
+        }
+        return total;
+    }
+
+    public static long repaidAmount(MoneyTransaction source, List<MoneyTransaction> transactions) {
+        long total = 0;
+        TransactionType repaymentType = source.isPayable()
+            ? TransactionType.EXPENSE : TransactionType.INCOME;
+        for (MoneyTransaction transaction : transactions) {
+            if (!transaction.deleted && transaction.type == repaymentType
+                    && source.syncId.equals(transaction.reimbursementForSyncId)) {
                 total += transaction.amount;
             }
         }
@@ -42,6 +57,10 @@ public final class FinanceCalculator {
     }
 
     public static long remainingDebt(MoneyTransaction source, List<MoneyTransaction> transactions) {
-        return Math.max(0, source.advancedAmount - repaidAmount(source.syncId, transactions));
+        return Math.max(0, source.debtPrincipalAmount() - repaidAmount(source, transactions));
+    }
+
+    public static long remainingPayable(MoneyTransaction source, List<MoneyTransaction> transactions) {
+        return source.isPayable() ? remainingDebt(source, transactions) : 0;
     }
 }

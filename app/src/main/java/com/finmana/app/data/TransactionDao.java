@@ -175,6 +175,14 @@ public interface TransactionDao {
     }
 
     @Transaction
+    default void rekeyOrdinary(MoneyTransaction transaction, String newSyncId) {
+        String oldSyncId = transaction.syncId;
+        transaction.syncId = newSyncId;
+        update(transaction);
+        repointReimbursements(Collections.singletonList(oldSyncId), newSyncId);
+    }
+
+    @Transaction
     default void rekeySplitParent(MoneyTransaction parent, String newSyncId,
                                   boolean queueForPush) {
         String oldSyncId = parent.syncId;

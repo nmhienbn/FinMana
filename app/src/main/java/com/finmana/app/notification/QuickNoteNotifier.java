@@ -16,13 +16,17 @@ import androidx.core.app.RemoteInput;
 import androidx.core.content.ContextCompat;
 
 import com.finmana.app.AppLocale;
+import com.finmana.app.BuildConfig;
 import com.finmana.app.DisplayLabels;
 import com.finmana.app.MoneyFormat;
 import com.finmana.app.R;
 import com.finmana.app.SplitTransactionActivity;
+import com.finmana.app.ShareBillActivity;
+import com.finmana.app.CounterpartyExtractor;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.CategoryDao;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.RepaymentAllocator;
 import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionDao;
 import com.finmana.app.data.TransactionType;
@@ -70,6 +74,7 @@ public class QuickNoteNotifier {
     }
 
     private void show(MoneyTransaction transaction, boolean onlyAlertOnce) {
+        if (BuildConfig.DEMO_MODE) return;
         context = AppLocale.localizedContext(applicationContext);
         if (!settingsStore.get().quickNoteEnabled || !hasNotificationPermission(context)) return;
         createNotificationChannel(context);
@@ -88,12 +93,34 @@ public class QuickNoteNotifier {
             .setOnlyAlertOnce(onlyAlertOnce)
             .addAction(createReplyAction(transaction.id, notificationId));
 
-        List<String> categories = getSuggestedCategories(transaction.type, 2);
+        RepaymentAllocator.MatchSuggestion suggestion = RepaymentAllocator.suggestMatch(
+            CounterpartyExtractor.extract(transaction.rawNotification), transaction.type,
+            transactionDao.getActiveList());
+        if (suggestion != null && !transaction.isRepayment()) {
+            String label = context.getString(transaction.type == TransactionType.INCOME
+                ? R.string.repayment_notification_receivable : R.string.repayment_notification_payable,
+                suggestion.counterparty);
+            builder.addAction(new NotificationCompat.Action.Builder(R.drawable.ic_account, label,
+                createContentIntent(transaction.id, 31 * notificationId + 7)).build());
+        }
+
+        List<String> categories = getSuggestedCategories(transaction.type,
+            suggestion == null && transaction.type == TransactionType.INCOME ? 1 : 0);
         for (int i = 0; i < categories.size(); i++) {
             builder.addAction(createCategoryAction(transaction.id, categories.get(i),
                 31 * notificationId + i + 1));
         }
-        if (!transaction.internalTransfer) {
+        if (!transaction.internalTransfer && !transaction.isPayable()) {
+            if (transaction.type == TransactionType.EXPENSE) {
+                Intent shareIntent = new Intent(context, ShareBillActivity.class)
+                    .putExtra(ShareBillActivity.EXTRA_TRANSACTION_ID, transaction.id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent sharePendingIntent = PendingIntent.getActivity(context,
+                    31 * notificationId + 4, shareIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                builder.addAction(new NotificationCompat.Action.Builder(R.drawable.ic_account,
+                    context.getString(R.string.share_bill_action), sharePendingIntent).build());
+            }
             Intent splitIntent = new Intent(context, SplitTransactionActivity.class)
                 .putExtra(SplitTransactionActivity.EXTRA_TRANSACTION_ID, transaction.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

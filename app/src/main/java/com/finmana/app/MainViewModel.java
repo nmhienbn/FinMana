@@ -133,6 +133,15 @@ public class MainViewModel extends AndroidViewModel {
         });
     }
 
+    public void applyRepayment(long transactionId,
+                               com.finmana.app.data.RepaymentAllocator.Result allocation) {
+        executor.execute(() -> {
+            app.getRepository().applyRepayment(transactionId, allocation);
+            status.postValue(AppLocale.localizedContext(context).getString(
+                R.string.repayment_applied));
+        });
+    }
+
     public void softDelete(MoneyTransaction transaction) {
         executor.execute(() -> {
             app.getRepository().softDelete(transaction.id);

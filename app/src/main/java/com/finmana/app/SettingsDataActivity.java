@@ -48,6 +48,7 @@ public class SettingsDataActivity extends BaseSettingsActivity {
             startActivity(new android.content.Intent(this, RecycleBinActivity.class)));
 
         btnCheckSync = findViewById(R.id.btnCheckSync);
+        btnCheckSync.setEnabled(!BuildConfig.DEMO_MODE);
         btnCheckSync.setOnClickListener(v -> runSyncDiagnostic());
     }
 

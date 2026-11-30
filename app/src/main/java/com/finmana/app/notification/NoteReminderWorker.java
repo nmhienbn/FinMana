@@ -17,6 +17,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.finmana.app.AppLocale;
+import com.finmana.app.BuildConfig;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.MainActivity;
 import com.finmana.app.R;
@@ -46,6 +47,7 @@ public class NoteReminderWorker extends Worker {
     }
 
     public static void schedule(Context context) {
+        if (BuildConfig.DEMO_MODE) return;
         Calendar reminderTime = Calendar.getInstance();
         reminderTime.set(Calendar.HOUR_OF_DAY, 20);
         reminderTime.set(Calendar.MINUTE, 0);
@@ -66,6 +68,7 @@ public class NoteReminderWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
+        if (BuildConfig.DEMO_MODE) return Result.success();
         FinManaApplication app = (FinManaApplication) getApplicationContext();
         if (!app.getSettingsStore().get().noteReminderEnabled) return Result.success();
 

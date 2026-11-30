@@ -1,22 +1,57 @@
 # FinMana
 
-Ứng dụng Android quản lý thu chi từ thông báo biến động số dư.
+Ứng dụng Android ghi thu chi **tự động từ thông báo biến động số dư** của ngân hàng, nhắc bạn ghi lý do từng khoản, chia bill với bạn bè và đồng bộ hai chiều với Google Sheets.
 
-## Chức năng hiện có
+> 🇬🇧 English: FinMana turns Vietnamese bank balance notifications into a personal ledger — quick-note popups, split transactions, shared bills and debts, budgets, and two-way Google Sheets sync. The app is available in Vietnamese and English.
 
-- Đọc notification qua `NotificationListenerService`, bỏ qua notification của chính app và app đã loại trừ.
-- Nhận dạng số tiền và chiều giao dịch bằng parser cục bộ, pattern đã học, sau đó mới dùng AI fallback.
-- Lưu giao dịch, ghi chú, danh mục và trạng thái đồng bộ trong Room.
-- Dashboard thu/chi và biểu đồ theo ngày, tuần, tháng, quý, năm.
-- Đăng nhập Google, tìm hoặc tạo thư mục `FinMana`, tìm hoặc tạo Google Sheet và ghi giao dịch.
-- Đồng bộ 2 chiều: đẩy giao dịch lên Sheet và kéo giao dịch từ Sheet xuống app.
-- Mỗi năm 1 spreadsheet (`FinMana 2026`), mỗi tháng 1 sheet (`01`–`12`), sheet `Danh mục` cho danh mục.
-- Thùng rác: xóa giao dịch chuyển vào thùng rác (soft delete), khôi phục được; tự dọn sau 30 ngày.
-- Đồng bộ danh mục giữa app và Sheet.
-- App loại trừ: bỏ qua notification từ app không phải ngân hàng/ví (có thể thêm/bớt trong Cài đặt).
-- Kiểm tra quyền đọc thông báo khi mở app; hiển thị trạng thái quyền trong tab Cài đặt.
-- API AI dạng OpenAI-compatible; pattern hợp lệ do AI đề xuất được lưu để tái sử dụng.
-- Tự động lấy danh sách model từ API khi nhập URL và API key, thay vì nhập tay tên model.
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" width="200" alt="Tổng quan">
+  <img src="docs/screenshots/transactions.png" width="200" alt="Giao dịch">
+  <img src="docs/screenshots/share-bill.png" width="200" alt="Chia bill">
+  <img src="docs/screenshots/debts-receivable.png" width="200" alt="Công nợ">
+</p>
+<p align="center">
+  <img src="docs/screenshots/dashboard-debts.png" width="200" alt="Top danh mục và công nợ">
+  <img src="docs/screenshots/budget.png" width="200" alt="Ngân sách">
+  <img src="docs/screenshots/debts-payable.png" width="200" alt="Tôi nợ người khác">
+  <img src="docs/screenshots/dashboard-en-dark.png" width="200" alt="English, dark mode">
+</p>
+
+<sub>Ảnh chụp từ bản <code>demo</code> với dữ liệu và tên người hoàn toàn giả lập.</sub>
+
+## Tính năng
+
+**Ghi nhận tự động**
+- Đọc thông báo ngân hàng/ví qua `NotificationListenerService` (MB Bank, BIDV, …), nhận dạng số tiền, chiều tiền, người nhận/gửi bằng parser cục bộ; pattern đã học và AI (OpenAI-compatible) là phương án dự phòng.
+- **Pop-up ghi chú nhanh** ngay khi có giao dịch: trả lời trực tiếp trên thông báo, chọn nhanh danh mục, hoặc mở màn ghi chú. Nhắc hằng ngày lúc 20:00 nếu còn giao dịch chưa ghi chú.
+- Tự đánh dấu **chuyển khoản nội bộ** giữa các tài khoản của bạn (không tính thu/chi).
+
+**Chia tiền & công nợ**
+- **Tách khoản**: một lần chuyển khoản → nhiều phần với danh mục/ghi chú riêng (ví dụ nhờ bạn mua hộ nhiều món rồi trả một lần).
+- **Chia bill**: nhập tên từng người (gợi ý từ lịch sử), chọn *Chia đều* hoặc *Tuỳ chỉnh*, có thể *không tính tôi*. Chi tiêu cá nhân chỉ tính phần của bạn.
+- **Công nợ hai chiều**: *Người khác nợ tôi* và *Tôi nợ người khác* (họ trả hộ hoặc vay tiền), xem theo từng người, trả một phần, gửi lời nhắc qua share sheet.
+- **Tự nhận ra tiền trả nợ**: khi tiền vào/ra khớp tên người đang nợ, pop-up gợi ý ghép vào khoản nợ (phân bổ khoản cũ trước, một lần trả có thể chia cho nhiều bill). Không bao giờ tự ghép khi bạn chưa xác nhận.
+
+**Theo dõi**
+- Tổng quan theo ngày/tuần/tháng/quý/năm, so sánh kỳ trước, top danh mục, biểu đồ thu/chi.
+- Ngân sách theo danh mục với cảnh báo khi sắp vượt.
+- Tìm kiếm, lọc *Chưa phân loại / Chưa ghi chú / Cần kiểm tra*, thùng rác 30 ngày.
+
+**Giao diện & dữ liệu**
+- Material 3, sáng/tối/theo hệ thống, 4 bảng màu; tiếng Việt và tiếng Anh (chọn trong *Cài đặt → Giao diện* hoặc theo ngôn ngữ app của Android 13+).
+- **Google Sheets hai chiều**: mỗi năm một spreadsheet, mỗi tháng một bảng (Google Sheets Table) có kiểu cột, định dạng tiền và ngày; sửa trên Sheet sẽ được kéo về app.
+
+## Bản demo (dữ liệu giả)
+
+Build type `demo` cài song song với bản thật (`com.finmana.app.demo`), dùng database riêng và tự nạp ~60 giao dịch giả để thử app hoặc chụp màn hình — không đọc thông báo, không đồng bộ Google.
+
+```powershell
+.\gradlew.bat assembleDemo
+```
+
+```powershell
+adb install -r app\build\outputs\apk\demo\app-demo.apk
+```
 
 ## Chạy project
 
@@ -41,7 +76,7 @@ Mở project bằng Android Studio, hoặc chạy:
 5. Kiểm tra kết nối:
 
 ```powershell
-C:\Users\Hi\AppData\Local\AndroidSdkTemp\platform-tools\adb.exe devices
+adb devices
 ```
 
 Kết quả đúng:
@@ -56,7 +91,7 @@ Nếu hiện `unauthorized`, mở khóa điện thoại và chấp nhận quyề
 Cài APK lên điện thoại:
 
 ```powershell
-C:\Users\Hi\AppData\Local\AndroidSdkTemp\platform-tools\adb.exe install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
 Một số hãng yêu cầu thêm:
@@ -107,7 +142,7 @@ Google đã đổi OAuth consent screen thành khu vực **Google Auth Platform*
 
 1. Mở **Clients → Create client**.
 2. Chọn loại **Android**.
-3. Điền package: `com.finmana.app`.
+3. Điền package: `com.finmana.app` (bản demo dùng `com.finmana.app.demo`, không cần đăng nhập Google).
 4. Lấy SHA-1 debug key:
 
 ```powershell
@@ -135,48 +170,40 @@ Khi đồng bộ lần đầu, FinMana tìm hoặc tạo trong Google Drive:
 ```
 FinMana/                        ← thư mục
   FinMana 2026                  ← spreadsheet cho năm 2026
-    01                          ← sheet tháng 1
-    02                          ← sheet tháng 2
-    ...
-    12                          ← sheet tháng 12
-    Danh mục                    ← sheet danh mục
-  FinMana 2027                  ← spreadsheet cho năm 2027 (tự tạo khi có giao dịch)
+    01 … 12                     ← mỗi tháng một sheet, dữ liệu là một Table
+    Tách khoản                  ← các phần của giao dịch đã tách / chia bill
+    Danh mục                    ← danh mục thu/chi
+  FinMana 2027                  ← tự tạo khi có giao dịch năm mới
 ```
 
-Nếu thư mục `FinMana` hoặc spreadsheet `FinMana YYYY` đã tồn tại trên Drive, app sẽ dùng lại thay vì tạo mới.
+**Bảng hằng tháng (A:R)**
 
-**Sheet hàng tháng** có cột:
+| Cột | Ý nghĩa |
+|---|---|
+| Thời gian | `dd/MM/yyyy HH:mm:ss` |
+| Loại | `INCOME` / `EXPENSE` (dropdown) |
+| Số tiền | Tiền VND |
+| Danh mục, Ghi chú | Danh mục tham chiếu sheet `Danh mục` |
+| Nguồn, Parser, Package, Thông báo gốc | Nguồn gốc giao dịch |
+| Mã ĐB | Mã đồng bộ; để trống khi nhập tay → app tự gán và ghi ngược lên Sheet |
+| Ứng hộ, Nguồn nợ, Hoàn cho mã ĐB | Phần trả hộ người khác, người nợ, khoản nợ được trả |
+| Chuyển nội bộ, Từ tài khoản, Đến tài khoản | Chuyển tiền giữa tài khoản của bạn |
+| Phân loại nghiệp vụ | Thu/chi thông thường, Ứng hộ / chia bill, Tiền hoàn ứng, … |
+| Loại công nợ | Trống, `PAYABLE_PAID_FOR_ME` (người khác trả hộ tôi) hoặc `PAYABLE_LOAN` (tôi vay) |
 
-| Thời gian | Loại | Số tiền | Danh mục | Ghi chú | Nguồn | Parser | Package | Thông báo gốc | Mã ĐB |
-|-----------|------|---------|----------|---------|-------|--------|---------|---------------|-------|
+**Bảng Tách khoản (A:L)**: thời gian, loại, số tiền, danh mục, ghi chú, mã giao dịch gốc, mã phần, thứ tự, ứng hộ, nguồn nợ, hoàn cho mã ĐB, loại công nợ.
 
-- **Thời gian**: định dạng `yyyy-MM-dd HH:mm:ss` (ví dụ: `2026-06-09 21:13:34`).
-- **Loại**: `INCOME` hoặc `EXPENSE` (dropdown).
-- **Số tiền**: định dạng `#,##0`.
-- **Danh mục**: dropdown tham chiếu đến cột **Tên danh mục** trong sheet `Danh mục`.
-- **Ghi chú**: mô tả chi tiết (ví dụ: tên người nhận, nội dung giao dịch ngắn).
-- **Nguồn**: tên hiển thị của app nguồn (ví dụ: `MB Bank`, `SmartBanking`).
-- **Parser**: cách app nhận diện giao dịch (`local`, `ai`, `sheet`).
-- **Package**: package name của app nguồn (ví dụ: `com.mbmobile`, `com.vnpay.bidv`).
-- **Thông báo gốc**: nội dung notification gốc, dùng để tra cứu.
-- **Mã ĐB**: mã đồng bộ deterministic, để trống khi nhập tay trên Sheet → app tự gán khi sync xuống và ghi ngược lại lên Sheet.
-
-**Sheet Danh mục** có cột:
-
-| Tên danh mục | Loại |
-|---------------|------|
-
-Danh mục được đồng bộ 2 chiều giữa app và Sheet.
+Cột mới luôn được thêm vào **cuối** bảng; bảng cũ được tự mở rộng, cột và dữ liệu hiện có giữ nguyên. Hàng/cột người dùng tự thêm bên ngoài bảng không bị xoá.
 
 ## Luồng đồng bộ
 
-1. **Đảm bảo spreadsheet tồn tại** — tìm trên Drive hoặc tạo mới; bổ sung sheet thiếu.
-2. **Kéo dữ liệu** — đọc tất cả sheet hàng tháng và sheet danh mục.
-3. **Ghi ID ngược** — với dòng trên Sheet chưa có Mã ĐB, gán deterministic ID (`SHA-256`) và cập nhật lại Sheet.
-4. **Gộp vào local** — match theo Mã ĐB, fallback theo (số tiền, loại, ngày, package) để tránh trùng lặp.
-5. **Đẩy lên Sheet** — push giao dịch local chưa đồng bộ.
+1. Đảm bảo spreadsheet, các sheet và Table tồn tại (chuẩn hoá cột, định dạng).
+2. Kéo dữ liệu từ các bảng tháng, Tách khoản và Danh mục.
+3. Gán Mã ĐB cho dòng nhập tay và ghi ngược lên Sheet.
+4. Gộp vào app: khớp theo Mã ĐB, nếu không có thì theo số tiền, loại và thời gian gần nhất trong cùng ngày (giờ Việt Nam); chỉ tính "cập nhật" khi có trường thật sự thay đổi.
+5. Đẩy giao dịch và các phần chưa đồng bộ lên Sheet.
 
-Giao dịch đã xóa (trong thùng rác) không được đẩy lên Sheet.
+Giao dịch trong thùng rác không được đẩy lên Sheet.
 
 ## Lưu ý
 

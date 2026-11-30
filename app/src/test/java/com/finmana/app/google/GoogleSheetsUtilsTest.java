@@ -37,7 +37,7 @@ public class GoogleSheetsUtilsTest {
     }
 
     @Test
-    public void cellDataRowBuilderTypesAllSeventeenColumns() {
+    public void cellDataRowBuilderTypesAllEighteenColumns() {
         long timestamp = LocalDateTime.of(2026, 6, 1, 7, 8, 9)
             .atZone(ZoneId.of(ZONE)).toInstant().toEpochMilli();
         MoneyTransaction tx = new MoneyTransaction();
@@ -53,10 +53,11 @@ public class GoogleSheetsUtilsTest {
         tx.syncId = "sync-123";
         tx.advancedAmount = 25000;
         tx.debtParty = "An";
+        tx.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN;
         tx.internalTransfer = false;
 
         List<GoogleSheetsUtils.CellValue> row = GoogleSheetsUtils.buildCellDataRow(tx, ZONE);
-        assertEquals(17, row.size());
+        assertEquals(18, row.size());
         assertTrue(row.get(0).number);
         assertEquals(timestamp, GoogleSheetsUtils.dateSerialToMillis(row.get(0).numberValue, ZONE));
         assertEquals("EXPENSE", row.get(1).stringValue);
@@ -69,7 +70,59 @@ public class GoogleSheetsUtilsTest {
         assertEquals("An", row.get(11).stringValue);
         assertEquals("", row.get(13).stringValue);
         assertEquals("Ứng hộ / chia bill", row.get(16).stringValue);
+        assertEquals(MoneyTransaction.DEBT_KIND_PAYABLE_LOAN, row.get(17).stringValue);
         assertFalse(row.get(9).number);
+    }
+
+    @Test
+    public void splitCellDataRowKeepsPartialAdvanceAndAppendsDebtKind() {
+        MoneyTransaction part = new MoneyTransaction();
+        part.occurredAt = LocalDateTime.of(2026, 6, 1, 7, 8, 9)
+            .atZone(ZoneId.of(ZONE)).toInstant().toEpochMilli();
+        part.type = TransactionType.EXPENSE;
+        part.amount = 100_000;
+        part.advancedAmount = 40_000;
+        part.parentSyncId = "parent";
+        part.syncId = "part";
+        part.debtParty = "An";
+        part.reimbursementForSyncId = "expense-1";
+        part.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_PAID_FOR_ME;
+
+        List<GoogleSheetsUtils.CellValue> row = GoogleSheetsUtils.buildSplitCellDataRow(
+            SplitSheetPlanner.rowFor(part), ZONE);
+        assertEquals(12, row.size());
+        assertTrue(row.get(SplitSheetPlanner.COL_ADVANCE).number);
+        assertEquals(40_000d, row.get(SplitSheetPlanner.COL_ADVANCE).numberValue, 0d);
+        assertEquals("An", row.get(SplitSheetPlanner.COL_DEBT_PARTY).stringValue);
+        assertEquals("expense-1",
+            row.get(SplitSheetPlanner.COL_REIMBURSEMENT_FOR).stringValue);
+        assertEquals(MoneyTransaction.DEBT_KIND_PAYABLE_PAID_FOR_ME,
+            row.get(SplitSheetPlanner.COL_DEBT_KIND).stringValue);
+    }
+
+    @Test
+    public void splitAdvanceParserAcceptsLegacyBooleansAndFormattedNumbers() {
+        assertEquals(100_000, GoogleSheetsUtils.parseAdvancedAmount(Boolean.TRUE, 100_000));
+        assertEquals(100_000, GoogleSheetsUtils.parseAdvancedAmount("TRUE", 100_000));
+        assertEquals(0, GoogleSheetsUtils.parseAdvancedAmount(Boolean.FALSE, 100_000));
+        assertEquals(0, GoogleSheetsUtils.parseAdvancedAmount("FALSE", 100_000));
+        assertEquals(0, GoogleSheetsUtils.parseAdvancedAmount("", 100_000));
+        assertEquals(0, GoogleSheetsUtils.parseAdvancedAmount(null, 100_000));
+        assertEquals(40_000, GoogleSheetsUtils.parseAdvancedAmount(40_000, 100_000));
+        assertEquals(40_000, GoogleSheetsUtils.parseAdvancedAmount("40.000 ₫", 100_000));
+        assertEquals(1, GoogleSheetsUtils.parseAdvancedAmount(1, 100_000));
+
+        MoneyTransaction part = new MoneyTransaction();
+        part.occurredAt = 1_700_000_000_000L;
+        part.type = TransactionType.EXPENSE;
+        part.amount = 100_000;
+        List<Object> legacy = new ArrayList<>(SplitSheetPlanner.rowFor(part));
+        legacy.remove(SplitSheetPlanner.COL_DEBT_KIND); // old sheets have only A:K
+        legacy.set(SplitSheetPlanner.COL_ADVANCE, Boolean.TRUE);
+        List<GoogleSheetsUtils.CellValue> row = GoogleSheetsUtils.buildSplitCellDataRow(legacy, ZONE);
+        assertEquals(12, row.size());
+        assertEquals(100_000d, row.get(SplitSheetPlanner.COL_ADVANCE).numberValue, 0d);
+        assertEquals("", row.get(SplitSheetPlanner.COL_DEBT_KIND).stringValue);
     }
 
     @Test

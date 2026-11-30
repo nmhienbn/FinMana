@@ -44,7 +44,7 @@ public class GoogleSheetsSync {
     private static final String SPLIT_SHEET = "Tách khoản";
     private static final String LOG_TAG = "FinMana-Sync";
     private static final String DEFAULT_TIME_ZONE = "Asia/Ho_Chi_Minh";
-    private static final int NUMBER_FORMAT_VERSION = 2;
+    private static final int NUMBER_FORMAT_VERSION = 3;
     private static final String[] MONTH_LABELS = {
         "01", "02", "03", "04", "05", "06",
         "07", "08", "09", "10", "11", "12"
@@ -58,16 +58,17 @@ public class GoogleSheetsSync {
         "Thời gian", "Loại", "Số tiền", "Danh mục",
         "Ghi chú", "Nguồn", "Parser", "Package", "Thông báo gốc", "Mã ĐB",
         "Ứng hộ", "Nguồn nợ", "Hoàn cho mã ĐB", "Chuyển nội bộ",
-        "Từ tài khoản", "Đến tài khoản", "Phân loại nghiệp vụ"
+        "Từ tài khoản", "Đến tài khoản", "Phân loại nghiệp vụ", "Loại công nợ"
     };
     private static final int COL_TIME = 0, COL_TYPE = 1, COL_AMOUNT = 2,
         COL_CATEGORY = 3, COL_NOTE = 4, COL_SOURCE = 5, COL_PARSER = 6,
         COL_PACKAGE = 7, COL_RAW = 8, COL_SYNCID = 9, COL_ADVANCED = 10,
         COL_DEBT_PARTY = 11, COL_REIMBURSEMENT_FOR = 12, COL_INTERNAL = 13,
-        COL_ACCOUNT_FROM = 14, COL_ACCOUNT_TO = 15, COL_PURPOSE = 16;
+        COL_ACCOUNT_FROM = 14, COL_ACCOUNT_TO = 15, COL_PURPOSE = 16, COL_DEBT_KIND = 17;
     private static final String[] SPLIT_HEADERS = {
         HEADERS[0], "Loại", "Số tiền", "Danh mục", "Ghi chú", "Mã ĐB gốc",
-        "Mã phần", "Thứ tự", "Ứng hộ", "Nguồn nợ", "Hoàn cho mã ĐB"
+        "Mã phần", "Thứ tự", "Ứng hộ", "Nguồn nợ", "Hoàn cho mã ĐB",
+        HEADERS[COL_DEBT_KIND]
     };
     private static final String[] CATEGORY_HEADERS = {"Tên danh mục", "Loại"};
     private static final String METADATA_FIELDS = "properties.timeZone,"
@@ -494,7 +495,7 @@ public class GoogleSheetsSync {
 
     private void initializeSplitSheet(String token, SpreadsheetState state,
                                       SheetInfo info) throws Exception {
-        putValues(token, state.spreadsheetId, sheetRange(info.title, "A1:K1"),
+        putValues(token, state.spreadsheetId, sheetRange(info.title, "A1:L1"),
             new JSONArray().put(splitHeaderRow()));
         JSONArray requests = new JSONArray();
         addSplitFormatRequests(requests, info.sheetId);
@@ -514,6 +515,11 @@ public class GoogleSheetsSync {
         repairSplitHeadersIfNeeded(token, state.spreadsheetId, values);
         List<GoogleSheetsUtils.RowBlock> emptyBlocks =
             findEmptyBlocks(values, SplitSheetPlanner.COLUMN_COUNT);
+        if (!emptyBlocks.isEmpty()) {
+            // Do not delete rows containing user notes/formulas outside the split table.
+            emptyBlocks = keepFullyEmptyBlocks(emptyBlocks,
+                readWholeSheetValues(token, state, SPLIT_SHEET));
+        }
         JSONArray requests = new JSONArray();
         int deletedRows = 0;
         for (int i = emptyBlocks.size() - 1; i >= 0; i--) {
@@ -548,7 +554,7 @@ public class GoogleSheetsSync {
     }
 
     private JSONArray readSplitValues(String token, SpreadsheetState state) throws Exception {
-        String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A1:K"), "UTF-8");
+        String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A1:L"), "UTF-8");
         JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
             + state.spreadsheetId + "/values/" + range
             + "?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER");
@@ -560,7 +566,7 @@ public class GoogleSheetsSync {
                                              JSONArray values) throws Exception {
         JSONArray header = values.optJSONArray(0);
         if (header == null || isEmptyRow(header, SplitSheetPlanner.COLUMN_COUNT)) {
-            putValues(token, spreadsheetId, sheetRange(SPLIT_SHEET, "A1:K1"),
+            putValues(token, spreadsheetId, sheetRange(SPLIT_SHEET, "A1:L1"),
                 new JSONArray().put(splitHeaderRow()));
             JSONArray replacement = splitHeaderRow();
             if (values.length() == 0) values.put(replacement);
@@ -603,7 +609,7 @@ public class GoogleSheetsSync {
         requests.put(repeatCellFormat(sheetId, 0, 1, 0, SPLIT_HEADERS.length, headerFormat,
             "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"));
         requests.put(dimensionRequest(sheetId, "ROWS", 0, 1, 36));
-        int[] widths = {155, 90, 120, 145, 220, 220, 220, 80, 100, 160, 220};
+        int[] widths = {155, 90, 120, 145, 220, 220, 220, 80, 100, 160, 220, 180};
         for (int c = 0; c < widths.length; c++) {
             requests.put(dimensionRequest(sheetId, "COLUMNS", c, c + 1, widths[c]));
         }
@@ -642,7 +648,7 @@ public class GoogleSheetsSync {
     }
 
     private JSONArray readMonthValues(String token, SpreadsheetState state, String title) throws Exception {
-        String range = URLEncoder.encode(sheetRange(title, "A1:Q"), "UTF-8");
+        String range = URLEncoder.encode(sheetRange(title, "A1:R"), "UTF-8");
         JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
             + state.spreadsheetId + "/values/" + range
             + "?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER");
@@ -661,8 +667,8 @@ public class GoogleSheetsSync {
             repairHeadersIfNeeded(token, state.spreadsheetId, info.title, values);
             List<GoogleSheetsUtils.RowBlock> emptyBlocks = findEmptyBlocks(values);
             if (!emptyBlocks.isEmpty()) {
-                // A row is only deleted when it is empty across the WHOLE sheet width, not just A:Q,
-                // so user notes/formulas in columns beyond Q are never lost.
+                // A row is only deleted when it is empty across the WHOLE sheet width, not just A:R,
+                // so user notes/formulas in columns beyond R are never lost.
                 emptyBlocks = keepFullyEmptyBlocks(emptyBlocks,
                     readWholeSheetValues(token, state, info.title));
             }
@@ -905,7 +911,7 @@ public class GoogleSheetsSync {
     }
 
     private void writeFullHeaders(String token, String spreadsheetId, String title) throws Exception {
-        putValues(token, spreadsheetId, sheetRange(title, "A1:Q1"),
+        putValues(token, spreadsheetId, sheetRange(title, "A1:R1"),
             new JSONArray().put(headerRow()));
     }
 
@@ -929,7 +935,7 @@ public class GoogleSheetsSync {
         requests.put(repeatCellFormat(sheetId, 0, 1, 0, HEADERS.length, headerFormat,
             "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"));
         requests.put(dimensionRequest(sheetId, "ROWS", 0, 1, 36));
-        int[] widths = {155, 90, 120, 145, 220, 135, 110, 160, 260, 220, 120, 160, 220, 120, 150, 150, 180};
+        int[] widths = {155, 90, 120, 145, 220, 135, 110, 160, 260, 220, 120, 160, 220, 120, 150, 150, 180, 180};
         for (int c = 0; c < widths.length; c++) {
             requests.put(dimensionRequest(sheetId, "COLUMNS", c, c + 1, widths[c]));
         }
@@ -1067,7 +1073,7 @@ public class GoogleSheetsSync {
                     batchUpdate(token, spreadsheetId,
                         new JSONArray().put(new JSONObject().put("appendCells", append)));
                 } else {
-                    String range = URLEncoder.encode(sheetRange(info.title, "A:Q"), "UTF-8");
+                    String range = URLEncoder.encode(sheetRange(info.title, "A:R"), "UTF-8");
                     post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
                             + "/values/" + range + ":append"
                             + "?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
@@ -1166,7 +1172,7 @@ public class GoogleSheetsSync {
                     batchUpdate(token, spreadsheetId,
                         new JSONArray().put(new JSONObject().put("appendCells", append)));
                 } else {
-                    String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A:K"), "UTF-8");
+                    String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A:L"), "UTF-8");
                     post(token, "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheetId
                             + "/values/" + range + ":append"
                             + "?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
@@ -1203,7 +1209,7 @@ public class GoogleSheetsSync {
 
     private Map<String, List<SplitSheetPlanner.ExistingRow>> readSplitIdRows(
             String token, String spreadsheetId) throws Exception {
-        String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A2:K"), "UTF-8");
+        String range = URLEncoder.encode(sheetRange(SPLIT_SHEET, "A2:L"), "UTF-8");
         JSONObject response = get(token, "https://sheets.googleapis.com/v4/spreadsheets/"
             + spreadsheetId + "/values/" + range + "?majorDimension=ROWS"
             + "&valueRenderOption=UNFORMATTED_VALUE");
@@ -1314,22 +1320,17 @@ public class GoogleSheetsSync {
         part.note = cellText(row, SplitSheetPlanner.COL_NOTE, "");
         part.splitPosition = sheetPosition == null ? 0
             : (int) Math.max(0, Math.min(Integer.MAX_VALUE, sheetPosition - 1));
-        boolean advance = booleanCell(cellValue(row, SplitSheetPlanner.COL_ADVANCE));
-        part.advancedAmount = advance ? amount : 0;
+        part.advancedAmount = GoogleSheetsUtils.parseAdvancedAmount(
+            cellValue(row, SplitSheetPlanner.COL_ADVANCE), amount);
         part.debtParty = cellText(row, SplitSheetPlanner.COL_DEBT_PARTY, "");
         part.reimbursementForSyncId = cellText(
             row, SplitSheetPlanner.COL_REIMBURSEMENT_FOR, "");
+        part.debtKind = cellText(
+            row, SplitSheetPlanner.COL_DEBT_KIND, MoneyTransaction.DEBT_KIND_NONE);
         part.parser = "split";
         part.fingerprint = "split:" + partId;
         part.synced = true;
         return part;
-    }
-
-    private static boolean booleanCell(Object value) {
-        if (value instanceof Boolean) return (Boolean) value;
-        if (value instanceof Number) return ((Number) value).doubleValue() != 0;
-        String text = value == null ? "" : value.toString().trim();
-        return text.equalsIgnoreCase("true") || text.equalsIgnoreCase("yes") || text.equals("1");
     }
 
     private static String generatedSplitPartId(String seed) {
@@ -1600,7 +1601,8 @@ public class GoogleSheetsSync {
             cellText(row, COL_PARSER, ""), cellText(row, COL_PACKAGE, ""),
             cellText(row, COL_RAW, ""), advanced, cellText(row, COL_DEBT_PARTY, ""),
             cellText(row, COL_REIMBURSEMENT_FOR, ""), internalTransfer,
-            cellText(row, COL_ACCOUNT_FROM, ""), cellText(row, COL_ACCOUNT_TO, ""), split);
+            cellText(row, COL_ACCOUNT_FROM, ""), cellText(row, COL_ACCOUNT_TO, ""),
+            cellText(row, COL_DEBT_KIND, MoneyTransaction.DEBT_KIND_NONE), split);
     }
 
     private static Long parseLegacyDate(String text, String timeZone) {
@@ -1736,6 +1738,7 @@ public class GoogleSheetsSync {
         public final long advancedAmount;
         public final String debtParty;
         public final String reimbursementForSyncId;
+        public final String debtKind;
         public final boolean internalTransfer;
         public final String accountFrom;
         public final String accountTo;
@@ -1762,6 +1765,17 @@ public class GoogleSheetsSync {
                         long advancedAmount, String debtParty, String reimbursementForSyncId,
                         boolean internalTransfer, String accountFrom, String accountTo,
                         boolean split) {
+            this(syncId, occurredAt, type, amount, category, note, sourceName, parser,
+                sourcePackage, rawNotification, advancedAmount, debtParty, reimbursementForSyncId,
+                internalTransfer, accountFrom, accountTo, MoneyTransaction.DEBT_KIND_NONE, split);
+        }
+
+        public SheetRow(String syncId, long occurredAt, TransactionType type, long amount,
+                        String category, String note, String sourceName,
+                        String parser, String sourcePackage, String rawNotification,
+                        long advancedAmount, String debtParty, String reimbursementForSyncId,
+                        boolean internalTransfer, String accountFrom, String accountTo,
+                        String debtKind, boolean split) {
             this.syncId = syncId;
             this.occurredAt = occurredAt;
             this.type = type;
@@ -1775,6 +1789,7 @@ public class GoogleSheetsSync {
             this.advancedAmount = advancedAmount;
             this.debtParty = debtParty;
             this.reimbursementForSyncId = reimbursementForSyncId;
+            this.debtKind = debtKind;
             this.internalTransfer = internalTransfer;
             this.accountFrom = accountFrom;
             this.accountTo = accountTo;

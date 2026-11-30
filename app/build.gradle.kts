@@ -20,6 +20,22 @@ android {
         buildConfig = true
     }
 
+    buildTypes {
+        debug {
+            buildConfigField("boolean", "DEMO_MODE", "false")
+        }
+        release {
+            buildConfigField("boolean", "DEMO_MODE", "false")
+        }
+        create("demo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            buildConfigField("boolean", "DEMO_MODE", "true")
+            resValue("string", "app_name", "FinMana Demo")
+        }
+    }
+
     bundle {
         language {
             enableSplit = false

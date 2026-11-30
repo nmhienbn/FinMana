@@ -474,10 +474,14 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardDebtOverview"
                 style="@style/Widget.FinMana.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp">
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -500,6 +504,23 @@
                         android:fontFeatureSettings="tnum"
                         android:textAppearance="@style/TextAppearance.FinMana.Headline"
                         android:textColor="@color/transfer" />
+
+                    <TextView
+                        android:id="@+id/textPayableTotalLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/debt_dashboard_payable"
+                        android:textAppearance="@style/TextAppearance.FinMana.Body"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/textPayableTotal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.FinMana.Title"
+                        android:textColor="@color/expense" />
 
                     <LinearLayout
                         android:id="@+id/layoutDebtSources"

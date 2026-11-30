@@ -168,6 +168,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestNotificationPermission() {
+        if (BuildConfig.DEMO_MODE) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -182,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
             recreate();
             return;
         }
-        if (!isNotificationListenerEnabled()) {
+        if (!BuildConfig.DEMO_MODE && !isNotificationListenerEnabled()) {
             new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.main_notification_permission_title)
                 .setMessage(R.string.main_notification_permission_message)

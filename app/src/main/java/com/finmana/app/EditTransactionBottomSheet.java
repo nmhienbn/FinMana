@@ -95,6 +95,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         args.putString(ARG_PREFIX + "fingerprint", tx.fingerprint);
         args.putString(ARG_PREFIX + "debtParty", tx.debtParty);
         args.putString(ARG_PREFIX + "reimbursement", tx.reimbursementForSyncId);
+        args.putString(ARG_PREFIX + "debtKind", tx.debtKind);
         args.putString(ARG_PREFIX + "accountFrom", tx.accountFrom);
         args.putString(ARG_PREFIX + "accountTo", tx.accountTo);
         args.putBoolean(ARG_PREFIX + "synced", tx.synced);
@@ -127,6 +128,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         transaction.fingerprint = args.getString(ARG_PREFIX + "fingerprint", "");
         transaction.debtParty = args.getString(ARG_PREFIX + "debtParty", "");
         transaction.reimbursementForSyncId = args.getString(ARG_PREFIX + "reimbursement", "");
+        transaction.debtKind = args.getString(ARG_PREFIX + "debtKind", MoneyTransaction.DEBT_KIND_NONE);
         transaction.accountFrom = args.getString(ARG_PREFIX + "accountFrom", "");
         transaction.accountTo = args.getString(ARG_PREFIX + "accountTo", "");
         transaction.synced = args.getBoolean(ARG_PREFIX + "synced");
@@ -172,6 +174,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
 
         view.findViewById(R.id.buttonCancelEdit).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.buttonSaveEdit).setOnClickListener(v -> save());
+        view.findViewById(R.id.buttonAllocateRepayment).setOnClickListener(v -> openAllocationPicker());
     }
 
     private void bindViews(View view) {
@@ -217,7 +220,16 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private void bindSplitControls() {
         View splitButton = requireView().findViewById(R.id.buttonSplitTransaction);
         splitButton.setVisibility(transaction.internalTransfer || transaction.isSplitParent()
-            ? View.GONE : View.VISIBLE);
+            || transaction.isSplitPart() || transaction.isPayable() ? View.GONE : View.VISIBLE);
+        View shareButton = requireView().findViewById(R.id.buttonShareBill);
+        shareButton.setVisibility(transaction.type == TransactionType.EXPENSE
+            && !transaction.internalTransfer && !transaction.isSplitPart() && !transaction.isPayable()
+            ? View.VISIBLE : View.GONE);
+        shareButton.setOnClickListener(v -> {
+            startActivity(new android.content.Intent(requireContext(), ShareBillActivity.class)
+                .putExtra(ShareBillActivity.EXTRA_TRANSACTION_ID, transaction.id));
+            dismiss();
+        });
         splitButton.setOnClickListener(v -> {
             if (hasRepaymentLinks()) {
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
@@ -303,6 +315,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
                 || DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(option.canonicalValue)
                 || (transaction.type == TransactionType.EXPENSE
                     ? DisplayLabels.PURPOSE_ADVANCE.equals(option.canonicalValue)
+                        || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(option.canonicalValue)
                     : DisplayLabels.PURPOSE_REIMBURSEMENT.equals(option.canonicalValue));
             if (included) {
                 purposeOptions.add(option);
@@ -314,6 +327,8 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         selectedPurpose = transaction.internalTransfer ? DisplayLabels.PURPOSE_INTERNAL_TRANSFER
             : transaction.isAdvance() ? DisplayLabels.PURPOSE_ADVANCE
             : transaction.isReimbursement() ? DisplayLabels.PURPOSE_REIMBURSEMENT
+            : transaction.type == TransactionType.EXPENSE && transaction.isRepayment()
+                ? DisplayLabels.PURPOSE_PAYABLE_REPAYMENT
             : DisplayLabels.PURPOSE_REGULAR;
         editPurpose.setText(DisplayLabels.purpose(requireContext(), selectedPurpose), false);
         showPurpose(selectedPurpose);
@@ -322,7 +337,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             showPurpose(selectedPurpose);
         });
 
-        boolean expanded = transaction.isAdvance() || transaction.isReimbursement()
+        boolean expanded = transaction.isAdvance() || transaction.isRepayment()
             || transaction.internalTransfer;
         setAdvancedExpanded(expanded);
         buttonAdvanced.setOnClickListener(v ->
@@ -339,11 +354,17 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
 
     private void showPurpose(String purpose) {
         boolean advance = DisplayLabels.PURPOSE_ADVANCE.equals(purpose);
-        boolean reimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(purpose);
+        boolean reimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(purpose)
+            || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(purpose);
         boolean internal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(purpose);
         layoutAdvance.setVisibility(advance ? View.VISIBLE : View.GONE);
         inputReimbursement.setVisibility(reimbursement ? View.VISIBLE : View.GONE);
+        requireView().findViewById(R.id.buttonAllocateRepayment).setVisibility(
+            reimbursement ? View.VISIBLE : View.GONE);
+        inputReimbursement.setHint(DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(purpose)
+            ? R.string.payable_reimbursement_hint : R.string.reimbursement_hint);
         layoutInternal.setVisibility(internal ? View.VISIBLE : View.GONE);
+        renderDebtOptions();
     }
 
     private void bindRawNotification() {
@@ -428,7 +449,47 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         if (editReimbursement == null || getContext() == null) return;
         debtOptions.clear();
         debtOptions.putAll(DebtOptionsHelper.bind(requireContext(), editReimbursement,
-            allTransactions, transaction.reimbursementForSyncId));
+            allTransactions, transaction.reimbursementForSyncId,
+            DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(selectedPurpose)));
+    }
+
+    private void openAllocationPicker() {
+        List<com.finmana.app.data.RepaymentAllocator.OpenDebt> open =
+            com.finmana.app.data.RepaymentAllocator.openDebts(transaction.type, allTransactions);
+        if (open.isEmpty()) {
+            android.widget.Toast.makeText(requireContext(), R.string.debt_no_unlinked_income,
+                android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[open.size()];
+        boolean[] checked = new boolean[open.size()];
+        for (int i = 0; i < open.size(); i++) {
+            com.finmana.app.data.RepaymentAllocator.OpenDebt debt = open.get(i);
+            String date = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                .format(new Date(debt.occurredAt));
+            labels[i] = getString(R.string.debt_option_label,
+                debt.counterparty.isEmpty() ? getString(R.string.debt_unknown_party) : debt.counterparty,
+                MoneyFormat.format(debt.remainingAmount), date);
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.repayment_choose_debts)
+            .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.repayment_confirm, (dialog, which) -> {
+                List<String> selected = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(open.get(i).syncId);
+                if (selected.isEmpty()) {
+                    android.widget.Toast.makeText(requireContext(), R.string.repayment_none_selected,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                com.finmana.app.data.RepaymentAllocator.Result result =
+                    com.finmana.app.data.RepaymentAllocator.allocateSelected(
+                        transaction.type, transaction.amount, open, selected);
+                viewModel.applyRepayment(transaction.id, result);
+                dismiss();
+            })
+            .show();
     }
 
     private void save() {
@@ -436,7 +497,8 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         String category = selectedCategory == null || selectedCategory.trim().isEmpty()
             ? "Chưa phân loại" : selectedCategory.trim();
         boolean isAdvance = DisplayLabels.PURPOSE_ADVANCE.equals(selectedPurpose);
-        boolean isReimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(selectedPurpose);
+        boolean isReimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(selectedPurpose)
+            || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(selectedPurpose);
         boolean isInternal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(selectedPurpose);
         long advanced = isAdvance ? AmountInputFormatter.parse(editAdvancedAmount.getText() == null
             ? "" : editAdvancedAmount.getText().toString()) : 0;

@@ -122,6 +122,15 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
     }
 
     private void updateGoogleUI() {
+        if (BuildConfig.DEMO_MODE) {
+            textGoogleEmail.setText("");
+            textConnectionStatus.setText(R.string.demo_local_only);
+            textConnectionStatus.setTextColor(getColor(R.color.warning));
+            btnSignIn.setEnabled(false);
+            btnSync.setEnabled(false);
+            layoutSyncProgress.setVisibility(View.GONE);
+            return;
+        }
         var account = GoogleSignIn.getLastSignedInAccount(this);
         if (account != null && account.getEmail() != null) {
             textGoogleEmail.setText(account.getEmail());

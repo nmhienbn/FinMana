@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.finmana.app.data.Budget;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.ChartPoint;
+import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.FinanceCalculator;
@@ -54,6 +55,7 @@ public class DashboardFragment extends Fragment {
     private MaterialSwitch switchHideProxy;
     private MaterialButton btnPreviousPeriod, btnNextPeriod;
     private TextView textDebtTotal;
+    private TextView textPayableTotal;
     private View textNoDebt;
     private LinearLayout layoutDebtSources;
     private LinearLayout layoutBudgetProgress;
@@ -109,6 +111,9 @@ public class DashboardFragment extends Fragment {
         btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
         btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
         textDebtTotal = view.findViewById(R.id.textDebtTotal);
+        textPayableTotal = view.findViewById(R.id.textPayableTotal);
+        view.findViewById(R.id.cardDebtOverview).setOnClickListener(v ->
+            startActivity(new Intent(requireContext(), DebtListActivity.class)));
         textNoDebt = view.findViewById(R.id.textNoDebt);
         layoutDebtSources = view.findViewById(R.id.layoutDebtSources);
         layoutBudgetProgress = view.findViewById(R.id.layoutBudgetProgress);
@@ -207,7 +212,7 @@ public class DashboardFragment extends Fragment {
                 break;
             case MONTH:
                 textPeriodLabel.setText(getString(R.string.period_month,
-                    now.format(DateTimeFormatter.ofPattern("M yyyy", locale))));
+                    now.format(DateTimeFormatter.ofPattern(getString(R.string.period_month_pattern), locale))));
                 break;
             case QUARTER:
                 textPeriodLabel.setText(getString(R.string.period_quarter,
@@ -436,36 +441,48 @@ public class DashboardFragment extends Fragment {
 
     private void renderDebtOverview(List<MoneyTransaction> all) {
         layoutDebtSources.removeAllViews();
+        Map<String, Long> byPerson = new java.util.LinkedHashMap<>();
+        Map<String, String> displayNames = new java.util.LinkedHashMap<>();
         long total = 0;
-        int visible = 0;
+        long payableTotal = 0;
         for (MoneyTransaction source : all) {
-            if (!source.isAdvance()) continue;
             long remaining = FinanceCalculator.remainingDebt(source, all);
             if (remaining == 0) continue;
-            total += remaining;
-            if (visible < 4) {
-                View item = LayoutInflater.from(requireContext())
-                    .inflate(R.layout.item_category_summary, layoutDebtSources, false);
-                ((TextView) item.findViewById(R.id.textCatName)).setText(
-                    source.debtParty.isEmpty() ? getString(R.string.debt_unknown_party)
-                        : source.debtParty);
-                ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(remaining));
-                TextView debtLabel = item.findViewById(R.id.textCatPct);
-                debtLabel.setText(R.string.debt_remaining);
-                int debtColor = ContextCompat.getColor(requireContext(), R.color.transfer);
-                debtLabel.setTextColor(debtColor);
-                android.graphics.drawable.GradientDrawable debtIndicator =
-                    new android.graphics.drawable.GradientDrawable();
-                debtIndicator.setColor(debtColor);
-                debtIndicator.setCornerRadius(999f);
-                item.findViewById(R.id.catIndicator).setBackground(debtIndicator);
-                item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
-                layoutDebtSources.addView(item);
-                visible++;
+            if (source.isPayable()) {
+                payableTotal += remaining;
+                continue;
             }
+            if (!source.isAdvance()) continue;
+            total += remaining;
+            String display = source.debtParty.trim().isEmpty()
+                ? getString(R.string.debt_unknown_party) : DebtNames.displayName(source.debtParty);
+            String key = DebtNames.normalize(display);
+            byPerson.merge(key, remaining, Long::sum);
+            displayNames.putIfAbsent(key, display);
+        }
+        List<Map.Entry<String, Long>> people = new ArrayList<>(byPerson.entrySet());
+        people.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+        for (int i = 0; i < Math.min(3, people.size()); i++) {
+            Map.Entry<String, Long> person = people.get(i);
+            View item = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_category_summary, layoutDebtSources, false);
+            ((TextView) item.findViewById(R.id.textCatName)).setText(displayNames.get(person.getKey()));
+            ((TextView) item.findViewById(R.id.textCatAmount)).setText(MoneyFormat.format(person.getValue()));
+            TextView debtLabel = item.findViewById(R.id.textCatPct);
+            debtLabel.setText(R.string.debt_remaining);
+            int debtColor = ContextCompat.getColor(requireContext(), R.color.transfer);
+            debtLabel.setTextColor(debtColor);
+            android.graphics.drawable.GradientDrawable debtIndicator =
+                new android.graphics.drawable.GradientDrawable();
+            debtIndicator.setColor(debtColor);
+            debtIndicator.setCornerRadius(999f);
+            item.findViewById(R.id.catIndicator).setBackground(debtIndicator);
+            item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
+            layoutDebtSources.addView(item);
         }
         textDebtTotal.setText(MoneyFormat.format(total));
-        textNoDebt.setVisibility(total == 0 ? View.VISIBLE : View.GONE);
+        textPayableTotal.setText(MoneyFormat.format(payableTotal));
+        textNoDebt.setVisibility(total == 0 && payableTotal == 0 ? View.VISIBLE : View.GONE);
     }
 
     private List<ChartPoint> chartPoints(List<MoneyTransaction> items, Period period) {

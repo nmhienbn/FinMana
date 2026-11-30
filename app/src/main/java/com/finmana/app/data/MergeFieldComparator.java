@@ -41,6 +41,7 @@ public final class MergeFieldComparator {
         if (!Objects.equals(local.reimbursementForSyncId, remote.reimbursementForSyncId)) {
             return "reimbursementForSyncId";
         }
+        if (!Objects.equals(local.debtKind, remote.debtKind)) return "debtKind";
         if (local.internalTransfer != remote.internalTransfer) return "internalTransfer";
         if (!Objects.equals(local.accountFrom, remote.accountFrom)) return "accountFrom";
         if (!Objects.equals(local.accountTo, remote.accountTo)) return "accountTo";
@@ -95,6 +96,7 @@ public final class MergeFieldComparator {
             && Objects.equals(local.note, remote.note)
             && local.advancedAmount == remote.advancedAmount
             && Objects.equals(local.debtParty, remote.debtParty)
-            && Objects.equals(local.reimbursementForSyncId, remote.reimbursementForSyncId);
+            && Objects.equals(local.reimbursementForSyncId, remote.reimbursementForSyncId)
+            && Objects.equals(local.debtKind, remote.debtKind);
     }
 }

@@ -86,6 +86,18 @@ public class MergeFieldComparatorTest {
     }
 
     @Test
+    public void debtKindDifferencesAreDetectedForMonthRowsAndSplitParts() {
+        MoneyTransaction month = monthTransaction();
+        assertEquals("debtKind", MergeFieldComparator.firstDifference(month,
+            monthRow("tx-1", 50_000, "Note", 10_000, MoneyTransaction.DEBT_KIND_NONE), false));
+
+        MoneyTransaction local = splitPart();
+        MoneyTransaction remote = splitPart();
+        remote.debtKind = MoneyTransaction.DEBT_KIND_NONE;
+        assertFalse(MergeFieldComparator.sameSplitPartStoredFields(local, remote));
+    }
+
+    @Test
     public void syncResultCountsEachUpdatedSyncIdOnce() {
         TransactionRepository.SyncResult result = new TransactionRepository.SyncResult();
         result.markUpdated("parent");
@@ -112,6 +124,7 @@ public class MergeFieldComparatorTest {
         tx.advancedAmount = 10_000;
         tx.debtParty = "An";
         tx.reimbursementForSyncId = "expense-1";
+        tx.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN;
         tx.internalTransfer = true;
         tx.accountFrom = "A";
         tx.accountTo = "B";
@@ -120,9 +133,17 @@ public class MergeFieldComparatorTest {
 
     private static GoogleSheetsSync.SheetRow monthRow(String syncId, long amount,
                                                         String note, long advancedAmount) {
+        return monthRow(syncId, amount, note, advancedAmount,
+            MoneyTransaction.DEBT_KIND_PAYABLE_LOAN);
+    }
+
+    private static GoogleSheetsSync.SheetRow monthRow(String syncId, long amount,
+                                                        String note, long advancedAmount,
+                                                        String debtKind) {
         return new GoogleSheetsSync.SheetRow(syncId, 1_700_000_000_000L,
             TransactionType.EXPENSE, amount, "Ăn uống", note, "Bank", "parser",
-            "package", "Raw", advancedAmount, "An", "expense-1", true, "A", "B");
+            "package", "Raw", advancedAmount, "An", "expense-1", true, "A", "B",
+            debtKind, false);
     }
 
     private static MoneyTransaction splitPart() {
@@ -137,6 +158,7 @@ public class MergeFieldComparatorTest {
         part.advancedAmount = 5_000;
         part.debtParty = "An";
         part.reimbursementForSyncId = "expense-1";
+        part.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_PAID_FOR_ME;
         return part;
     }
 }

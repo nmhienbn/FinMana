@@ -11,7 +11,8 @@
         android:id="@+id/toolbarSplit"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:title="@string/split_transaction_title"
+        app:title="@string/split_transaction_title"
+        app:navigationIconTint="?attr/colorOnSurface"
         app:navigationIcon="@drawable/ic_close"
         app:menu="@menu/split_transaction_menu" />
 

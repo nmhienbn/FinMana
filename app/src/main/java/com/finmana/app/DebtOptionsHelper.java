@@ -20,20 +20,31 @@ final class DebtOptionsHelper {
 
     static Map<String, String> bind(Context context, MaterialAutoCompleteTextView view,
                                      List<MoneyTransaction> transactions, String selectedSyncId) {
+        return bind(context, view, transactions, selectedSyncId, false);
+    }
+
+    static Map<String, String> bind(Context context, MaterialAutoCompleteTextView view,
+                                     List<MoneyTransaction> transactions, String selectedSyncId,
+                                     boolean payables) {
         Map<String, String> options = new LinkedHashMap<>();
         String selectedLabel = "";
+        int duplicate = 0;
         for (MoneyTransaction source : transactions) {
-            if (!source.isAdvance() || source.deleted) continue;
+            boolean eligible = payables ? source.isPayable()
+                : source.isAdvance() && !source.isPayable();
+            if (!eligible || source.deleted) continue;
             long remaining = FinanceCalculator.remainingDebt(source, transactions);
-            if (remaining == 0) continue;
+            if (remaining == 0 && !source.syncId.equals(selectedSyncId)) continue;
             String party = source.debtParty.isEmpty()
                 ? context.getString(R.string.debt_unknown_party) : source.debtParty;
             String date = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                 .format(new Date(source.occurredAt));
             String label = context.getString(R.string.debt_option_label, party,
                 MoneyFormat.format(remaining), date);
-            options.put(label, source.syncId);
-            if (source.syncId.equals(selectedSyncId)) selectedLabel = label;
+            String uniqueLabel = label;
+            while (options.containsKey(uniqueLabel)) uniqueLabel = label + " (" + (++duplicate) + ")";
+            options.put(uniqueLabel, source.syncId);
+            if (source.syncId.equals(selectedSyncId)) selectedLabel = uniqueLabel;
         }
         view.setAdapter(new NonFilteringArrayAdapter<>(context,
             android.R.layout.simple_dropdown_item_1line, new ArrayList<>(options.keySet())));

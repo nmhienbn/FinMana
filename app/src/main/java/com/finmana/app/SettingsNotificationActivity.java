@@ -59,6 +59,8 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
         bindSwitchRow(R.id.rowSkipAds, R.id.switchSkipAds);
 
         Button btnNotification = findViewById(R.id.btnNotification);
+        btnNotification.setEnabled(!BuildConfig.DEMO_MODE);
+        btnSystemNotification.setEnabled(!BuildConfig.DEMO_MODE);
         btnNotification.setOnClickListener(v ->
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         btnSystemNotification.setOnClickListener(v -> openSystemNotificationPermission());
@@ -76,6 +78,10 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
     }
 
     private void updateNotificationStatus() {
+        if (BuildConfig.DEMO_MODE) {
+            textNotifStatus.setText(R.string.demo_local_only);
+            return;
+        }
         String pkg = getPackageName();
         String flat = Settings.Secure.getString(
             getContentResolver(), "enabled_notification_listeners");
@@ -100,6 +106,10 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
     }
 
     private void updateSystemNotificationStatus() {
+        if (BuildConfig.DEMO_MODE) {
+            textSystemNotifStatus.setText(R.string.demo_local_only);
+            return;
+        }
         boolean enabled = hasPostNotificationPermission()
             && NotificationManagerCompat.from(this).areNotificationsEnabled();
         textSystemNotifStatus.setText(enabled

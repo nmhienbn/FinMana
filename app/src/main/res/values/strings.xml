@@ -372,6 +372,7 @@
     <string name="period_today">Hôm nay, %1$s</string>
     <string name="period_week">Tuần %1$s – %2$s</string>
     <string name="period_month">Tháng %1$s</string>
+    <string name="period_month_pattern">M yyyy</string>
     <string name="period_quarter">Quý %1$d %2$d</string>
     <string name="period_year">Năm %1$d</string>
     <string name="debt_unknown_party">Không rõ người nợ</string>

@@ -74,6 +74,7 @@ public class SettingsFragment extends Fragment {
         layoutPermissionWarning = view.findViewById(R.id.layoutPermissionWarning);
         layoutPermissionSuccess = view.findViewById(R.id.layoutPermissionSuccess);
         textNotifSummary = view.findViewById(R.id.textNotifSummary);
+        if (BuildConfig.DEMO_MODE) cardPermissionStatus.setVisibility(View.GONE);
         view.findViewById(R.id.buttonGrantPermission).setOnClickListener(v ->
             requestPermissionOrOpenListenerSettings());
 

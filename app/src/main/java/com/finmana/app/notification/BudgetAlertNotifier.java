@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.finmana.app.AppLocale;
+import com.finmana.app.BuildConfig;
 import com.finmana.app.DisplayLabels;
 import com.finmana.app.MoneyFormat;
 import com.finmana.app.R;
@@ -52,6 +53,7 @@ public final class BudgetAlertNotifier {
 
     /** Call after inserting an ingested transaction. */
     public void checkAfterInsert(MoneyTransaction inserted) {
+        if (BuildConfig.DEMO_MODE) return;
         if (inserted.type != TransactionType.EXPENSE || inserted.internalTransfer
                 || inserted.personalExpenseAmount() <= 0) return;
         Budget budget = budgetDao.getByCategory(inserted.category);
