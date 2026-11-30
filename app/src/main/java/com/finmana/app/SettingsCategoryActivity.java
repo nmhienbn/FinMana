@@ -67,7 +67,8 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
         addButton.setOnClickListener(v -> showEditor(null, 0));
 
         RecyclerView recycler = findViewById(R.id.recyclerCategories);
-        int columns = getResources().getConfiguration().screenWidthDp < 360 ? 1 : 2;
+        // One column on phones so the transaction count and month total both fit; tablets get two.
+        int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1;
         recycler.setLayoutManager(new GridLayoutManager(this, columns));
         adapter = new CategoryAdapter(this::showEditor);
         recycler.setAdapter(adapter);
