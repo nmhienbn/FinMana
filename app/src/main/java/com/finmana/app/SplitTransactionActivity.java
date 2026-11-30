@@ -53,12 +53,9 @@ public class SplitTransactionActivity extends AppCompatActivity {
     public static final String EXTRA_TRANSACTION_ID = QuickNoteNotifierExtra.ID;
     public static final String EXTRA_PART_SYNC_ID = "part_sync_id";
     public static final String EXTRA_LINKS_CONFIRMED = "split_links_confirmed";
-    private static final String STATE_PARENT = "parent";
+    private static final String STATE_PARENT_ID = "parent_id";
     private static final String STATE_DRAFTS = "drafts";
     private static final String STATE_PARENT_NOTE = "parent_note";
-    private static final String STATE_ALL_TRANSACTIONS = "all_transactions";
-    private static final String STATE_CATEGORY_NAMES = "category_names";
-    private static final String STATE_ALREADY_SPLIT = "already_split";
     private static final String STATE_DIRTY = "dirty";
 
     // Context-free alias avoids coupling callers to the notification presentation class.
@@ -98,6 +95,9 @@ public class SplitTransactionActivity extends AppCompatActivity {
         setContentView(R.layout.activity_split_transaction);
         app = (FinManaApplication) getApplication();
         parentId = getIntent().getLongExtra(EXTRA_TRANSACTION_ID, -1);
+        if (parentId < 0 && savedInstanceState != null) {
+            parentId = savedInstanceState.getLong(STATE_PARENT_ID, -1);
+        }
         focusedPartId = getIntent().getStringExtra(EXTRA_PART_SYNC_ID);
         if (parentId < 0) {
             finish();
@@ -105,8 +105,11 @@ public class SplitTransactionActivity extends AppCompatActivity {
         }
         QuickNoteNotifier.cancel(this, parentId);
         bindViews();
-        if (savedInstanceState == null) load();
-        else restoreEditor(savedInstanceState);
+        if (savedInstanceState != null) {
+            dirty = savedInstanceState.getBoolean(STATE_DIRTY);
+            discardBackCallback.setEnabled(dirty);
+        }
+        load(savedInstanceState);
     }
 
     private void bindViews() {
@@ -160,7 +163,7 @@ public class SplitTransactionActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, discardBackCallback);
     }
 
-    private void load() {
+    private void load(@Nullable Bundle state) {
         executor.execute(() -> {
             MoneyTransaction loaded = app.getRepository().getById(parentId);
             if (loaded == null || loaded.internalTransfer || loaded.isSplitPart()) {
@@ -185,18 +188,37 @@ public class SplitTransactionActivity extends AppCompatActivity {
                 allTransactions.addAll(active);
                 categoryNames.clear();
                 categoryNames.addAll(names);
-                initializeDrafts(oldParts);
+                if (state == null || !restoreDrafts(state)) initializeDrafts(oldParts);
                 bindParent();
+                if (state != null) {
+                    updatingViews = true;
+                    parentNote.setText(state.getString(STATE_PARENT_NOTE, parent.note));
+                    updatingViews = false;
+                    dirty = state.getBoolean(STATE_DIRTY);
+                    discardBackCallback.setEnabled(dirty);
+                }
                 renderParts();
                 toolbar.getMenu().findItem(R.id.split_menu_unsplit).setVisible(alreadySplit);
                 addButton.setEnabled(true);
                 updateEditorMath();
-                if (!alreadySplit && !getIntent().getBooleanExtra(EXTRA_LINKS_CONFIRMED, false)
+                if (state == null && !alreadySplit
+                        && !getIntent().getBooleanExtra(EXTRA_LINKS_CONFIRMED, false)
                         && parentHasRepaymentLinks()) {
                     confirmLinkedSplit();
                 }
             });
         });
+    }
+
+    private boolean restoreDrafts(Bundle state) {
+        drafts.clear();
+        java.io.Serializable savedDrafts = state.getSerializable(STATE_DRAFTS);
+        if (savedDrafts instanceof ArrayList) {
+            for (Object value : (ArrayList<?>) savedDrafts) {
+                if (value instanceof SplitDraft) drafts.add((SplitDraft) value);
+            }
+        }
+        return !drafts.isEmpty();
     }
 
     private void initializeDrafts(List<MoneyTransaction> oldParts) {
@@ -655,46 +677,10 @@ public class SplitTransactionActivity extends AppCompatActivity {
             .show();
     }
 
-    private void restoreEditor(Bundle state) {
-        parent = (MoneyTransaction) state.getSerializable(STATE_PARENT);
-        if (parent == null) {
-            load();
-            return;
-        }
-        alreadySplit = state.getBoolean(STATE_ALREADY_SPLIT);
-        drafts.clear();
-        java.io.Serializable savedDrafts = state.getSerializable(STATE_DRAFTS);
-        if (savedDrafts instanceof ArrayList) {
-            for (Object value : (ArrayList<?>) savedDrafts) {
-                if (value instanceof SplitDraft) drafts.add((SplitDraft) value);
-            }
-        }
-        allTransactions.clear();
-        java.io.Serializable savedTransactions = state.getSerializable(STATE_ALL_TRANSACTIONS);
-        if (savedTransactions instanceof ArrayList) {
-            for (Object value : (ArrayList<?>) savedTransactions) {
-                if (value instanceof MoneyTransaction) allTransactions.add((MoneyTransaction) value);
-            }
-        }
-        categoryNames.clear();
-        String[] names = state.getStringArray(STATE_CATEGORY_NAMES);
-        if (names != null) categoryNames.addAll(java.util.Arrays.asList(names));
-        bindParent();
-        updatingViews = true;
-        parentNote.setText(state.getString(STATE_PARENT_NOTE, parent.note));
-        updatingViews = false;
-        renderParts();
-        toolbar.getMenu().findItem(R.id.split_menu_unsplit).setVisible(alreadySplit);
-        addButton.setEnabled(true);
-        dirty = state.getBoolean(STATE_DIRTY);
-        discardBackCallback.setEnabled(dirty);
-        updateEditorMath();
-    }
-
     @Override
     protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        outState.putLong(STATE_PARENT_ID, parentId);
         if (parent != null) {
-            outState.putSerializable(STATE_PARENT, parent);
             ArrayList<SplitDraft> draftCopy = new ArrayList<>();
             for (SplitDraft draft : drafts) {
                 SplitDraft copied = new SplitDraft(draft.syncId, draft.amount, draft.category,
@@ -705,11 +691,8 @@ public class SplitTransactionActivity extends AppCompatActivity {
             outState.putSerializable(STATE_DRAFTS, draftCopy);
             outState.putString(STATE_PARENT_NOTE, parentNote.getText() == null
                 ? parent.note : parentNote.getText().toString());
-            outState.putSerializable(STATE_ALL_TRANSACTIONS, new ArrayList<>(allTransactions));
-            outState.putStringArray(STATE_CATEGORY_NAMES, categoryNames.toArray(new String[0]));
-            outState.putBoolean(STATE_ALREADY_SPLIT, alreadySplit);
-            outState.putBoolean(STATE_DIRTY, dirty);
         }
+        outState.putBoolean(STATE_DIRTY, dirty);
         super.onSaveInstanceState(outState);
     }
 

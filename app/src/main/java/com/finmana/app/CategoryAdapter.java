@@ -9,12 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.finmana.app.data.Category;
-import com.finmana.app.data.TransactionType;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Two-column card grid used by category management. */
+/** Compact card grid used by category management. */
 final class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Holder> {
     interface OnCategoryClickListener {
         void onCategoryClick(Category category, int usageCount);
@@ -65,19 +64,15 @@ final class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Holder>
         Category category = entry.category;
         CategoryIcon.bind(holder.avatar, category.name);
         holder.name.setText(DisplayLabels.category(holder.itemView.getContext(), category.name));
-        String count = holder.itemView.getResources().getQuantityString(
-            R.plurals.transaction_count, entry.usageCount, entry.usageCount);
-        holder.subtitle.setText(entry.monthExpense == 0 ? count
+        holder.subtitle.setText(entry.usageCount == 0
+            ? holder.itemView.getContext().getString(R.string.category_unused)
             : holder.itemView.getResources().getQuantityString(
-                R.plurals.category_transaction_month_summary, entry.usageCount,
-                entry.usageCount, MoneyFormat.format(entry.monthExpense)));
-        if (Category.TYPE_ALL.equals(category.typeStr)) {
-            holder.scope.setVisibility(View.GONE);
+                R.plurals.transaction_count, entry.usageCount, entry.usageCount));
+        if (entry.monthExpense > 0) {
+            holder.amount.setText(MoneyFormat.format(entry.monthExpense));
+            holder.amount.setVisibility(View.VISIBLE);
         } else {
-            holder.scope.setText(category.appliesTo(TransactionType.INCOME)
-                && !category.appliesTo(TransactionType.EXPENSE)
-                ? R.string.transaction_income : R.string.transaction_expense);
-            holder.scope.setVisibility(View.VISIBLE);
+            holder.amount.setVisibility(View.GONE);
         }
         holder.itemView.setOnClickListener(v -> listener.onCategoryClick(category, entry.usageCount));
     }
@@ -91,14 +86,14 @@ final class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Holder>
         final TextView avatar;
         final TextView name;
         final TextView subtitle;
-        final TextView scope;
+        final TextView amount;
 
         Holder(View view) {
             super(view);
             avatar = view.findViewById(R.id.textCategoryCardAvatar);
             name = view.findViewById(R.id.textCategoryCardName);
             subtitle = view.findViewById(R.id.textCategoryCardSubtitle);
-            scope = view.findViewById(R.id.textCategoryCardScope);
+            amount = view.findViewById(R.id.textCategoryCardAmount);
         }
     }
 }

@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,6 +44,7 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
     private CategoryAdapter adapter;
     private TextInputEditText search;
     private ChipGroup filters;
+    private TextView categoryCount;
     private View empty;
     private ExtendedFloatingActionButton addButton;
     private int generation;
@@ -59,12 +61,14 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         search = findViewById(R.id.editCategorySearch);
         filters = findViewById(R.id.chipGroupCategoryFilter);
+        categoryCount = findViewById(R.id.textCategoryCount);
         empty = findViewById(R.id.layoutCategoryEmpty);
         addButton = findViewById(R.id.fabAddCategory);
         addButton.setOnClickListener(v -> showEditor(null, 0));
 
         RecyclerView recycler = findViewById(R.id.recyclerCategories);
-        recycler.setLayoutManager(new GridLayoutManager(this, 2));
+        int columns = getResources().getConfiguration().screenWidthDp < 360 ? 1 : 2;
+        recycler.setLayoutManager(new GridLayoutManager(this, columns));
         adapter = new CategoryAdapter(this::showEditor);
         recycler.setAdapter(adapter);
         recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -75,6 +79,9 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
                 else if (dy < -4) addButton.extend();
             }
         });
+        int fabClearance = Math.round(24 * getResources().getDisplayMetrics().density);
+        addButton.post(() -> recycler.setPadding(recycler.getPaddingLeft(), recycler.getPaddingTop(),
+            recycler.getPaddingRight(), addButton.getHeight() + fabClearance));
 
         filters.check(R.id.chipCategoryAll);
         filters.setOnCheckedStateChangeListener((group, checkedIds) -> render());
@@ -123,7 +130,8 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
     private void render() {
         if (adapter == null) return;
         String query = normalize(search.getText() == null ? "" : search.getText().toString());
-        List<CategoryAdapter.Entry> visible = new ArrayList<>();
+        List<String> visibleNames = new ArrayList<>();
+        Map<String, CategoryAdapter.Entry> entriesByName = new HashMap<>();
         for (Category category : categories) {
             if (!matchesFilter(category)) continue;
             String canonical = normalize(category.name);
@@ -131,9 +139,16 @@ public class SettingsCategoryActivity extends AppCompatActivity implements Categ
             if (!query.isEmpty() && !canonical.contains(query) && !localized.contains(query)) continue;
             int count = getCount(usageCounts, category.name);
             long amount = monthExpenses.getOrDefault(category.name, 0L);
-            visible.add(new CategoryAdapter.Entry(category, count, amount));
+            visibleNames.add(category.name);
+            entriesByName.put(category.name.trim(), new CategoryAdapter.Entry(category, count, amount));
+        }
+        List<CategoryAdapter.Entry> visible = new ArrayList<>();
+        for (String name : CategoryDropdown.sortedNames(this, visibleNames)) {
+            visible.add(entriesByName.get(name));
         }
         adapter.submit(visible);
+        categoryCount.setText(getResources().getQuantityString(
+            R.plurals.category_count, visible.size(), visible.size()));
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
     }
 

@@ -205,7 +205,7 @@ public class MainViewModel extends AndroidViewModel {
 
     public void removeCategory(String name, TransactionType type) {
         executor.execute(() -> {
-            app.getRepository().deleteCategory(name, type.name());
+            app.getRepository().deleteCategory(name, null);
             status.postValue(AppLocale.localizedContext(context).getString(R.string.status_category_deleted));
         });
     }

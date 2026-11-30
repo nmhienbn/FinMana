@@ -3,6 +3,7 @@
     <string name="category_search_hint">Search categories…</string>
     <string name="category_filter_expense">Expense</string>
     <string name="category_filter_income">Income</string>
+    <string name="category_unused">Unused</string>
     <string name="category_scope_both">Both</string>
     <string name="category_scope_label">Scope</string>
     <string name="category_color_label">Category colour</string>
@@ -35,6 +36,10 @@
     <string name="category_name_invalid">Invalid category name</string>
     <string name="category_save_error">Couldn’t save category</string>
     <string name="category_load_error">Couldn’t load categories</string>
+    <plurals name="category_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
     <plurals name="category_transaction_month_summary">
         <item quantity="one">%1$d transaction · %2$s this month</item>
         <item quantity="other">%1$d transactions · %2$s this month</item>
