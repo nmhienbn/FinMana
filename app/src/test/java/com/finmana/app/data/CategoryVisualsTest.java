@@ -10,54 +10,75 @@ import java.util.HashSet;
 
 public class CategoryVisualsTest {
     @Test
-    public void builtInNamesUseSpecifiedEmoji() {
-        assertEquals("🏷️", CategoryVisuals.suggestEmoji("Chưa phân loại"));
-        assertEquals("🍜", CategoryVisuals.suggestEmoji("Ăn uống"));
-        assertEquals("🧋", CategoryVisuals.suggestEmoji("Ăn vặt"));
-        assertEquals("🍚", CategoryVisuals.suggestEmoji("Ăn"));
-        assertEquals("⛽", CategoryVisuals.suggestEmoji("Xăng xe"));
-        assertEquals("🏠", CategoryVisuals.suggestEmoji("Phòng trọ"));
-        assertEquals("👨‍👩‍👧", CategoryVisuals.suggestEmoji("Gia đình"));
-        assertEquals("👕", CategoryVisuals.suggestEmoji("Quần áo"));
+    public void builtInNamesUseSpecifiedIcons() {
+        assertEquals("tag", CategoryVisuals.suggestIcon("Chưa phân loại"));
+        assertEquals("utensils", CategoryVisuals.suggestIcon("Ăn uống"));
+        assertEquals("cookie", CategoryVisuals.suggestIcon("Ăn vặt"));
+        assertEquals("utensils", CategoryVisuals.suggestIcon("Ăn"));
+        assertEquals("fuel", CategoryVisuals.suggestIcon("Xăng xe"));
+        assertEquals("house", CategoryVisuals.suggestIcon("Phòng trọ"));
+        assertEquals("users", CategoryVisuals.suggestIcon("Gia đình"));
+        assertEquals("shirt", CategoryVisuals.suggestIcon("Quần áo"));
+        assertEquals("heart-pulse", CategoryVisuals.suggestIcon("Sức khỏe"));
+        assertEquals("hand-coins", CategoryVisuals.suggestIcon("Cho vay"));
+        assertEquals("sparkles", CategoryVisuals.suggestIcon("AI"));
     }
 
     @Test
     public void builtInLookupIgnoresCaseAndAccents() {
-        assertEquals("💼", CategoryVisuals.suggestEmoji("luong"));
-        assertEquals("✈️", CategoryVisuals.suggestEmoji("du lich"));
-        assertEquals("☕", CategoryVisuals.suggestEmoji("CA PHE"));
+        assertEquals("briefcase", CategoryVisuals.suggestIcon("luong"));
+        assertEquals("plane", CategoryVisuals.suggestIcon("du lich"));
+        assertEquals("coffee", CategoryVisuals.suggestIcon("CA PHE"));
     }
 
     @Test
     public void keywordsIgnoreCaseAndAccents() {
-        assertEquals("☕", CategoryVisuals.suggestEmoji("Coffee sáng"));
-        assertEquals("🍜", CategoryVisuals.suggestEmoji("Phở bò"));
-        assertEquals("🧋", CategoryVisuals.suggestEmoji("Trà sữa và bánh"));
-        assertEquals("🛵", CategoryVisuals.suggestEmoji("GRAB cuối tuần"));
-        assertEquals("📚", CategoryVisuals.suggestEmoji("Học phí"));
-        assertEquals("🏸", CategoryVisuals.suggestEmoji("Cầu lông"));
+        assertEquals("coffee", CategoryVisuals.suggestIcon("Coffee sáng"));
+        assertEquals("utensils", CategoryVisuals.suggestIcon("Phở bò"));
+        assertEquals("cookie", CategoryVisuals.suggestIcon("Trà sữa và bánh"));
+        assertEquals("motorbike", CategoryVisuals.suggestIcon("GRAB cuối tuần"));
+        assertEquals("graduation-cap", CategoryVisuals.suggestIcon("Học phí"));
+        assertEquals("dumbbell", CategoryVisuals.suggestIcon("Cầu lông"));
     }
 
     @Test
     public void keywordsMatchWholeWordsOnly() {
-        assertEquals(CategoryVisuals.DEFAULT_EMOJI, CategoryVisuals.suggestEmoji("Bạn"));
-        assertEquals(CategoryVisuals.DEFAULT_EMOJI, CategoryVisuals.suggestEmoji("Thanh toán"));
-        assertEquals(CategoryVisuals.DEFAULT_EMOJI, CategoryVisuals.suggestEmoji("Xem phimhay"));
-        assertEquals("🎮", CategoryVisuals.suggestEmoji("Xem phim hay"));
+        assertEquals(CategoryVisuals.DEFAULT_ICON, CategoryVisuals.suggestIcon("Bạn"));
+        assertEquals(CategoryVisuals.DEFAULT_ICON, CategoryVisuals.suggestIcon("Thanh toán"));
+        assertEquals(CategoryVisuals.DEFAULT_ICON, CategoryVisuals.suggestIcon("Xem phimhay"));
+        assertEquals("gamepad-2", CategoryVisuals.suggestIcon("Xem phim hay"));
     }
 
     @Test
     public void punctuationDoesNotPreventWholeWordMatches() {
-        assertEquals("🛒", CategoryVisuals.suggestEmoji("Mua hộ"));
-        assertEquals("💸", CategoryVisuals.suggestEmoji("Nợ (ngắn hạn)"));
-        assertEquals("💡", CategoryVisuals.suggestEmoji("Điện/nước"));
+        assertEquals("shopping-cart", CategoryVisuals.suggestIcon("Mua hộ"));
+        assertEquals("hand-coins", CategoryVisuals.suggestIcon("Nợ (ngắn hạn)"));
+        assertEquals("zap", CategoryVisuals.suggestIcon("Điện/nước"));
     }
 
     @Test
-    public void storedEmojiWinsOnlyWhenNonBlank() {
-        assertEquals("🌟", CategoryVisuals.emojiFor("Ăn uống", "🌟"));
-        assertEquals("🍜", CategoryVisuals.emojiFor("Ăn uống", "  "));
-        assertEquals("🍜", CategoryVisuals.emojiFor("Ăn uống", null));
+    public void storedIconsAndLegacyEmojiResolveToKnownKeys() {
+        assertEquals("coffee", CategoryVisuals.iconKeyFor("coffee", "Ăn uống"));
+        assertEquals("utensils", CategoryVisuals.iconKeyFor("🍜", "Khác"));
+        assertEquals("tag", CategoryVisuals.iconKeyFor("🏷️", "Khác"));
+        assertEquals("utensils", CategoryVisuals.iconKeyFor("  ", "Ăn uống"));
+        assertEquals("utensils", CategoryVisuals.iconKeyFor(null, "Ăn uống"));
+        assertEquals("utensils", CategoryVisuals.iconKeyFor("🌟", "Ăn uống"));
+    }
+
+    @Test
+    public void everyLegacyPickerEmojiHasAnIconMapping() {
+        String[] legacyEmoji = {
+            "🍜", "🍚", "🧋", "☕", "🍺", "🍰", "🛵", "🚕", "🚌", "⛽", "🅿️", "✈️",
+            "🏠", "💡", "💧", "🔥", "📶", "🧾", "🛍️", "👕", "👟", "💄", "🛒",
+            "💊", "🏥", "🏸", "🧘", "🎮", "🎬", "🎵", "📚", "🎓", "👫", "👨‍👩‍👧",
+            "🧸", "🐶", "🎁", "💼", "💰", "💸", "💳", "📈", "🐷", "🤝", "🏦", "🏷️",
+            "📦", "🎉", "🤖", "📱", "🌐"
+        };
+        for (String emoji : legacyEmoji) {
+            assertTrue("No known icon for " + emoji,
+                CategoryIconSet.isKnown(CategoryVisuals.iconKeyFor(emoji, "")));
+        }
     }
 
     @Test

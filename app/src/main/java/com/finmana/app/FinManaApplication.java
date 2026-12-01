@@ -77,6 +77,7 @@ public class FinManaApplication extends Application {
         }
         new Thread(() -> {
             TransactionRepository repository = getRepository();
+            repository.migrateCategoryIcons();
             repository.ensureUsedCategoriesExist();
             repository.rebuildModelV2();
         }, "finmana-category-backfill").start();

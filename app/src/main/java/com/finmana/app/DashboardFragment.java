@@ -6,19 +6,20 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.Budget;
 import com.finmana.app.data.ChartPoint;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.PeriodRange;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.TransactionType;
@@ -34,6 +35,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -75,9 +77,8 @@ public class DashboardFragment extends Fragment {
     private static final String CAT_THU_HO = "Thu hộ";
     private static final String CAT_CHI_HO = "Chi hộ";
 
-    private enum Period { DAY, WEEK, MONTH, QUARTER, YEAR }
-    private Period selectedPeriod = Period.MONTH;
-    private ZonedDateTime selectedAnchor = ZonedDateTime.now();
+    private PeriodRange.Period selectedPeriod = PeriodRange.Period.MONTH;
+    private LocalDate selectedAnchor = LocalDate.now();
     private boolean hideProxy = true;
 
     @Nullable
@@ -116,7 +117,8 @@ public class DashboardFragment extends Fragment {
             else if (scrollY < oldScrollY) fabAddTransaction.extend();
         });
         cardMissingNotes.setOnClickListener(v ->
-            ((MainActivity) requireActivity()).openUncategorizedTransactions());
+            ((MainActivity) requireActivity()).openUncategorizedTransactions(
+                selectedPeriod, selectedAnchor));
         switchHideProxy = view.findViewById(R.id.switchHideProxy);
         btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
         btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
@@ -194,11 +196,11 @@ public class DashboardFragment extends Fragment {
         periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
         periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
-            Period[] periods = Period.values();
+            PeriodRange.Period[] periods = PeriodRange.Period.values();
             for (int i = 0; i < buttonIds.length; i++) {
                 if (buttonIds[i] == checkedId) {
                     selectedPeriod = periods[i];
-                    selectedAnchor = ZonedDateTime.now();
+                    selectedAnchor = LocalDate.now();
                     updatePeriodLabel();
                     refresh(viewModel.activeTransactions.getValue());
                     break;
@@ -208,7 +210,7 @@ public class DashboardFragment extends Fragment {
     }
 
     private void updatePeriodLabel() {
-        ZonedDateTime now = selectedAnchor;
+        LocalDate now = selectedAnchor;
         Locale locale = Locale.getDefault();
         switch (selectedPeriod) {
             case DAY:
@@ -216,7 +218,9 @@ public class DashboardFragment extends Fragment {
                     now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
                 break;
             case WEEK:
-                ZonedDateTime start = periodStart(now, Period.WEEK);
+                LocalDate start = Instant.ofEpochMilli(PeriodRange.start(
+                    PeriodRange.Period.WEEK, now, ZoneId.systemDefault()))
+                    .atZone(ZoneId.systemDefault()).toLocalDate();
                 textPeriodLabel.setText(getString(R.string.period_week,
                     start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
                     start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
@@ -232,18 +236,13 @@ public class DashboardFragment extends Fragment {
             default:
                 textPeriodLabel.setText(getString(R.string.period_year, now.getYear()));
         }
-        btnNextPeriod.setEnabled(periodStart(selectedAnchor, selectedPeriod)
-            .isBefore(periodStart(ZonedDateTime.now(), selectedPeriod)));
+        btnNextPeriod.setEnabled(PeriodRange.start(selectedPeriod, selectedAnchor,
+            ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
+            ZoneId.systemDefault()));
     }
 
     private void movePeriod(int direction) {
-        switch (selectedPeriod) {
-            case DAY: selectedAnchor = selectedAnchor.plusDays(direction); break;
-            case WEEK: selectedAnchor = selectedAnchor.plusWeeks(direction); break;
-            case MONTH: selectedAnchor = selectedAnchor.plusMonths(direction); break;
-            case QUARTER: selectedAnchor = selectedAnchor.plusMonths(3L * direction); break;
-            default: selectedAnchor = selectedAnchor.plusYears(direction); break;
-        }
+        selectedAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, direction);
         updatePeriodLabel();
         refresh(viewModel.activeTransactions.getValue());
     }
@@ -331,7 +330,7 @@ public class DashboardFragment extends Fragment {
             TextView textName = itemView.findViewById(R.id.textCatName);
             TextView textAmount = itemView.findViewById(R.id.textCatAmount);
             TextView textPct = itemView.findViewById(R.id.textCatPct);
-            TextView indicator = itemView.findViewById(R.id.catIndicator);
+            ImageView indicator = itemView.findViewById(R.id.catIndicator);
             textName.setText(DisplayLabels.category(requireContext(), entry.getKey()));
             textAmount.setText(MoneyFormat.format(amount));
             textPct.setText(getString(R.string.amount_percent, pct));
@@ -347,49 +346,27 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private List<MoneyTransaction> currentPeriod(List<MoneyTransaction> items, Period period) {
-        ZonedDateTime now = selectedAnchor;
-        ZonedDateTime start = periodStart(now, period);
-        long startMs = start.toInstant().toEpochMilli();
-        long endMs = nextPeriodStart(start, period).toInstant().toEpochMilli();
+    private List<MoneyTransaction> currentPeriod(List<MoneyTransaction> items,
+                                                 PeriodRange.Period period) {
+        long startMs = PeriodRange.start(period, selectedAnchor, ZoneId.systemDefault());
+        long endMs = PeriodRange.end(period, selectedAnchor, ZoneId.systemDefault());
         List<MoneyTransaction> result = new ArrayList<>();
         for (MoneyTransaction tx : items) {
-            if (tx.occurredAt >= startMs && tx.occurredAt < endMs) result.add(tx);
+            if (PeriodRange.contains(tx.occurredAt, startMs, endMs)) result.add(tx);
         }
         return result;
     }
 
-    private List<MoneyTransaction> previousPeriod(List<MoneyTransaction> items, Period period) {
-        ZonedDateTime now = selectedAnchor;
-        ZonedDateTime prevEnd = periodStart(now, period);
-        ZonedDateTime prevStart = periodStart(prevEnd.minusSeconds(1), period);
-        long startMs = prevStart.toInstant().toEpochMilli();
-        long endMs = prevEnd.toInstant().toEpochMilli();
+    private List<MoneyTransaction> previousPeriod(List<MoneyTransaction> items,
+                                                  PeriodRange.Period period) {
+        LocalDate previousAnchor = PeriodRange.move(selectedAnchor, period, -1);
+        long startMs = PeriodRange.start(period, previousAnchor, ZoneId.systemDefault());
+        long endMs = PeriodRange.end(period, previousAnchor, ZoneId.systemDefault());
         List<MoneyTransaction> result = new ArrayList<>();
         for (MoneyTransaction tx : items) {
-            if (tx.occurredAt >= startMs && tx.occurredAt < endMs) result.add(tx);
+            if (PeriodRange.contains(tx.occurredAt, startMs, endMs)) result.add(tx);
         }
         return result;
-    }
-
-    private ZonedDateTime periodStart(ZonedDateTime date, Period period) {
-        switch (period) {
-            case DAY: return date.toLocalDate().atStartOfDay(date.getZone());
-            case WEEK: return date.minusDays(date.getDayOfWeek().getValue() - 1).toLocalDate().atStartOfDay(date.getZone());
-            case MONTH: return date.withDayOfMonth(1).toLocalDate().atStartOfDay(date.getZone());
-            case QUARTER: return date.withMonth(((date.getMonthValue() - 1) / 3) * 3 + 1).withDayOfMonth(1).toLocalDate().atStartOfDay(date.getZone());
-            default: return date.withDayOfYear(1).toLocalDate().atStartOfDay(date.getZone());
-        }
-    }
-
-    private ZonedDateTime nextPeriodStart(ZonedDateTime start, Period period) {
-        switch (period) {
-            case DAY: return start.plusDays(1);
-            case WEEK: return start.plusWeeks(1);
-            case MONTH: return start.plusMonths(1);
-            case QUARTER: return start.plusMonths(3);
-            default: return start.plusYears(1);
-        }
     }
 
     private void renderBudgets() {
@@ -496,13 +473,14 @@ public class DashboardFragment extends Fragment {
                 new android.graphics.drawable.GradientDrawable();
             debtIndicator.setColor(debtColor);
             debtIndicator.setCornerRadius(999f);
-            TextView debtAvatar = item.findViewById(R.id.catIndicator);
+            ImageView debtAvatar = item.findViewById(R.id.catIndicator);
             debtAvatar.setBackground(debtIndicator);
-            debtAvatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                R.drawable.ic_account, 0, 0, 0);
-            TextViewCompat.setCompoundDrawableTintList(debtAvatar, ColorStateList.valueOf(
-                MaterialColors.getColor(debtAvatar,
-                    com.google.android.material.R.attr.colorSurface)));
+            debtAvatar.setImageResource(R.drawable.ic_account);
+            debtAvatar.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(debtAvatar,
+                com.google.android.material.R.attr.colorSurface)));
+            debtAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int avatarPadding = Math.round(9 * getResources().getDisplayMetrics().density);
+            debtAvatar.setPadding(avatarPadding, avatarPadding, avatarPadding, avatarPadding);
             item.findViewById(R.id.progressCategory).setVisibility(View.GONE);
             layoutDebtSources.addView(item);
         }
@@ -534,7 +512,8 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private List<ChartPoint> chartPoints(List<MoneyTransaction> items, Period period) {
+    private List<ChartPoint> chartPoints(List<MoneyTransaction> items,
+                                         PeriodRange.Period period) {
         ZoneId zone = ZoneId.systemDefault();
         DateTimeFormatter keyFmt;
         switch (period) {

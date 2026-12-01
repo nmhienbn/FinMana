@@ -59,6 +59,122 @@
             android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggleGroupPeriod"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodAll"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/transactions_filter_all" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodDay"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dashboard_period_day" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodWeek"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dashboard_period_week" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodMonth"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dashboard_period_month" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodQuarter"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dashboard_period_quarter" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodYear"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dashboard_period_year" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/periodCustom"
+                    style="@style/Widget.FinMana.PeriodButton"
+                    android:paddingHorizontal="16dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/transactions_period_custom" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:id="@+id/periodNavigation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPreviousPeriod"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/dashboard_previous_period"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:minWidth="48dp"
+                android:padding="0dp"
+                android:text="@string/dashboard_previous_period_symbol"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/textPeriodLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.FinMana.Title"
+                android:textColor="?attr/colorOnSurface" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnNextPeriod"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/dashboard_next_period"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:minWidth="48dp"
+                android:padding="0dp"
+                android:text="@string/dashboard_next_period_symbol"
+                android:textSize="28sp" />
+        </LinearLayout>
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/searchBar"
             android:layout_width="match_parent"
@@ -98,6 +214,15 @@
                 app:singleSelection="true"
                 app:selectionRequired="true" />
         </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/textFilterSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp"
+            android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <FrameLayout
             android:layout_width="match_parent"

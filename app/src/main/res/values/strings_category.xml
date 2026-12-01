@@ -20,10 +20,10 @@
     <string name="category_color_brown">Nâu</string>
     <string name="category_color_gray">Xám</string>
     <string name="category_edit_title">Chỉnh sửa danh mục</string>
-    <string name="category_choose_emoji">Chọn biểu tượng</string>
-    <string name="category_emoji_suggestions">Gợi ý</string>
-    <string name="category_emoji_button_description">Chọn biểu tượng cho danh mục</string>
-    <string name="category_emoji_choice_description">Chọn %1$s</string>
+    <string name="category_choose_icon">Chọn biểu tượng</string>
+    <string name="category_icon_search_hint">Tìm biểu tượng…</string>
+    <string name="category_icon_button_description">Chọn biểu tượng cho danh mục</string>
+    <string name="category_icon_choice_description">Chọn biểu tượng %1$s</string>
     <string name="category_preview_label">Xem trước</string>
     <string name="category_merge_action">Gộp vào danh mục khác…</string>
     <string name="category_merge_title">Gộp danh mục</string>

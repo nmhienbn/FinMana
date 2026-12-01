@@ -118,8 +118,14 @@ public class QuickNoteActivity extends AppCompatActivity {
             MoneyTransaction loaded = app.getRepository().getById(transactionId);
             Set<String> orderedNames = new LinkedHashSet<>();
             if (loaded != null) {
-                // Ingest has already stored CategorySuggester's result; keep it first.
+                // New rows are uncategorized; offer the suggester's guess as the first chip.
+                String suggested = new com.finmana.app.data.CategorySuggester().suggest(
+                    loaded.sourcePackage, loaded.rawNotification,
+                    app.getDatabase().transactionDao().getRecentBySourceAndType(
+                        loaded.sourcePackage, loaded.type.name()));
+                if (suggested != null) orderedNames.add(suggested);
                 if (!loaded.category.trim().isEmpty()
+                        && !com.finmana.app.data.SplitSupport.UNCATEGORIZED.equals(loaded.category)
                         && !MoneyTransaction.SPLIT_CATEGORY.equals(loaded.category)) {
                     orderedNames.add(loaded.category);
                 }

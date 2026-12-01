@@ -36,15 +36,14 @@ public class TransactionRepository {
     private final GoogleSheetsSync sheetsSync;
     private final QuickNoteNotifier quickNoteNotifier;
     private final BudgetAlertNotifier budgetAlertNotifier;
-    private final CategorySuggester categorySuggester = new CategorySuggester();
     private volatile CategoryVisualCache categoryVisualCache;
 
     private static final class CategoryVisualCache {
-        final Map<String, String> emojis;
+        final Map<String, String> iconKeys;
         final Map<String, String> colors;
 
-        CategoryVisualCache(Map<String, String> emojis, Map<String, String> colors) {
-            this.emojis = emojis;
+        CategoryVisualCache(Map<String, String> iconKeys, Map<String, String> colors) {
+            this.iconKeys = iconKeys;
             this.colors = colors;
         }
     }
@@ -234,10 +233,24 @@ public class TransactionRepository {
         return categoryDao.getByType(type.name());
     }
 
+    /** Converts legacy emoji and blank values in the existing emoji column to Lucide keys. */
+    public void migrateCategoryIcons() {
+        boolean migrated = false;
+        for (Category category : categoryDao.getAllList()) {
+            String stored = category.emoji == null ? "" : category.emoji.trim();
+            if (CategoryIconSet.isKnown(stored)) continue;
+            category.emoji = CategoryVisuals.iconKeyFor(stored, category.name);
+            category.synced = false;
+            categoryDao.update(category);
+            migrated = true;
+        }
+        if (migrated) refreshCategoryVisuals();
+    }
+
     /**
      * Categories typed into transactions (or pulled from the Sheet) used to live only on the
      * transactions; give each one a real category row so it can be managed, renamed and given
-     * an emoji. Safe to call often: it only inserts names that are missing.
+     * an icon. Safe to call often: it only inserts names that are missing.
      */
     public void ensureUsedCategoriesExist() {
         java.util.Set<String> known = new java.util.HashSet<>();
@@ -252,6 +265,7 @@ public class TransactionRepository {
             String key = trimmed.toLowerCase(java.util.Locale.ROOT);
             if (known.contains(key) || isRemovedCategory(trimmed)) continue;
             Category category = new Category(trimmed);
+            category.emoji = CategoryVisuals.suggestIcon(trimmed);
             category.synced = false;
             categoryDao.insert(category);
             known.add(key);
@@ -284,7 +298,7 @@ public class TransactionRepository {
         updated.name = CategoryChangePlanner.validateSaveName(
             original == null ? null : original.name, updated.name, existingNames);
         updated.typeStr = CategoryChangePlanner.normalizeType(updated.typeStr);
-        updated.emoji = updated.emoji == null ? "" : updated.emoji.trim();
+        updated.emoji = CategoryVisuals.iconKeyFor(updated.emoji, updated.name);
         updated.color = updated.color == null ? "" : updated.color.trim();
         updated.id = original == null ? 0 : original.id;
         updated.synced = false;
@@ -372,10 +386,10 @@ public class TransactionRepository {
         return FinanceCalculator.expenseByCategory(transactionDao.getByTimeRange(from, to), false);
     }
 
-    public String categoryEmoji(String name) {
+    public String categoryIconKey(String name) {
         CategoryVisualCache cache = categoryVisuals();
-        String stored = cache.emojis.get(categoryLookupKey(name));
-        return CategoryVisuals.emojiFor(name, stored);
+        String stored = cache.iconKeys.get(categoryLookupKey(name));
+        return CategoryVisuals.iconKeyFor(stored, name);
     }
 
     public String categoryColorKey(String name) {
@@ -396,14 +410,14 @@ public class TransactionRepository {
     }
 
     private void refreshCategoryVisuals() {
-        Map<String, String> emojis = new HashMap<>();
+        Map<String, String> iconKeys = new HashMap<>();
         Map<String, String> colors = new HashMap<>();
         for (Category category : categoryDao.getAllList()) {
             String key = categoryLookupKey(category.name);
-            emojis.put(key, category.emoji == null ? "" : category.emoji);
+            iconKeys.put(key, category.emoji == null ? "" : category.emoji);
             colors.put(key, category.color == null ? "" : category.color);
         }
-        categoryVisualCache = new CategoryVisualCache(emojis, colors);
+        categoryVisualCache = new CategoryVisualCache(iconKeys, colors);
     }
 
     private static String categoryLookupKey(String name) {
@@ -423,9 +437,7 @@ public class TransactionRepository {
         tx.rawNotification = text;
         tx.parser = parsed.parser;
         tx.fingerprint = fingerprint;
-        String suggestedCategory = categorySuggester.suggest(packageName, text,
-            transactionDao.getRecentBySourceAndType(packageName, parsed.type.name()));
-        if (suggestedCategory != null) tx.category = suggestedCategory;
+        // New rows always start as "Chưa phân loại"; suggestions are only shown as hints.
         long id = transactionDao.insert(tx);
         if (id == -1) return;
         tx.id = id;
@@ -504,6 +516,8 @@ public class TransactionRepository {
             current.reimbursementForSyncId = allocation.allocations.get(0).targetSyncId;
             current.internalTransfer = false;
             current.advancedAmount = 0;
+            current.debtParty = "";
+            current.debtKind = MoneyTransaction.DEBT_KIND_NONE;
             current.synced = false;
             current.localRevision++;
             transactionDao.update(current);
@@ -558,10 +572,16 @@ public class TransactionRepository {
             return;
         }
         current.category = category == null ? current.category : category.trim();
+        // Payable rows originate in the dedicated debt editor; this sheet cannot change their kind.
+        if (!current.isPayable()) {
+            current.debtKind = transaction.debtKind == null
+                ? MoneyTransaction.DEBT_KIND_NONE : transaction.debtKind;
+        }
         current.internalTransfer = internalTransfer;
         current.advancedAmount = current.type == TransactionType.EXPENSE && !internalTransfer
             ? Math.max(0, Math.min(advancedAmount, current.amount)) : 0;
-        current.debtParty = current.advancedAmount > 0 && debtParty != null ? debtParty.trim() : "";
+        current.debtParty = current.isPayable() ? current.debtParty
+            : current.advancedAmount > 0 && debtParty != null ? debtParty.trim() : "";
         current.reimbursementForSyncId = !internalTransfer && reimbursementForSyncId != null
             ? reimbursementForSyncId.trim() : "";
         if (current.isRepayment()) current.advancedAmount = 0;
@@ -674,6 +694,7 @@ public class TransactionRepository {
         parent.advancedAmount = 0;
         parent.debtParty = "";
         parent.reimbursementForSyncId = "";
+        parent.debtKind = MoneyTransaction.DEBT_KIND_NONE;
         parent.internalTransfer = false;
         parent.accountFrom = "";
         parent.accountTo = "";
@@ -1135,22 +1156,23 @@ public class TransactionRepository {
             // older copy on a Sheet (sync pulls before it pushes, and last year's sheet is never
             // rewritten).
             if (isRemovedCategory(name)) continue;
-            String emoji = row.length > 2 && row[2] != null ? row[2].trim() : "";
+            String iconKey = CategoryVisuals.iconKeyFor(
+                row.length > 2 && row[2] != null ? row[2].trim() : "", name);
             String color = row.length > 3 && row[3] != null ? row[3].trim() : "";
             Category existing = findCategory(name);
             if (existing == null) {
                 Category category = new Category(name);
                 category.typeStr = CategoryChangePlanner.normalizeType(
                     row.length > 1 ? row[1] : null);
-                category.emoji = emoji;
+                category.emoji = iconKey;
                 category.color = color;
                 category.synced = true;
                 categoryDao.insert(category);
                 result.categoriesPulled++;
             } else if (updateExisting && existing.synced
-                    && (!existing.emoji.equals(emoji) || !existing.color.equals(color))) {
+                    && (!existing.emoji.equals(iconKey) || !existing.color.equals(color))) {
                 // Pending local edits win; otherwise current-year visual metadata comes from Sheets.
-                existing.emoji = emoji;
+                existing.emoji = iconKey;
                 existing.color = color;
                 categoryDao.update(existing);
                 result.categoriesPulled++;

@@ -22,15 +22,13 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="10dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/dropdownCategoryAvatar"
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:background="@drawable/bg_dropdown_category_avatar"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
 
         <TextView
             android:id="@+id/dropdownCategoryLabel"

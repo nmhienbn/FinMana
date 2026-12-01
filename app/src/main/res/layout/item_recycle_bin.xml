@@ -31,14 +31,12 @@
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/textCategoryIcon"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center"
                     android:importantForAccessibility="no"
-                    android:textAppearance="@style/TextAppearance.FinMana.Title"
-                    android:textStyle="bold" />
+                    android:scaleType="fitCenter" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout

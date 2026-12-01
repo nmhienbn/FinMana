@@ -60,9 +60,6 @@ dependencies {
     implementation("androidx.activity:activity:1.10.0")
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
-    implementation("androidx.emoji2:emoji2-emojipicker:1.5.0")
-    // The picker pulls Guava at runtime only; WorkManager needs ListenableFuture at compile time.
-    implementation("com.google.guava:guava:31.1-android")
     implementation("androidx.work:work-runtime:2.10.0")
 
     implementation("androidx.room:room-runtime:2.6.1")

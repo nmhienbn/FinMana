@@ -13,6 +13,7 @@ import java.util.List;
 public final class DisplayLabels {
     public static final String PURPOSE_REGULAR = "Thu/chi thông thường";
     public static final String PURPOSE_ADVANCE = "Ứng hộ / chia bill";
+    public static final String PURPOSE_RECEIVABLE_LOAN = "Cho vay";
     public static final String PURPOSE_REIMBURSEMENT = "Tiền hoàn ứng";
     public static final String PURPOSE_PAYABLE_REPAYMENT = "Trả nợ";
     public static final String PURPOSE_INTERNAL_TRANSFER = "Chuyển khoản nội bộ";
@@ -50,7 +51,7 @@ public final class DisplayLabels {
 
     static List<PurposeOption> purposes(ResourceProvider resources) {
         String[] canonicalValues = {
-            PURPOSE_REGULAR, PURPOSE_ADVANCE, PURPOSE_REIMBURSEMENT,
+            PURPOSE_REGULAR, PURPOSE_ADVANCE, PURPOSE_RECEIVABLE_LOAN, PURPOSE_REIMBURSEMENT,
             PURPOSE_PAYABLE_REPAYMENT, PURPOSE_INTERNAL_TRANSFER, PURPOSE_SPLIT
         };
         List<PurposeOption> result = new ArrayList<>(canonicalValues.length);
@@ -61,12 +62,13 @@ public final class DisplayLabels {
     }
 
     private static int purposeResource(String value) {
-        if (PURPOSE_REGULAR.equals(value)) return R.string.purpose_regular;
-        if (PURPOSE_ADVANCE.equals(value)) return R.string.purpose_advance;
-        if (PURPOSE_REIMBURSEMENT.equals(value)) return R.string.purpose_reimbursement;
-        if (PURPOSE_PAYABLE_REPAYMENT.equals(value)) return R.string.purpose_payable_repayment;
-        if (PURPOSE_INTERNAL_TRANSFER.equals(value)) return R.string.purpose_internal_transfer;
-        if (PURPOSE_SPLIT.equals(value)) return R.string.purpose_split;
+        if (PURPOSE_REGULAR.equals(value)) return R.string.tx_kind_purpose_regular;
+        if (PURPOSE_ADVANCE.equals(value)) return R.string.tx_kind_purpose_advance;
+        if (PURPOSE_RECEIVABLE_LOAN.equals(value)) return R.string.tx_kind_purpose_loan;
+        if (PURPOSE_REIMBURSEMENT.equals(value)) return R.string.tx_kind_purpose_reimbursement;
+        if (PURPOSE_PAYABLE_REPAYMENT.equals(value)) return R.string.tx_kind_purpose_repayment;
+        if (PURPOSE_INTERNAL_TRANSFER.equals(value)) return R.string.tx_kind_purpose_internal_transfer;
+        if (PURPOSE_SPLIT.equals(value)) return R.string.tx_kind_purpose_split;
         return 0;
     }
 

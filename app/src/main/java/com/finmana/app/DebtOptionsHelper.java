@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Shared open-advance labels and syncId lookup for edit and split editors. */
+/** Shared open-debt labels and syncId lookup for edit and split editors. */
 final class DebtOptionsHelper {
     private DebtOptionsHelper() {}
 

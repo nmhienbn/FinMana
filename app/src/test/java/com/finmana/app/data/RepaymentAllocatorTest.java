@@ -144,6 +144,23 @@ public class RepaymentAllocatorTest {
     }
 
     @Test
+    public void receivableLoanIsIncludedInIncomingRepaymentOptionsAndAllocation() {
+        MoneyTransaction loan = receivable("receivable-loan", "NGUYEN VAN A", 10, 300, 300);
+        loan.debtKind = MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN;
+        List<MoneyTransaction> all = new ArrayList<>();
+        all.add(loan);
+        all.add(repayment("incoming-repayment", TransactionType.INCOME, "receivable-loan", 100));
+
+        RepaymentAllocator.OpenDebt open = RepaymentAllocator.openDebt(
+            loan, all, TransactionType.INCOME);
+        assertEquals(200, open.remainingAmount);
+        assertEquals(1, RepaymentAllocator.openDebts(TransactionType.INCOME, all).size());
+        RepaymentAllocator.Result result = RepaymentAllocator.allocate(
+            TransactionType.INCOME, 200, RepaymentAllocator.openDebts(TransactionType.INCOME, all));
+        assertAllocation(result, 200, 0, "receivable-loan", 200);
+    }
+
+    @Test
     public void payableOpenDebtsSupportLoansAndPaidForMeWithOutgoingRepayments() {
         MoneyTransaction loan = source("loan", TransactionType.INCOME, 200, "Bình", 10);
         loan.debtKind = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN;

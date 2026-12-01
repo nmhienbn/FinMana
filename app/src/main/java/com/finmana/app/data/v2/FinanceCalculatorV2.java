@@ -177,7 +177,8 @@ public final class FinanceCalculatorV2 {
             debtsById.put(text(debt.syncId), debt);
             if (DebtEntity.DIRECTION_THEY_OWE.equals(debt.direction)
                     && (DebtEntity.KIND_BILL.equals(debt.kind)
-                        || DebtEntity.KIND_ADVANCE.equals(debt.kind))) {
+                        || DebtEntity.KIND_ADVANCE.equals(debt.kind)
+                        || DebtEntity.KIND_LOAN.equals(debt.kind))) {
                 String key = componentKey(debt.originTransactionSyncId, debt.splitSyncId);
                 receivablePrincipalByComponent.merge(key, debt.principal, Long::sum);
             }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_statement_title">Nhập sao kê</string>
+    <string name="settings_data_import_statement">Nhập sao kê ngân hàng</string>
+    <string name="settings_data_import_statement_description">Excel/CSV từ MB, BIDV và ngân hàng khác</string>
+    <string name="import_choose_file">Chọn file sao kê</string>
+    <string name="import_unrecognized">Không nhận ra định dạng sao kê</string>
+    <string name="import_try_ai">Thử đọc bằng AI</string>
+    <string name="import_ai_not_configured">Chưa cấu hình AI</string>
+    <string name="import_bank">Ngân hàng</string>
+    <string name="import_period_format">%1$s – %2$s</string>
+    <string name="import_already_in_app">Đã có trong app</string>
+    <string name="import_to_add">Sẽ thêm mới</string>
+    <string name="import_previously_imported">Đã nhập trước đó</string>
+    <string name="import_monthly_summary">Theo tháng</string>
+    <string name="import_month">Tháng</string>
+    <string name="import_total">Tổng</string>
+    <string name="import_new_transactions">Giao dịch sẽ thêm mới</string>
+    <string name="import_no_new_transactions">Không có giao dịch mới</string>
+    <string name="import_uncategorized_note">Giao dịch mới sẽ ở trạng thái Chưa phân loại</string>
+    <plurals name="import_add_count">
+        <item quantity="one">Nhập %1$d giao dịch</item>
+        <item quantity="other">Nhập %1$d giao dịch</item>
+    </plurals>
+    <plurals name="import_mark_count">
+        <item quantity="one">Đánh dấu %1$d chuyển nội bộ</item>
+        <item quantity="other">Đánh dấu %1$d chuyển nội bộ</item>
+    </plurals>
+    <plurals name="import_added_count">
+        <item quantity="one">Đã thêm %1$d giao dịch</item>
+        <item quantity="other">Đã thêm %1$d giao dịch</item>
+    </plurals>
+    <plurals name="import_marked_count">
+        <item quantity="one">Đã đánh dấu %1$d giao dịch chuyển nội bộ</item>
+        <item quantity="other">Đã đánh dấu %1$d giao dịch chuyển nội bộ</item>
+    </plurals>
+    <string name="import_internal_summary">Chuyển nội bộ: %1$d giao dịch mới, %2$d giao dịch đã có sẽ được đánh dấu</string>
+    <string name="import_more_transactions">… và %1$d giao dịch khác</string>
+    <string name="import_internal_chip">Nội bộ</string>
+    <string name="import_confirm_title">Nhập sao kê?</string>
+    <string name="import_confirm_message">Thêm %1$d giao dịch mới vào FinMana?</string>
+    <string name="import_confirm_marks_message">Đánh dấu %1$d giao dịch đã có là chuyển nội bộ?</string>
+    <string name="import_commit_failed">Không thể nhập sao kê</string>
+</resources>

@@ -1,0 +1,38 @@
+# FinMana UI icon -> Lucide icon (python tools/lucide_to_vector.py <lucide>/icons app/src/main/res/drawable tools/lucide_app_icons.txt)
+ic_account circle-user-round
+ic_add plus
+ic_ai sparkles
+ic_arrow_back arrow-left
+ic_bar_chart chart-column
+ic_block ban
+ic_category tag
+ic_check check
+ic_chevron_right chevron-right
+ic_close x
+ic_cloud_off cloud-off
+ic_cloud_upload cloud-upload
+ic_dashboard layout-dashboard
+ic_delete_forever_finmana trash
+ic_download download
+ic_edit pencil
+ic_expense arrow-up-right tint=none stroke=@color/expense
+ic_expense_large arrow-up-right tint=none stroke=@color/expense
+ic_filter sliders-horizontal
+ic_finmana_notification_status wallet tint=none
+ic_folder folder
+ic_income arrow-down-left tint=none stroke=@color/income
+ic_income_large arrow-down-left tint=none stroke=@color/income
+ic_more_vert ellipsis-vertical
+ic_notifications bell
+ic_palette palette
+ic_recycle_bin trash-2
+ic_restore_finmana archive-restore
+ic_search search
+ic_security shield-check
+ic_settings settings
+ic_sheets sheet
+ic_split split
+ic_transactions receipt-text
+ic_trending_up trending-up
+ic_upload upload
+ic_wallet wallet

@@ -19,8 +19,11 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
+import com.finmana.app.data.PeriodRange;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.time.LocalDate;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG_DASHBOARD = "tab_dashboard";
@@ -130,7 +133,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openUncategorizedTransactions() {
-        transactionsFragment.showUncategorizedFilter();
+        openUncategorizedTransactions(null, null);
+    }
+
+    public void openUncategorizedTransactions(PeriodRange.Period period, LocalDate anchor) {
+        transactionsFragment.showUncategorizedFilter(period, anchor);
         if (bottomNavigation.getSelectedItemId() == R.id.nav_transactions) {
             showTab(R.id.nav_transactions);
         } else {

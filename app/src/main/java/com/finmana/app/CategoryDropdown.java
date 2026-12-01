@@ -16,7 +16,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.widget.TextViewCompat;
 
 import com.finmana.app.data.Category;
 import com.finmana.app.data.CategoryVisuals;
@@ -185,7 +184,7 @@ public final class CategoryDropdown {
                         (FinManaApplication) context.getApplicationContext();
                     Handler main = new Handler(Looper.getMainLooper());
                     Category category = new Category(name);
-                    category.emoji = CategoryVisuals.suggestEmoji(name);
+                    category.emoji = CategoryVisuals.suggestIcon(name);
                     EXECUTOR.execute(() -> {
                         try {
                             app.getRepository().saveCategory(null, category);
@@ -303,17 +302,14 @@ public final class CategoryDropdown {
 
             if (add) {
                 holder.avatar.setBackgroundResource(R.drawable.bg_dropdown_category_add_avatar);
-                holder.avatar.setText("");
-                holder.avatar.setTextColor(MaterialColors.getColor(row,
-                    com.google.android.material.R.attr.colorOnPrimaryContainer));
-                holder.avatar.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    R.drawable.ic_add, 0, 0, 0);
-                TextViewCompat.setCompoundDrawableTintList(holder.avatar,
-                    ColorStateList.valueOf(MaterialColors.getColor(row,
-                        com.google.android.material.R.attr.colorOnPrimaryContainer)));
+                holder.avatar.setImageResource(R.drawable.ic_add);
+                holder.avatar.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(row,
+                    com.google.android.material.R.attr.colorOnPrimaryContainer)));
+                holder.avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                int padding = Math.round(6 * row.getResources().getDisplayMetrics().density);
+                holder.avatar.setPadding(padding, padding, padding, padding);
             } else {
                 CategoryIcon.bind(holder.avatar, names.get(position));
-                TextViewCompat.setCompoundDrawableTintList(holder.avatar, null);
             }
             return convertView;
         }
@@ -323,7 +319,7 @@ public final class CategoryDropdown {
     private static final class RowHolder {
         final View divider;
         final View row;
-        final TextView avatar;
+        final ImageView avatar;
         final TextView label;
         final ImageView check;
 

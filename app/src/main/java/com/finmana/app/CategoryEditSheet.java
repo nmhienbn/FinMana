@@ -46,7 +46,7 @@ import java.util.concurrent.Executors;
 
 /** Editor used for both new and existing categories. */
 public class CategoryEditSheet extends BottomSheetDialogFragment
-        implements EmojiPickerSheet.OnEmojiPickedListener {
+        implements IconPickerSheet.OnIconPickedListener {
     interface Listener {
         void onCategoryChanged();
     }
@@ -56,30 +56,30 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
     private static final String ARG_ID = "id";
     private static final String ARG_NAME = "name";
     private static final String ARG_TYPE = "type";
-    private static final String ARG_EMOJI = "emoji";
+    private static final String ARG_ICON = "icon";
     private static final String ARG_COLOR = "color";
     private static final String ARG_USAGE = "usage";
     private static final String ARG_NAMES = "names";
-    private static final String STATE_EMOJI = "selected_emoji";
+    private static final String STATE_ICON = "selected_icon";
     private static final String STATE_COLOR = "selected_color";
-    private static final String STATE_MANUAL = "manual_emoji";
+    private static final String STATE_MANUAL = "manual_icon";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final List<String> categoryNames = new ArrayList<>();
     private final Map<String, ImageView> colorChecks = new HashMap<>();
 
     private boolean isNew;
-    private boolean manualEmoji;
+    private boolean manualIcon;
     private boolean uncategorized;
     private boolean busy;
     private long categoryId;
     private int usageCount;
     private String originalName;
-    private String selectedEmoji = "";
+    private String selectedIcon = "";
     private String selectedColor = "";
 
     private View root;
-    private TextView emojiButton;
+    private ImageView iconButton;
     private TextView previewName;
     private TextView previewScope;
     private TextInputLayout nameLayout;
@@ -102,7 +102,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
             args.putLong(ARG_ID, category.id);
             args.putString(ARG_NAME, category.name);
             args.putString(ARG_TYPE, category.typeStr);
-            args.putString(ARG_EMOJI, category.emoji);
+            args.putString(ARG_ICON, category.emoji);
             args.putString(ARG_COLOR, category.color);
         }
         sheet.setArguments(args);
@@ -121,14 +121,14 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
         List<String> names = args.getStringArrayList(ARG_NAMES);
         if (names != null) categoryNames.addAll(names);
 
-        String storedEmoji = args.getString(ARG_EMOJI, "");
+        String storedIcon = args.getString(ARG_ICON, "");
         String initialName = args.getString(ARG_NAME, "");
-        selectedEmoji = savedInstanceState == null
-            ? CategoryVisuals.emojiFor(initialName, storedEmoji)
-            : savedInstanceState.getString(STATE_EMOJI, CategoryVisuals.DEFAULT_EMOJI);
+        selectedIcon = savedInstanceState == null
+            ? CategoryVisuals.iconKeyFor(storedIcon, initialName)
+            : savedInstanceState.getString(STATE_ICON, CategoryVisuals.DEFAULT_ICON);
         selectedColor = savedInstanceState == null ? args.getString(ARG_COLOR, "")
             : savedInstanceState.getString(STATE_COLOR, "");
-        manualEmoji = savedInstanceState == null ? !isNew && !storedEmoji.trim().isEmpty()
+        manualIcon = savedInstanceState == null ? !isNew && !storedIcon.trim().isEmpty()
             : savedInstanceState.getBoolean(STATE_MANUAL, false);
     }
 
@@ -143,7 +143,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         root = view;
-        emojiButton = view.findViewById(R.id.buttonCategoryEmoji);
+        iconButton = view.findViewById(R.id.buttonCategoryIcon);
         previewName = view.findViewById(R.id.textCategoryPreviewName);
         previewScope = view.findViewById(R.id.textCategoryPreviewScope);
         nameLayout = view.findViewById(R.id.inputEditCategoryName);
@@ -165,8 +165,9 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
             if (isChecked) updatePreview();
         });
         nameInput.addTextChangedListener(new NameWatcher());
-        emojiButton.setOnClickListener(v -> new EmojiPickerSheet()
-            .show(getChildFragmentManager(), "emoji_picker"));
+        iconButton.setOnClickListener(v -> IconPickerSheet.newInstance(
+            selectedIcon, selectedColor, typedName())
+            .show(getChildFragmentManager(), "icon_picker"));
         automaticColor.setOnCheckedChangeListener((button, checked) -> {
             if (checked) {
                 selectedColor = "";
@@ -252,7 +253,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
     }
 
     private void updatePreview() {
-        if (emojiButton == null) return;
+        if (iconButton == null) return;
         String name = typedName();
         previewName.setText(name.isEmpty() ? getString(R.string.category_name)
             : DisplayLabels.category(requireContext(), name));
@@ -260,7 +261,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
         previewScope.setText(scope == R.id.buttonCategoryScopeExpense ? R.string.transaction_expense
             : scope == R.id.buttonCategoryScopeIncome ? R.string.transaction_income
             : R.string.category_scope_both);
-        CategoryIcon.bindPreview(emojiButton, name, selectedEmoji, selectedColor);
+        CategoryIcon.bindPreview(iconButton, name, selectedIcon, selectedColor);
     }
 
     private String selectedScope() {
@@ -271,9 +272,9 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
     }
 
     @Override
-    public void onEmojiPicked(String emoji) {
-        selectedEmoji = emoji;
-        manualEmoji = true;
+    public void onIconPicked(String iconKey) {
+        selectedIcon = iconKey;
+        manualIcon = true;
         updatePreview();
     }
 
@@ -292,7 +293,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
         Category updated = new Category(name);
         updated.id = categoryId;
         updated.typeStr = selectedScope();
-        updated.emoji = CategoryVisuals.emojiFor(name, selectedEmoji);
+        updated.emoji = CategoryVisuals.iconKeyFor(selectedIcon, name);
         updated.color = selectedColor;
         setBusy(true);
         executor.execute(() -> {
@@ -482,9 +483,9 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(STATE_EMOJI, selectedEmoji);
+        outState.putString(STATE_ICON, selectedIcon);
         outState.putString(STATE_COLOR, selectedColor);
-        outState.putBoolean(STATE_MANUAL, manualEmoji);
+        outState.putBoolean(STATE_MANUAL, manualIcon);
     }
 
     @Override
@@ -499,7 +500,7 @@ public class CategoryEditSheet extends BottomSheetDialogFragment
         @Override
         public void afterTextChanged(Editable s) {
             nameLayout.setError(null);
-            if (!manualEmoji) selectedEmoji = CategoryVisuals.suggestEmoji(s.toString());
+            if (!manualIcon) selectedIcon = CategoryVisuals.suggestIcon(s.toString());
             updatePreview();
         }
     }

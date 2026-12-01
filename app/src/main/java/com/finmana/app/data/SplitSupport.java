@@ -66,6 +66,12 @@ public final class SplitSupport {
     /** Returns whether a top-level row still needs a category assigned. */
     public static boolean needsCategory(MoneyTransaction tx, List<MoneyTransaction> parts) {
         if (tx == null || tx.deleted || tx.internalTransfer) return false;
+        // A loan (expense fully advanced for someone) or a repayment is not spending or
+        // earning of the owner, so there is nothing to categorise.
+        if (tx.isRepayment()) return false;
+        if (!tx.isSplitParent() && tx.advancedAmount > 0 && tx.advancedAmount >= tx.amount) {
+            return false;
+        }
         if (!tx.isSplitParent()) {
             return isBlank(tx.category) || UNCATEGORIZED.equalsIgnoreCase(tx.category.trim());
         }

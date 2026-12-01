@@ -3,6 +3,7 @@ package com.finmana.app;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -62,7 +63,7 @@ final class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Holder>
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Entry entry = entries.get(position);
         Category category = entry.category;
-        CategoryIcon.bind(holder.avatar, category.name);
+        CategoryIcon.bindPreview(holder.avatar, category.name, category.emoji, category.color);
         holder.name.setText(DisplayLabels.category(holder.itemView.getContext(), category.name));
         holder.subtitle.setText(entry.usageCount == 0
             ? holder.itemView.getContext().getString(R.string.category_unused)
@@ -83,7 +84,7 @@ final class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Holder>
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
-        final TextView avatar;
+        final ImageView avatar;
         final TextView name;
         final TextView subtitle;
         final TextView amount;

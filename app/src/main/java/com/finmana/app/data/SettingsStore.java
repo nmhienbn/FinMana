@@ -61,6 +61,11 @@ public class SettingsStore {
         liveData.postValue(load());
     }
 
+    public void saveOwnerNames(String ownerNames) {
+        prefs.edit().putString("owner_names", ownerNames == null ? "" : ownerNames.trim()).apply();
+        liveData.postValue(load());
+    }
+
     public String getSpreadsheetIdForYear(int year) {
         return prefs.getString("sheet_" + year, "");
     }
@@ -110,7 +115,8 @@ public class SettingsStore {
             prefs.getInt("theme_mode", AppSettings.THEME_SYSTEM),
             prefs.getString("color_seed", AppSettings.COLOR_EMERALD),
             prefs.getBoolean("quick_note_enabled", true),
-            prefs.getBoolean("note_reminder_enabled", true)
+            prefs.getBoolean("note_reminder_enabled", true),
+            prefs.getString("owner_names", "")
         );
     }
 }

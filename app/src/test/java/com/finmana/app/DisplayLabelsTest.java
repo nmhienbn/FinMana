@@ -13,12 +13,13 @@ import java.util.Map;
 public class DisplayLabelsTest {
     private static DisplayLabels.ResourceProvider englishResources() {
         Map<Integer, String> labels = new HashMap<>();
-        labels.put(R.string.purpose_regular, "Regular income/expense");
-        labels.put(R.string.purpose_advance, "Advance / split bill");
-        labels.put(R.string.purpose_reimbursement, "Reimbursement");
-        labels.put(R.string.purpose_payable_repayment, "Repay debt");
-        labels.put(R.string.purpose_internal_transfer, "Internal transfer");
-        labels.put(R.string.purpose_split, "Split transaction");
+        labels.put(R.string.tx_kind_purpose_regular, "Regular income/expense");
+        labels.put(R.string.tx_kind_purpose_advance, "Share bill / pay for others");
+        labels.put(R.string.tx_kind_purpose_loan, "Money lent");
+        labels.put(R.string.tx_kind_purpose_reimbursement, "Repayment received");
+        labels.put(R.string.tx_kind_purpose_repayment, "Repay debt");
+        labels.put(R.string.tx_kind_purpose_internal_transfer, "Internal transfer");
+        labels.put(R.string.tx_kind_purpose_split, "Split transaction");
         return resourceId -> labels.containsKey(resourceId)
             ? labels.get(resourceId) : "English label " + resourceId;
     }
@@ -26,7 +27,7 @@ public class DisplayLabelsTest {
     @Test
     public void everyPurposeDisplaySelectionRoundTripsToCanonicalValue() {
         String[] expectedCanonicalValues = {
-            "Thu/chi thông thường", "Ứng hộ / chia bill", "Tiền hoàn ứng", "Trả nợ",
+            "Thu/chi thông thường", "Ứng hộ / chia bill", "Cho vay", "Tiền hoàn ứng", "Trả nợ",
             "Chuyển khoản nội bộ", "Tách khoản"
         };
         List<DisplayLabels.PurposeOption> options = DisplayLabels.purposes(englishResources());

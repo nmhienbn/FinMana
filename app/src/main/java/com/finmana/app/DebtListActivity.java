@@ -199,9 +199,12 @@ public class DebtListActivity extends AppCompatActivity {
         TextView summary = row.findViewById(R.id.textDebtPersonSummary);
         LinearLayout details = row.findViewById(R.id.layoutDebtPersonDetails);
         name.setText(group.displayName);
-        summary.setText(getString(R.string.debt_person_summary,
-            getString(payableTab ? R.string.debt_i_owe_amount : R.string.debt_owed_amount,
-                MoneyFormat.format(group.totalRemaining)),
+        String amountSummary = getString(payableTab
+            ? R.string.debt_i_owe_amount : R.string.debt_owed_amount,
+            MoneyFormat.format(group.totalRemaining));
+        int summaryResource = onlyReceivableLoans(group)
+            ? R.string.tx_kind_person_loans_summary : R.string.debt_person_summary;
+        summary.setText(getString(summaryResource, amountSummary,
             group.debts.size(), formatDate(group.oldestOccurredAt)));
 
         boolean expanded = expandedPeople.contains(group.key);
@@ -226,6 +229,17 @@ public class DebtListActivity extends AppCompatActivity {
         remind.setOnClickListener(v -> sendReminder(group));
     }
 
+    private static boolean onlyReceivableLoans(PersonGroup group) {
+        if (group.debts.isEmpty()) return false;
+        for (DebtEntity debt : group.debts) {
+            if (!DebtEntity.DIRECTION_THEY_OWE.equals(debt.direction)
+                    || !DebtEntity.KIND_LOAN.equals(debt.kind)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void populateDetails(LinearLayout container, PersonGroup group) {
         container.removeAllViews();
         DebtUiModel current = model;
@@ -237,9 +251,15 @@ public class DebtListActivity extends AppCompatActivity {
             bill.setLayoutParams(verticalParams(16));
             container.addView(bill);
 
-            addDetailText(bill, getString(R.string.debt_bill_summary,
-                formatDate(debt.createdAt), displayNote(debt.note)),
-                R.style.TextAppearance_FinMana_Title, 0);
+            boolean receivableLoan = DebtEntity.DIRECTION_THEY_OWE.equals(debt.direction)
+                && DebtEntity.KIND_LOAN.equals(debt.kind);
+            String detailSummary = receivableLoan
+                ? getString(R.string.tx_kind_debt_detail,
+                    getString(R.string.tx_kind_loan_title),
+                    formatDate(debt.createdAt), displayNote(debt.note))
+                : getString(R.string.debt_bill_summary,
+                    formatDate(debt.createdAt), displayNote(debt.note));
+            addDetailText(bill, detailSummary, R.style.TextAppearance_FinMana_Title, 0);
             addDetailText(bill, getString(R.string.debt_owed_amount,
                 MoneyFormat.format(debt.principal)), R.style.TextAppearance_FinMana_Body, 4);
             addDetailText(bill, getString(R.string.debt_repayment_summary,
@@ -264,7 +284,8 @@ public class DebtListActivity extends AppCompatActivity {
 
     private boolean canResplit(MoneyTransaction source) {
         return source != null && !payableTab && source.type == TransactionType.EXPENSE
-            && source.isAdvance() && !source.isSplitParent() && !source.isSplitPart();
+            && source.isAdvance() && !MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN.equals(source.debtKind)
+            && !source.isSplitParent() && !source.isSplitPart();
     }
 
     private void addRepaymentRows(LinearLayout bill, DebtEntity debt, DebtUiModel current) {

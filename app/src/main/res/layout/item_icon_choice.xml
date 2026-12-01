@@ -6,12 +6,10 @@
     android:focusable="true"
     android:foreground="?attr/selectableItemBackgroundBorderless">
 
-    <TextView
-        android:id="@+id/textEmojiSuggestion"
+    <ImageView
+        android:id="@+id/imageIconChoice"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
         android:importantForAccessibility="no"
-        android:includeFontPadding="false"
-        android:textSize="24sp" />
+        android:scaleType="fitCenter" />
 </FrameLayout>

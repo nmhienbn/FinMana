@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
+import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -29,12 +30,17 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.PeriodRange;
 import com.finmana.app.data.SplitSupport;
+import com.finmana.app.data.TransactionSearch;
 import com.finmana.app.data.TransactionType;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
@@ -43,6 +49,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,30 +58,58 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class TransactionsFragment extends Fragment {
+    private final ExecutorService filterExecutor = Executors.newSingleThreadExecutor();
+    private final Runnable applyFiltersRunnable = this::applyFilters;
     private MainViewModel viewModel;
     private TransactionAdapter adapter;
     private TextInputEditText editSearch;
     private TextInputLayout searchBar;
     private ExtendedFloatingActionButton fabAddTransaction;
     private View emptyView;
+    private View periodNavigation;
     private RecyclerView recyclerView;
     private TextView textTransactionCount;
+    private TextView textFilterSummary;
+    private TextView textPeriodLabel;
     private TextView textEmptyTitle;
     private TextView textEmptyDescription;
-    private com.google.android.material.button.MaterialButton buttonEmptyAction;
+    private MaterialButton buttonEmptyAction;
+    private MaterialButton btnPreviousPeriod;
+    private MaterialButton btnNextPeriod;
+    private MaterialButtonToggleGroup periodToggleGroup;
     private ChipGroup chipGroupFilter;
     private Chip chipAll;
     private Chip chipUncategorized;
     private String pendingFilter;
+    private PeriodRange.Period pendingPeriod;
+    private LocalDate pendingAnchor;
     private List<MoneyTransaction> allTransactions = new ArrayList<>();
     private int filterType = FILTER_ALL;
     private String filterCategoryName;
+    private PeriodRange.Period selectedPeriod = PeriodRange.Period.MONTH;
+    private LocalDate selectedAnchor = LocalDate.now();
+    private LocalDate customStart;
+    private LocalDate customEnd;
+    private int timeMode = TIME_PERIOD;
+    private int filterGeneration;
+    private boolean updatingPeriodSelection;
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_UNCATEGORIZED = 1;
     private static final int FILTER_NEEDS_REVIEW = 2;
+    private static final int TIME_PERIOD = 0;
+    private static final int TIME_ALL = 1;
+    private static final int TIME_CUSTOM = 2;
+    private static final long SEARCH_DEBOUNCE_MS = 200L;
+    private static final String STATE_PERIOD = "transactions_period";
+    private static final String STATE_ANCHOR = "transactions_anchor";
+    private static final String STATE_TIME_MODE = "transactions_time_mode";
+    private static final String STATE_CUSTOM_START = "transactions_custom_start";
+    private static final String STATE_CUSTOM_END = "transactions_custom_end";
 
     @Nullable
     @Override
@@ -93,6 +128,12 @@ public class TransactionsFragment extends Fragment {
         emptyView = view.findViewById(R.id.textEmpty);
         recyclerView = view.findViewById(R.id.recyclerTransactions);
         textTransactionCount = view.findViewById(R.id.textTransactionCount);
+        textFilterSummary = view.findViewById(R.id.textFilterSummary);
+        textPeriodLabel = view.findViewById(R.id.textPeriodLabel);
+        periodNavigation = view.findViewById(R.id.periodNavigation);
+        periodToggleGroup = view.findViewById(R.id.toggleGroupPeriod);
+        btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
+        btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
         textEmptyTitle = view.findViewById(R.id.textEmptyTitle);
         textEmptyDescription = view.findViewById(R.id.textEmptyDescription);
         buttonEmptyAction = view.findViewById(R.id.buttonEmptyAction);
@@ -106,6 +147,8 @@ public class TransactionsFragment extends Fragment {
             else clearFilters();
         });
 
+        restorePeriodState(savedInstanceState);
+        setupPeriodSelector(view);
         setupFilterChips();
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new TransactionAdapter(tx -> EditTransactionBottomSheet.newInstance(tx)
@@ -139,7 +182,8 @@ public class TransactionsFragment extends Fragment {
         editSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                applyFilters();
+                editSearch.removeCallbacks(applyFiltersRunnable);
+                editSearch.postDelayed(applyFiltersRunnable, SEARCH_DEBOUNCE_MS);
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -151,8 +195,162 @@ public class TransactionsFragment extends Fragment {
             }
         });
         if ("missing_note".equals(pendingFilter) || "uncategorized".equals(pendingFilter)) {
-            showUncategorizedFilter();
+            showUncategorizedFilter(pendingPeriod, pendingAnchor);
         }
+    }
+
+    private void restorePeriodState(@Nullable Bundle state) {
+        if (state == null) return;
+        try {
+            selectedPeriod = PeriodRange.Period.valueOf(
+                state.getString(STATE_PERIOD, PeriodRange.Period.MONTH.name()));
+        } catch (IllegalArgumentException error) {
+            selectedPeriod = PeriodRange.Period.MONTH;
+        }
+        selectedAnchor = LocalDate.ofEpochDay(state.getLong(STATE_ANCHOR,
+            LocalDate.now().toEpochDay()));
+        timeMode = state.getInt(STATE_TIME_MODE, TIME_PERIOD);
+        long savedStart = state.getLong(STATE_CUSTOM_START, Long.MIN_VALUE);
+        long savedEnd = state.getLong(STATE_CUSTOM_END, Long.MIN_VALUE);
+        if (savedStart != Long.MIN_VALUE && savedEnd != Long.MIN_VALUE) {
+            customStart = LocalDate.ofEpochDay(savedStart);
+            customEnd = LocalDate.ofEpochDay(savedEnd);
+        }
+        if (timeMode == TIME_CUSTOM && (customStart == null || customEnd == null)) {
+            timeMode = TIME_PERIOD;
+        }
+    }
+
+    private int[] periodButtonIds() {
+        return new int[]{R.id.periodAll, R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
+            R.id.periodQuarter, R.id.periodYear, R.id.periodCustom};
+    }
+
+    private void setupPeriodSelector(View view) {
+        checkCurrentPeriodButton();
+        periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (updatingPeriodSelection || !isChecked) return;
+            if (checkedId == R.id.periodCustom) {
+                showCustomRangePicker();
+                return;
+            }
+            if (checkedId == R.id.periodAll) {
+                timeMode = TIME_ALL;
+            } else {
+                int[] buttonIds = periodButtonIds();
+                PeriodRange.Period[] periods = PeriodRange.Period.values();
+                for (int i = 0; i < periods.length; i++) {
+                    if (buttonIds[i + 1] == checkedId) {
+                        selectedPeriod = periods[i];
+                        selectedAnchor = LocalDate.now();
+                        timeMode = TIME_PERIOD;
+                        break;
+                    }
+                }
+            }
+            updatePeriodLabel();
+            applyFilters();
+        });
+        view.findViewById(R.id.periodCustom).setOnClickListener(v -> {
+            if (timeMode == TIME_CUSTOM) showCustomRangePicker();
+        });
+        btnPreviousPeriod.setOnClickListener(v -> movePeriod(-1));
+        btnNextPeriod.setOnClickListener(v -> movePeriod(1));
+        updatePeriodLabel();
+    }
+
+    private void checkCurrentPeriodButton() {
+        int checkedId = timeMode == TIME_ALL ? R.id.periodAll
+            : timeMode == TIME_CUSTOM ? R.id.periodCustom
+            : periodButtonIds()[selectedPeriod.ordinal() + 1];
+        updatingPeriodSelection = true;
+        periodToggleGroup.check(checkedId);
+        updatingPeriodSelection = false;
+    }
+
+    private void updatePeriodLabel() {
+        periodNavigation.setVisibility(timeMode == TIME_ALL ? View.GONE : View.VISIBLE);
+        if (timeMode == TIME_ALL) return;
+        Locale locale = Locale.getDefault();
+        if (timeMode == TIME_CUSTOM) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale);
+            textPeriodLabel.setText(getString(R.string.transactions_custom_range_label,
+                customStart.format(formatter), customEnd.format(formatter)));
+            btnNextPeriod.setEnabled(customEnd.isBefore(LocalDate.now()));
+            return;
+        }
+        switch (selectedPeriod) {
+            case DAY:
+                textPeriodLabel.setText(getString(R.string.period_today,
+                    selectedAnchor.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+                break;
+            case WEEK:
+                LocalDate start = selectedAnchor.minusDays(
+                    selectedAnchor.getDayOfWeek().getValue() - 1L);
+                textPeriodLabel.setText(getString(R.string.period_week,
+                    start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+                break;
+            case MONTH:
+                textPeriodLabel.setText(getString(R.string.period_month,
+                    selectedAnchor.format(DateTimeFormatter.ofPattern(
+                        getString(R.string.period_month_pattern), locale))));
+                break;
+            case QUARTER:
+                textPeriodLabel.setText(getString(R.string.period_quarter,
+                    ((selectedAnchor.getMonthValue() - 1) / 3) + 1, selectedAnchor.getYear()));
+                break;
+            default:
+                textPeriodLabel.setText(getString(R.string.period_year, selectedAnchor.getYear()));
+        }
+        btnNextPeriod.setEnabled(PeriodRange.start(selectedPeriod, selectedAnchor,
+            ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
+            ZoneId.systemDefault()));
+    }
+
+    private void movePeriod(int direction) {
+        if (timeMode == TIME_CUSTOM) {
+            long days = customEnd.toEpochDay() - customStart.toEpochDay() + 1L;
+            customStart = customStart.plusDays(direction * days);
+            customEnd = customEnd.plusDays(direction * days);
+        } else if (timeMode == TIME_PERIOD) {
+            selectedAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, direction);
+        } else {
+            return;
+        }
+        updatePeriodLabel();
+        applyFilters();
+    }
+
+    private void showCustomRangePicker() {
+        LocalDate start = customStart == null ? LocalDate.now().withDayOfMonth(1) : customStart;
+        LocalDate end = customEnd == null ? LocalDate.now() : customEnd;
+        Pair<Long, Long> initialSelection = new Pair<>(utcMillis(start), utcMillis(end));
+        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
+            .setTitleText(R.string.transactions_custom_range_title)
+            .setSelection(initialSelection)
+            .build();
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection == null || selection.first == null || selection.second == null) return;
+            customStart = Instant.ofEpochMilli(selection.first).atZone(ZoneOffset.UTC).toLocalDate();
+            customEnd = Instant.ofEpochMilli(selection.second).atZone(ZoneOffset.UTC).toLocalDate();
+            if (customEnd.isBefore(customStart)) {
+                LocalDate swap = customStart;
+                customStart = customEnd;
+                customEnd = swap;
+            }
+            timeMode = TIME_CUSTOM;
+            updatePeriodLabel();
+            applyFilters();
+        });
+        picker.addOnDismissListener(dialog -> {
+            if (timeMode != TIME_CUSTOM) checkCurrentPeriodButton();
+        });
+        picker.show(getChildFragmentManager(), "transactions_date_range");
+    }
+
+    private static long utcMillis(LocalDate date) {
+        return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
     }
 
     private void toggleSearch(View root) {
@@ -262,6 +460,25 @@ public class TransactionsFragment extends Fragment {
         icon.draw(canvas);
     }
 
+    public void showUncategorizedFilter(PeriodRange.Period period, @Nullable LocalDate anchor) {
+        pendingFilter = "uncategorized";
+        pendingPeriod = period;
+        pendingAnchor = anchor;
+        if (getView() == null || periodToggleGroup == null) return;
+        if (period == null) {
+            timeMode = TIME_ALL;
+        } else {
+            selectedPeriod = period;
+            selectedAnchor = anchor == null ? LocalDate.now() : anchor;
+            timeMode = TIME_PERIOD;
+        }
+        checkCurrentPeriodButton();
+        updatePeriodLabel();
+        showUncategorizedFilter();
+        pendingPeriod = null;
+        pendingAnchor = null;
+    }
+
     public void showUncategorizedFilter() {
         pendingFilter = "uncategorized";
         if (getView() == null || chipGroupFilter == null || chipUncategorized == null) return;
@@ -286,6 +503,9 @@ public class TransactionsFragment extends Fragment {
         selectChip(chipAll);
         filterType = FILTER_ALL;
         filterCategoryName = null;
+        timeMode = TIME_ALL;
+        checkCurrentPeriodButton();
+        updatePeriodLabel();
         applyFilters();
     }
 
@@ -339,39 +559,132 @@ public class TransactionsFragment extends Fragment {
         return chip;
     }
 
+    private long[] currentTimeRange() {
+        ZoneId zone = ZoneId.systemDefault();
+        if (timeMode == TIME_CUSTOM && customStart != null && customEnd != null) {
+            return new long[]{customStart.atStartOfDay(zone).toInstant().toEpochMilli(),
+                customEnd.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()};
+        }
+        if (timeMode == TIME_PERIOD) {
+            return new long[]{PeriodRange.start(selectedPeriod, selectedAnchor, zone),
+                PeriodRange.end(selectedPeriod, selectedAnchor, zone)};
+        }
+        return new long[]{Long.MIN_VALUE, Long.MAX_VALUE};
+    }
+
     private void applyFilters() {
         if (adapter == null || editSearch == null) return;
-        String query = editSearch.getText() != null
-            ? editSearch.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
-        String queryDigits = query.replaceAll("[^0-9]", "");
-        List<MoneyTransaction> result = new ArrayList<>();
-        Map<String, List<MoneyTransaction>> parts = SplitSupport.partsByParent(allTransactions);
-        List<MoneyTransaction> topLevel = SplitSupport.topLevel(allTransactions);
-        for (MoneyTransaction tx : topLevel) {
-            List<MoneyTransaction> children = parts.get(tx.syncId);
-            if (filterType == FILTER_UNCATEGORIZED
-                    && !SplitSupport.needsCategory(tx, children)) continue;
-            if (filterType == FILTER_NEEDS_REVIEW && !SplitSupport.needsReview(tx, children)) continue;
-            if (filterType == -2 && !SplitSupport.matchesCategory(tx, children, filterCategoryName)) continue;
-            if (!SplitSupport.matchesQuery(tx, children, query, queryDigits)) continue;
-            result.add(tx);
-        }
-        adapter.setItems(result, parts);
-        int count = result.size();
-        int countResource = count == topLevel.size() ? R.plurals.transaction_count
+        editSearch.removeCallbacks(applyFiltersRunnable);
+        final int generation = ++filterGeneration;
+        final List<MoneyTransaction> snapshot = new ArrayList<>(allTransactions);
+        final String query = editSearch.getText() == null ? "" : editSearch.getText().toString();
+        final int selectedFilter = filterType;
+        final String selectedCategory = filterCategoryName;
+        final long[] range = currentTimeRange();
+        filterExecutor.execute(() -> {
+            List<MoneyTransaction> inRange = new ArrayList<>();
+            for (MoneyTransaction tx : snapshot) {
+                if (tx != null && PeriodRange.contains(tx.occurredAt, range[0], range[1])) {
+                    inRange.add(tx);
+                }
+            }
+            Map<String, List<MoneyTransaction>> parts = SplitSupport.partsByParent(inRange);
+            List<MoneyTransaction> topLevel = SplitSupport.topLevel(inRange);
+            List<MoneyTransaction> result = new ArrayList<>();
+            long income = 0;
+            long expense = 0;
+            for (MoneyTransaction tx : topLevel) {
+                List<MoneyTransaction> children = parts.get(tx.syncId);
+                if (selectedFilter == FILTER_UNCATEGORIZED
+                        && !SplitSupport.needsCategory(tx, children)) continue;
+                if (selectedFilter == FILTER_NEEDS_REVIEW
+                        && !SplitSupport.needsReview(tx, children)) continue;
+                if (selectedFilter == -2
+                        && !SplitSupport.matchesCategory(tx, children, selectedCategory)) continue;
+                if (!TransactionSearch.matches(tx, children, query)) continue;
+                result.add(tx);
+                if (tx.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(tx);
+                else expense += FinanceCalculator.expenseForReport(tx);
+                if (children != null) {
+                    for (MoneyTransaction child : children) {
+                        if (child.type == TransactionType.INCOME) {
+                            income += FinanceCalculator.incomeForReport(child);
+                        } else {
+                            expense += FinanceCalculator.expenseForReport(child);
+                        }
+                    }
+                }
+            }
+            FilterResult filtered = new FilterResult(result, parts,
+                SplitSupport.topLevel(snapshot).size(), income, expense);
+            android.app.Activity activity = getActivity();
+            if (activity == null) return;
+            activity.runOnUiThread(() -> {
+                if (generation != filterGeneration || !isAdded() || getView() == null) return;
+                renderFilteredTransactions(filtered);
+            });
+        });
+    }
+
+    private void renderFilteredTransactions(FilterResult filtered) {
+        adapter.setItems(filtered.items, filtered.parts);
+        int count = filtered.items.size();
+        int countResource = count == filtered.totalCount ? R.plurals.transaction_count
             : R.plurals.transaction_count_filtered;
         textTransactionCount.setText(getResources().getQuantityString(countResource, count, count));
-        boolean empty = result.isEmpty();
+        textFilterSummary.setText(getString(R.string.transactions_filter_summary, count,
+            MoneyFormat.format(filtered.income), MoneyFormat.format(filtered.expense)));
+        boolean empty = filtered.items.isEmpty();
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
-            boolean noTransactions = topLevel.isEmpty();
+            boolean noTransactions = filtered.totalCount == 0;
             textEmptyTitle.setText(noTransactions ? R.string.transactions_empty_title
                 : R.string.transactions_no_results_title);
             textEmptyDescription.setText(noTransactions
                 ? R.string.transactions_empty_description : R.string.transactions_no_results_description);
             buttonEmptyAction.setText(noTransactions ? R.string.transactions_add_transaction
                 : R.string.transactions_clear_filters);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(STATE_PERIOD, selectedPeriod.name());
+        outState.putLong(STATE_ANCHOR, selectedAnchor.toEpochDay());
+        outState.putInt(STATE_TIME_MODE, timeMode);
+        if (customStart != null) outState.putLong(STATE_CUSTOM_START, customStart.toEpochDay());
+        if (customEnd != null) outState.putLong(STATE_CUSTOM_END, customEnd.toEpochDay());
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    public void onDestroyView() {
+        filterGeneration++;
+        if (editSearch != null) editSearch.removeCallbacks(applyFiltersRunnable);
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        filterExecutor.shutdownNow();
+        super.onDestroy();
+    }
+
+    private static final class FilterResult {
+        final List<MoneyTransaction> items;
+        final Map<String, List<MoneyTransaction>> parts;
+        final int totalCount;
+        final long income;
+        final long expense;
+
+        FilterResult(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
+                     int totalCount, long income, long expense) {
+            this.items = items;
+            this.parts = parts;
+            this.totalCount = totalCount;
+            this.income = income;
+            this.expense = expense;
         }
     }
 

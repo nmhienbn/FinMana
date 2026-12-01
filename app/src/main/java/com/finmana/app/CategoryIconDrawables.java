@@ -1,0 +1,165 @@
+package com.finmana.app;
+
+import androidx.annotation.DrawableRes;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Android resource lookup kept separate from the pure-Java category icon catalogue. */
+public final class CategoryIconDrawables {
+    private static final Map<String, Integer> DRAWABLES;
+
+    static {
+        Map<String, Integer> drawables = new LinkedHashMap<>();
+        drawables.put("utensils", R.drawable.ic_cat_utensils);
+        drawables.put("utensils-crossed", R.drawable.ic_cat_utensils_crossed);
+        drawables.put("soup", R.drawable.ic_cat_soup);
+        drawables.put("pizza", R.drawable.ic_cat_pizza);
+        drawables.put("sandwich", R.drawable.ic_cat_sandwich);
+        drawables.put("coffee", R.drawable.ic_cat_coffee);
+        drawables.put("cup-soda", R.drawable.ic_cat_cup_soda);
+        drawables.put("beer", R.drawable.ic_cat_beer);
+        drawables.put("wine", R.drawable.ic_cat_wine);
+        drawables.put("cake-slice", R.drawable.ic_cat_cake_slice);
+        drawables.put("ice-cream-cone", R.drawable.ic_cat_ice_cream_cone);
+        drawables.put("cookie", R.drawable.ic_cat_cookie);
+        drawables.put("apple", R.drawable.ic_cat_apple);
+        drawables.put("salad", R.drawable.ic_cat_salad);
+        drawables.put("croissant", R.drawable.ic_cat_croissant);
+        drawables.put("egg-fried", R.drawable.ic_cat_egg_fried);
+        drawables.put("popcorn", R.drawable.ic_cat_popcorn);
+        drawables.put("candy", R.drawable.ic_cat_candy);
+        drawables.put("shopping-cart", R.drawable.ic_cat_shopping_cart);
+        drawables.put("shopping-basket", R.drawable.ic_cat_shopping_basket);
+        drawables.put("shopping-bag", R.drawable.ic_cat_shopping_bag);
+        drawables.put("store", R.drawable.ic_cat_store);
+        drawables.put("car", R.drawable.ic_cat_car);
+        drawables.put("car-taxi-front", R.drawable.ic_cat_car_taxi_front);
+        drawables.put("bus", R.drawable.ic_cat_bus);
+        drawables.put("train-front", R.drawable.ic_cat_train_front);
+        drawables.put("bike", R.drawable.ic_cat_bike);
+        drawables.put("motorbike", R.drawable.ic_cat_motorbike);
+        drawables.put("fuel", R.drawable.ic_cat_fuel);
+        drawables.put("parking-meter", R.drawable.ic_cat_parking_meter);
+        drawables.put("plane", R.drawable.ic_cat_plane);
+        drawables.put("ship", R.drawable.ic_cat_ship);
+        drawables.put("map-pin", R.drawable.ic_cat_map_pin);
+        drawables.put("navigation", R.drawable.ic_cat_navigation);
+        drawables.put("house", R.drawable.ic_cat_house);
+        drawables.put("home", R.drawable.ic_cat_home);
+        drawables.put("building", R.drawable.ic_cat_building);
+        drawables.put("building-2", R.drawable.ic_cat_building_2);
+        drawables.put("bed", R.drawable.ic_cat_bed);
+        drawables.put("sofa", R.drawable.ic_cat_sofa);
+        drawables.put("lamp", R.drawable.ic_cat_lamp);
+        drawables.put("lightbulb", R.drawable.ic_cat_lightbulb);
+        drawables.put("zap", R.drawable.ic_cat_zap);
+        drawables.put("droplet", R.drawable.ic_cat_droplet);
+        drawables.put("flame", R.drawable.ic_cat_flame);
+        drawables.put("wifi", R.drawable.ic_cat_wifi);
+        drawables.put("phone", R.drawable.ic_cat_phone);
+        drawables.put("smartphone", R.drawable.ic_cat_smartphone);
+        drawables.put("tv", R.drawable.ic_cat_tv);
+        drawables.put("plug", R.drawable.ic_cat_plug);
+        drawables.put("wrench", R.drawable.ic_cat_wrench);
+        drawables.put("hammer", R.drawable.ic_cat_hammer);
+        drawables.put("key-round", R.drawable.ic_cat_key_round);
+        drawables.put("receipt", R.drawable.ic_cat_receipt);
+        drawables.put("receipt-text", R.drawable.ic_cat_receipt_text);
+        drawables.put("file-text", R.drawable.ic_cat_file_text);
+        drawables.put("credit-card", R.drawable.ic_cat_credit_card);
+        drawables.put("wallet", R.drawable.ic_cat_wallet);
+        drawables.put("banknote", R.drawable.ic_cat_banknote);
+        drawables.put("coins", R.drawable.ic_cat_coins);
+        drawables.put("piggy-bank", R.drawable.ic_cat_piggy_bank);
+        drawables.put("landmark", R.drawable.ic_cat_landmark);
+        drawables.put("hand-coins", R.drawable.ic_cat_hand_coins);
+        drawables.put("handshake", R.drawable.ic_cat_handshake);
+        drawables.put("trending-up", R.drawable.ic_cat_trending_up);
+        drawables.put("trending-down", R.drawable.ic_cat_trending_down);
+        drawables.put("chart-line", R.drawable.ic_cat_chart_line);
+        drawables.put("percent", R.drawable.ic_cat_percent);
+        drawables.put("badge-dollar-sign", R.drawable.ic_cat_badge_dollar_sign);
+        drawables.put("gem", R.drawable.ic_cat_gem);
+        drawables.put("shirt", R.drawable.ic_cat_shirt);
+        drawables.put("footprints", R.drawable.ic_cat_footprints);
+        drawables.put("glasses", R.drawable.ic_cat_glasses);
+        drawables.put("watch", R.drawable.ic_cat_watch);
+        drawables.put("scissors", R.drawable.ic_cat_scissors);
+        drawables.put("sparkles", R.drawable.ic_cat_sparkles);
+        drawables.put("spray-can", R.drawable.ic_cat_spray_can);
+        drawables.put("bath", R.drawable.ic_cat_bath);
+        drawables.put("heart-pulse", R.drawable.ic_cat_heart_pulse);
+        drawables.put("pill", R.drawable.ic_cat_pill);
+        drawables.put("stethoscope", R.drawable.ic_cat_stethoscope);
+        drawables.put("hospital", R.drawable.ic_cat_hospital);
+        drawables.put("syringe", R.drawable.ic_cat_syringe);
+        drawables.put("activity", R.drawable.ic_cat_activity);
+        drawables.put("dumbbell", R.drawable.ic_cat_dumbbell);
+        drawables.put("gamepad-2", R.drawable.ic_cat_gamepad_2);
+        drawables.put("film", R.drawable.ic_cat_film);
+        drawables.put("clapperboard", R.drawable.ic_cat_clapperboard);
+        drawables.put("music", R.drawable.ic_cat_music);
+        drawables.put("headphones", R.drawable.ic_cat_headphones);
+        drawables.put("ticket", R.drawable.ic_cat_ticket);
+        drawables.put("camera", R.drawable.ic_cat_camera);
+        drawables.put("palette", R.drawable.ic_cat_palette);
+        drawables.put("book-open", R.drawable.ic_cat_book_open);
+        drawables.put("book", R.drawable.ic_cat_book);
+        drawables.put("graduation-cap", R.drawable.ic_cat_graduation_cap);
+        drawables.put("school", R.drawable.ic_cat_school);
+        drawables.put("pencil", R.drawable.ic_cat_pencil);
+        drawables.put("backpack", R.drawable.ic_cat_backpack);
+        drawables.put("users", R.drawable.ic_cat_users);
+        drawables.put("user", R.drawable.ic_cat_user);
+        drawables.put("baby", R.drawable.ic_cat_baby);
+        drawables.put("dog", R.drawable.ic_cat_dog);
+        drawables.put("cat", R.drawable.ic_cat_cat);
+        drawables.put("paw-print", R.drawable.ic_cat_paw_print);
+        drawables.put("gift", R.drawable.ic_cat_gift);
+        drawables.put("party-popper", R.drawable.ic_cat_party_popper);
+        drawables.put("cake", R.drawable.ic_cat_cake);
+        drawables.put("heart", R.drawable.ic_cat_heart);
+        drawables.put("flower", R.drawable.ic_cat_flower);
+        drawables.put("tree-pine", R.drawable.ic_cat_tree_pine);
+        drawables.put("sun", R.drawable.ic_cat_sun);
+        drawables.put("umbrella", R.drawable.ic_cat_umbrella);
+        drawables.put("briefcase", R.drawable.ic_cat_briefcase);
+        drawables.put("laptop", R.drawable.ic_cat_laptop);
+        drawables.put("monitor", R.drawable.ic_cat_monitor);
+        drawables.put("printer", R.drawable.ic_cat_printer);
+        drawables.put("package", R.drawable.ic_cat_package);
+        drawables.put("truck", R.drawable.ic_cat_truck);
+        drawables.put("mail", R.drawable.ic_cat_mail);
+        drawables.put("send", R.drawable.ic_cat_send);
+        drawables.put("globe", R.drawable.ic_cat_globe);
+        drawables.put("cloud", R.drawable.ic_cat_cloud);
+        drawables.put("shield", R.drawable.ic_cat_shield);
+        drawables.put("shield-check", R.drawable.ic_cat_shield_check);
+        drawables.put("heart-handshake", R.drawable.ic_cat_heart_handshake);
+        drawables.put("church", R.drawable.ic_cat_church);
+        drawables.put("hand-heart", R.drawable.ic_cat_hand_heart);
+        drawables.put("tag", R.drawable.ic_cat_tag);
+        drawables.put("circle-help", R.drawable.ic_cat_circle_help);
+        drawables.put("ellipsis", R.drawable.ic_cat_ellipsis);
+        drawables.put("circle-dot", R.drawable.ic_cat_circle_dot);
+        drawables.put("star", R.drawable.ic_cat_star);
+        drawables.put("bookmark", R.drawable.ic_cat_bookmark);
+        drawables.put("calendar", R.drawable.ic_cat_calendar);
+        drawables.put("alarm-clock", R.drawable.ic_cat_alarm_clock);
+        drawables.put("clock", R.drawable.ic_cat_clock);
+        drawables.put("repeat", R.drawable.ic_cat_repeat);
+        drawables.put("refresh-cw", R.drawable.ic_cat_refresh_cw);
+        drawables.put("arrow-left-right", R.drawable.ic_cat_arrow_left_right);
+        DRAWABLES = Collections.unmodifiableMap(drawables);
+    }
+
+    private CategoryIconDrawables() {}
+
+    @DrawableRes
+    public static int forKey(String key) {
+        Integer drawable = DRAWABLES.get(key);
+        return drawable == null ? R.drawable.ic_cat_tag : drawable;
+    }
+}

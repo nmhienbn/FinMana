@@ -7,6 +7,7 @@ import com.finmana.app.AppLocale;
 import com.finmana.app.R;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.CategoryChangePlanner;
+import com.finmana.app.data.CategoryVisuals;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SettingsStore;
 import com.finmana.app.data.TransactionType;
@@ -1546,7 +1547,7 @@ public class GoogleSheetsSync {
         rows.put(categoryHeaderRow());
         for (Category category : categories) {
             rows.put(new JSONArray().put(category.name).put(category.typeStr)
-                .put(category.emoji).put(category.color));
+                .put(CategoryVisuals.iconKeyFor(category.emoji, category.name)).put(category.color));
         }
         int newRowCount = rows.length();
         putValues(token, spreadsheetId, sheetRange(CATEGORIES_SHEET, "A1:D" + newRowCount), rows);

@@ -232,6 +232,10 @@
     <string name="transactions_search_hint">Tìm giao dịch...</string>
     <string name="transactions_no_matches_title">Chưa có giao dịch phù hợp</string>
     <string name="transactions_no_matches_description">Thử thay đổi từ khóa hoặc bộ lọc</string>
+    <string name="transactions_period_custom">Tùy chọn</string>
+    <string name="transactions_custom_range_title">Chọn khoảng ngày</string>
+    <string name="transactions_custom_range_label">%1$s – %2$s</string>
+    <string name="transactions_filter_summary">%1$d giao dịch · Thu %2$s · Chi %3$s</string>
 
     <!-- ==================== settings_ui ==================== -->
 <!-- Settings and account -->

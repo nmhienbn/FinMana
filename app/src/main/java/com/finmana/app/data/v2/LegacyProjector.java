@@ -104,7 +104,8 @@ public final class LegacyProjector {
                 boolean partOfBill = row.isSplitPart()
                     && billParents.contains(text(row.parentSyncId));
                 debt.direction = DebtEntity.DIRECTION_THEY_OWE;
-                debt.kind = partOfBill ? DebtEntity.KIND_BILL : DebtEntity.KIND_ADVANCE;
+                debt.kind = MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN.equals(row.debtKind)
+                    ? DebtEntity.KIND_LOAN : partOfBill ? DebtEntity.KIND_BILL : DebtEntity.KIND_ADVANCE;
                 debt.originTransactionSyncId = row.isSplitPart()
                     ? text(row.parentSyncId) : text(row.syncId);
                 debt.splitSyncId = row.isSplitPart() ? splitId(row.syncId) : null;

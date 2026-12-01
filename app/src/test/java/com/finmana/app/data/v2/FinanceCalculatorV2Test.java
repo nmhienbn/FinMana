@@ -114,6 +114,35 @@ public class FinanceCalculatorV2Test {
     }
 
     @Test
+    public void receivableLoanHasNoPersonalExpenseAndMatchesV9ThroughRepayment() {
+        MoneyTransaction loan = tx("receivable-loan", TransactionType.EXPENSE, 400_000,
+            at(2026, 1, 9), "Chưa phân loại");
+        loan.advancedAmount = 400_000;
+        loan.debtParty = "NGUYEN VAN A";
+        loan.debtKind = MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN;
+        MoneyTransaction repayment = tx("loan-repayment", TransactionType.INCOME, 150_000,
+            at(2026, 1, 20), "Thu hộ");
+        repayment.reimbursementForSyncId = loan.syncId;
+        List<MoneyTransaction> all = new ArrayList<>(Arrays.asList(loan, repayment));
+
+        ModelV2Snapshot snapshot = LegacyProjector.project(all, Collections.emptyList());
+        DebtEntity debt = debt(snapshot, "db-receivable-loan");
+        assertEquals(DebtEntity.DIRECTION_THEY_OWE, debt.direction);
+        assertEquals(DebtEntity.KIND_LOAN, debt.kind);
+        assertEquals(400_000, debt.principal);
+        FinanceCalculatorV2 calculator = new FinanceCalculatorV2(all, snapshot);
+
+        assertEquals(0, FinanceCalculator.expenseForReport(loan));
+        assertEquals(0, calculator.expense(JANUARY, FEBRUARY));
+        assertTrue(calculator.expenseByCategory(JANUARY, FEBRUARY).isEmpty());
+        assertEquals(0, calculator.income(JANUARY, FEBRUARY));
+        assertEquals(250_000, calculator.remaining(debt.syncId));
+        assertEquals(250_000, FinanceCalculator.remainingDebt(loan, all));
+        assertEquals(250_000, calculator.totalReceivableRemaining());
+        assertTrue(ModelV2Check.compare(all, snapshot, VIETNAM).isEmpty());
+    }
+
+    @Test
     public void projectionIsDeterministicAndIndependentOfLegacyInputOrder() {
         Fixture fixture = realisticFixture();
         ModelV2Snapshot first = LegacyProjector.project(fixture.all, Collections.emptyList());

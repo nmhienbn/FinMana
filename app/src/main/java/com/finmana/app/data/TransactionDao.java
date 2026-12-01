@@ -53,6 +53,8 @@ public interface TransactionDao {
 
     @Query("SELECT COUNT(*) FROM transactions p WHERE p.deleted = 0 AND p.parentSyncId = '' " +
         "AND p.internalTransfer = 0 AND p.occurredAt >= :from AND p.occurredAt < :to " +
+        "AND COALESCE(p.reimbursementForSyncId, '') = '' " +
+        "AND NOT (p.splitTotal = 0 AND p.advancedAmount > 0 AND p.advancedAmount >= p.amount) " +
         "AND ((p.splitTotal = 0 AND (TRIM(COALESCE(p.category, '')) = '' " +
         "OR LOWER(TRIM(p.category)) = LOWER('Chưa phân loại'))) OR " +
         "(p.splitTotal > 0 AND EXISTS (SELECT 1 FROM transactions c " +

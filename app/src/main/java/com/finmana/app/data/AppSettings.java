@@ -10,6 +10,8 @@ public class AppSettings {
     public final String colorSeed;
     public final boolean quickNoteEnabled;
     public final boolean noteReminderEnabled;
+    /** Normalized statement owner names, separated by '|'. */
+    public final String ownerNames;
 
     public static final int THEME_LIGHT = 0;
     public static final int THEME_DARK = 1;
@@ -28,6 +30,15 @@ public class AppSettings {
                        String driveFolderId, String spreadsheetId,
                        int themeMode, String colorSeed,
                        boolean quickNoteEnabled, boolean noteReminderEnabled) {
+        this(apiUrl, apiKey, aiModel, driveFolderId, spreadsheetId, themeMode, colorSeed,
+            quickNoteEnabled, noteReminderEnabled, "");
+    }
+
+    public AppSettings(String apiUrl, String apiKey, String aiModel,
+                       String driveFolderId, String spreadsheetId,
+                       int themeMode, String colorSeed,
+                       boolean quickNoteEnabled, boolean noteReminderEnabled,
+                       String ownerNames) {
         this.apiUrl = apiUrl;
         this.apiKey = apiKey;
         this.aiModel = aiModel;
@@ -37,5 +48,6 @@ public class AppSettings {
         this.colorSeed = colorSeed;
         this.quickNoteEnabled = quickNoteEnabled;
         this.noteReminderEnabled = noteReminderEnabled;
+        this.ownerNames = ownerNames;
     }
 }

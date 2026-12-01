@@ -6,99 +6,162 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Pure helpers for stable category icons and colors. */
+/** Pure helpers for stable category icon keys and colors. */
 public final class CategoryVisuals {
     public static final String[] COLOR_KEYS = {
         "green", "teal", "blue", "indigo", "purple", "pink",
         "red", "orange", "amber", "brown", "gray"
     };
-    public static final String DEFAULT_EMOJI = "🏷️";
+    public static final String DEFAULT_ICON = "tag";
 
-    private static final Map<String, String> BUILT_IN_EMOJIS;
-    private static final String[][] KEYWORD_EMOJIS = {
-        {"cafe|ca phe|coffee", "☕"},
-        {"an|com|bun|pho|lau", "🍜"},
-        {"tra sua|banh|snack", "🧋"},
-        {"xe|grab|taxi|bus", "🛵"},
-        {"xang", "⛽"},
-        {"nha|tro|thue", "🏠"},
-        {"dien|nuoc", "💡"},
-        {"thuoc|benh|kham", "💊"},
-        {"hoc|sach|khoa", "📚"},
-        {"game|phim|giai tri", "🎮"},
-        {"qua", "🎁"},
-        {"luong", "💼"},
-        {"dau tu|chung khoan|crypto", "📈"},
-        {"tiet kiem", "🐷"},
-        {"no|vay", "💸"},
-        {"the thao|gym|cau long", "🏸"}
+    private static final Map<String, String> BUILT_IN_ICONS;
+    private static final Map<String, String> LEGACY_EMOJI_ICONS;
+    private static final String[][] KEYWORD_ICONS = {
+        {"cafe|ca phe|coffee", "coffee"},
+        {"an|com|bun|pho|lau", "utensils"},
+        {"tra sua|banh|snack", "cookie"},
+        {"xe|grab|taxi|bus", "motorbike"},
+        {"xang", "fuel"},
+        {"nha|tro|thue", "house"},
+        {"dien|nuoc", "zap"},
+        {"thuoc|benh|kham", "heart-pulse"},
+        {"hoc|sach|khoa", "graduation-cap"},
+        {"game|phim|giai tri", "gamepad-2"},
+        {"qua", "gift"},
+        {"luong", "briefcase"},
+        {"dau tu|chung khoan|crypto", "trending-up"},
+        {"tiet kiem", "piggy-bank"},
+        {"no|vay", "hand-coins"},
+        {"the thao|gym|cau long", "dumbbell"}
     };
 
     static {
-        Map<String, String> emojis = new LinkedHashMap<>();
-        emojis.put("Chưa phân loại", "🏷️");
-        emojis.put("Ăn uống", "🍜");
-        emojis.put("Ăn vặt", "🧋");
-        emojis.put("Ăn", "🍚");
-        emojis.put("Đi lại", "🛵");
-        emojis.put("Xăng xe", "⛽");
-        emojis.put("Mua sắm", "🛍️");
-        emojis.put("Nhà cửa", "🏠");
-        emojis.put("Phòng trọ", "🏠");
-        emojis.put("Điện nước", "💡");
-        emojis.put("Hóa đơn", "🧾");
-        emojis.put("Sức khỏe", "💊");
-        emojis.put("Thể thao", "🏸");
-        emojis.put("Giải trí", "🎮");
-        emojis.put("Học tập", "📚");
-        emojis.put("Du lịch", "✈️");
-        emojis.put("Quà tặng", "🎁");
-        emojis.put("Lương", "💼");
-        emojis.put("Thưởng", "🎉");
-        emojis.put("Đầu tư", "📈");
-        emojis.put("Tiết kiệm", "🐷");
-        emojis.put("Chi hộ", "🤝");
-        emojis.put("Thu hộ", "🤝");
-        emojis.put("Mua hộ", "🛒");
-        emojis.put("Cho vay", "💸");
-        emojis.put("Đi vay", "💸");
-        emojis.put("Trả nợ", "💳");
-        emojis.put("Khác (chi)", "📦");
-        emojis.put("Khác (thu)", "💰");
-        emojis.put("AI", "🤖");
-        emojis.put("Cà phê", "☕");
-        emojis.put("Điện thoại", "📱");
-        emojis.put("Internet", "🌐");
-        emojis.put("Bạn bè", "👫");
-        emojis.put("Gia đình", "👨‍👩‍👧");
-        emojis.put("Con cái", "🧸");
-        emojis.put("Thú cưng", "🐶");
-        emojis.put("Làm đẹp", "💄");
-        emojis.put("Quần áo", "👕");
+        Map<String, String> icons = new LinkedHashMap<>();
+        icons.put("Chưa phân loại", "tag");
+        icons.put("Ăn uống", "utensils");
+        icons.put("Ăn vặt", "cookie");
+        icons.put("Ăn", "utensils");
+        icons.put("Đi lại", "motorbike");
+        icons.put("Xăng xe", "fuel");
+        icons.put("Mua sắm", "shopping-bag");
+        icons.put("Nhà cửa", "house");
+        icons.put("Phòng trọ", "house");
+        icons.put("Điện nước", "zap");
+        icons.put("Hóa đơn", "receipt-text");
+        icons.put("Sức khỏe", "heart-pulse");
+        icons.put("Thể thao", "dumbbell");
+        icons.put("Giải trí", "gamepad-2");
+        icons.put("Học tập", "graduation-cap");
+        icons.put("Du lịch", "plane");
+        icons.put("Quà tặng", "gift");
+        icons.put("Lương", "briefcase");
+        icons.put("Thưởng", "party-popper");
+        icons.put("Đầu tư", "trending-up");
+        icons.put("Tiết kiệm", "piggy-bank");
+        icons.put("Chi hộ", "handshake");
+        icons.put("Thu hộ", "handshake");
+        icons.put("Mua hộ", "shopping-cart");
+        icons.put("Cho vay", "hand-coins");
+        icons.put("Đi vay", "hand-coins");
+        icons.put("Trả nợ", "credit-card");
+        icons.put("Khác (chi)", "package");
+        icons.put("Khác (thu)", "coins");
+        icons.put("AI", "sparkles");
+        icons.put("Cà phê", "coffee");
+        icons.put("Điện thoại", "smartphone");
+        icons.put("Internet", "wifi");
+        icons.put("Bạn bè", "users");
+        icons.put("Gia đình", "users");
+        icons.put("Con cái", "baby");
+        icons.put("Thú cưng", "paw-print");
+        icons.put("Làm đẹp", "sparkles");
+        icons.put("Quần áo", "shirt");
         Map<String, String> normalized = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : emojis.entrySet()) {
+        for (Map.Entry<String, String> entry : icons.entrySet()) {
             normalized.put(normalize(entry.getKey()), entry.getValue());
         }
-        BUILT_IN_EMOJIS = Collections.unmodifiableMap(normalized);
+        BUILT_IN_ICONS = Collections.unmodifiableMap(normalized);
+
+        Map<String, String> legacy = new LinkedHashMap<>();
+        legacy.put("🍜", "utensils");
+        legacy.put("🍚", "utensils");
+        legacy.put("🧋", "cookie");
+        legacy.put("☕", "coffee");
+        legacy.put("🍺", "beer");
+        legacy.put("🍰", "cake-slice");
+        legacy.put("🛵", "motorbike");
+        legacy.put("🚕", "car-taxi-front");
+        legacy.put("🚌", "bus");
+        legacy.put("⛽", "fuel");
+        legacy.put("🅿️", "parking-meter");
+        legacy.put("✈️", "plane");
+        legacy.put("🏠", "house");
+        legacy.put("💡", "zap");
+        legacy.put("💧", "droplet");
+        legacy.put("🔥", "flame");
+        legacy.put("📶", "wifi");
+        legacy.put("🧾", "receipt-text");
+        legacy.put("🛍️", "shopping-bag");
+        legacy.put("👕", "shirt");
+        legacy.put("👟", "footprints");
+        legacy.put("💄", "sparkles");
+        legacy.put("🛒", "shopping-cart");
+        legacy.put("💊", "heart-pulse");
+        legacy.put("🏥", "hospital");
+        legacy.put("🏸", "dumbbell");
+        legacy.put("🧘", "activity");
+        legacy.put("🎮", "gamepad-2");
+        legacy.put("🎬", "film");
+        legacy.put("🎵", "music");
+        legacy.put("📚", "graduation-cap");
+        legacy.put("🎓", "graduation-cap");
+        legacy.put("👫", "users");
+        legacy.put("👨‍👩‍👧", "users");
+        legacy.put("🧸", "baby");
+        legacy.put("🐶", "paw-print");
+        legacy.put("🎁", "gift");
+        legacy.put("💼", "briefcase");
+        legacy.put("💰", "coins");
+        legacy.put("💸", "hand-coins");
+        legacy.put("💳", "credit-card");
+        legacy.put("📈", "trending-up");
+        legacy.put("🐷", "piggy-bank");
+        legacy.put("🤝", "handshake");
+        legacy.put("🏦", "landmark");
+        legacy.put("🏷️", "tag");
+        legacy.put("📦", "package");
+        legacy.put("🎉", "party-popper");
+        legacy.put("🤖", "sparkles");
+        legacy.put("📱", "smartphone");
+        legacy.put("🌐", "wifi");
+        Map<String, String> legacyWithoutVariants = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : legacy.entrySet()) {
+            legacyWithoutVariants.put(entry.getKey().replace("\uFE0F", ""), entry.getValue());
+        }
+        LEGACY_EMOJI_ICONS = Collections.unmodifiableMap(legacyWithoutVariants);
     }
 
     private CategoryVisuals() {}
 
-    public static String suggestEmoji(String name) {
+    public static String suggestIcon(String name) {
         String normalized = normalize(name);
-        String builtIn = BUILT_IN_EMOJIS.get(normalized);
+        String builtIn = BUILT_IN_ICONS.get(normalized);
         if (builtIn != null) return builtIn;
-        for (String[] group : KEYWORD_EMOJIS) {
+        for (String[] group : KEYWORD_ICONS) {
             for (String keyword : group[0].split("\\|")) {
                 if (containsWholeWords(normalized, keyword)) return group[1];
             }
         }
-        return DEFAULT_EMOJI;
+        return DEFAULT_ICON;
     }
 
-    public static String emojiFor(String name, String storedEmoji) {
-        return storedEmoji == null || storedEmoji.trim().isEmpty()
-            ? suggestEmoji(name) : storedEmoji;
+    /** Converts stored icon keys and all legacy category emoji to a known Lucide key. */
+    public static String iconKeyFor(String stored, String name) {
+        String value = stored == null ? "" : stored.trim();
+        if (CategoryIconSet.isKnown(value)) return value;
+        String legacy = LEGACY_EMOJI_ICONS.get(value);
+        if (legacy == null) legacy = LEGACY_EMOJI_ICONS.get(value.replace("\uFE0F", ""));
+        return legacy == null ? suggestIcon(name) : legacy;
     }
 
     public static String colorKeyFor(String name, String storedColor) {

@@ -36,7 +36,7 @@ final class TransactionRowBinder {
         TextView purpose = row.findViewById(R.id.textPurpose);
         TextView amount = row.findViewById(R.id.textAmount);
         View sync = row.findViewById(R.id.textSync);
-        TextView icon = row.findViewById(R.id.textCategoryIcon);
+        ImageView icon = row.findViewById(R.id.textCategoryIcon);
         MaterialCardView iconContainer = row.findViewById(R.id.iconContainer);
 
         boolean hasNote = tx.note != null && !tx.note.trim().isEmpty();
@@ -120,12 +120,11 @@ final class TransactionRowBinder {
                 ? ContextCompat.getColor(context, R.color.transferContainer)
                 : ContextCompat.getColor(context,
                     income ? R.color.incomeContainer : R.color.expenseContainer);
-            icon.setText(split ? "" : categorySymbol(DisplayLabels.category(context, tx.category)));
-            icon.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                split ? R.drawable.ic_split : 0, 0, 0, 0);
-            icon.setTextColor(iconColor);
-            icon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-            TextViewCompat.setCompoundDrawableTintList(icon, ColorStateList.valueOf(iconColor));
+            icon.setImageResource(split ? R.drawable.ic_split : R.drawable.ic_cat_arrow_left_right);
+            icon.setImageTintList(ColorStateList.valueOf(iconColor));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int padding = Math.round(9 * context.getResources().getDisplayMetrics().density);
+            icon.setPadding(padding, padding, padding, padding);
             iconContainer.setCardBackgroundColor(iconBackground);
         }
 
@@ -138,11 +137,4 @@ final class TransactionRowBinder {
         }
     }
 
-    private static String categorySymbol(String category) {
-        if (category == null || category.trim().isEmpty()) return "?";
-        String value = category.trim();
-        int firstCodePoint = value.codePointAt(0);
-        String symbol = new String(Character.toChars(firstCodePoint));
-        return Character.isLetter(firstCodePoint) ? symbol.toUpperCase(Locale.getDefault()) : symbol;
-    }
 }

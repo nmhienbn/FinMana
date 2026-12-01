@@ -69,9 +69,28 @@ public class GoogleSheetsUtilsTest {
         assertEquals(25000d, row.get(10).numberValue, 0d);
         assertEquals("An", row.get(11).stringValue);
         assertEquals("", row.get(13).stringValue);
-        assertEquals("Ứng hộ / chia bill", row.get(16).stringValue);
+        assertEquals("Chia bill / trả hộ", row.get(16).stringValue);
         assertEquals(MoneyTransaction.DEBT_KIND_PAYABLE_LOAN, row.get(17).stringValue);
         assertFalse(row.get(9).number);
+    }
+
+    @Test
+    public void receivableLoanPurposeAndDebtKindUseCanonicalSheetColumns() {
+        MoneyTransaction loan = new MoneyTransaction();
+        loan.type = TransactionType.EXPENSE;
+        loan.amount = 400_000;
+        loan.advancedAmount = 400_000;
+        loan.debtParty = "NGUYEN VAN A";
+        loan.debtKind = MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN;
+
+        List<GoogleSheetsUtils.CellValue> row = GoogleSheetsUtils.buildCellDataRow(loan, ZONE);
+        assertEquals("Cho vay", row.get(16).stringValue);
+        assertEquals(MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN, row.get(17).stringValue);
+
+        List<GoogleSheetsUtils.CellValue> splitRow = GoogleSheetsUtils.buildSplitCellDataRow(
+            SplitSheetPlanner.rowFor(loan), ZONE);
+        assertEquals(MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN,
+            splitRow.get(SplitSheetPlanner.COL_DEBT_KIND).stringValue);
     }
 
     @Test

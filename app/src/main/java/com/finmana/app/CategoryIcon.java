@@ -1,60 +1,61 @@
 package com.finmana.app;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.widget.TextView;
+import android.widget.ImageView;
 
 import androidx.annotation.ColorRes;
 import androidx.core.content.ContextCompat;
 
 import com.finmana.app.data.CategoryVisuals;
-import com.google.android.material.color.MaterialColors;
 
-/** Binds the shared emoji-and-colour category avatar without doing database work. */
+/** Binds the shared Lucide-icon-and-colour category avatar without doing database work. */
 public final class CategoryIcon {
     private CategoryIcon() {}
 
-    public static void bind(TextView avatarView, String categoryName) {
+    public static void bind(ImageView avatarView, String categoryName) {
         Context context = avatarView.getContext();
-        String emoji = null;
+        String iconKey = null;
         String color = null;
         if (context.getApplicationContext() instanceof FinManaApplication) {
             FinManaApplication app = (FinManaApplication) context.getApplicationContext();
             try {
-                emoji = app.getRepository().categoryEmoji(categoryName);
+                iconKey = app.getRepository().categoryIconKey(categoryName);
                 color = app.getRepository().categoryColorKey(categoryName);
             } catch (RuntimeException ignored) {
                 // The pure visual fallback still works while category data is loading.
             }
         }
-        bindPreview(avatarView, categoryName, emoji, color);
+        bindPreview(avatarView, categoryName, iconKey, color);
     }
 
-    static void bindPreview(TextView avatarView, String categoryName,
-                            String emoji, String colorKey) {
-        avatarView.setText(CategoryVisuals.emojiFor(categoryName, emoji));
-        avatarView.setGravity(Gravity.CENTER);
-        avatarView.setIncludeFontPadding(false);
-        avatarView.setMaxLines(1);
-        avatarView.setPadding(0, 0, 0, 0);
-        avatarView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
-        avatarView.setTextColor(MaterialColors.getColor(avatarView,
-            com.google.android.material.R.attr.colorOnSurface));
+    static void bindPreview(ImageView avatarView, String categoryName,
+                            String iconKey, String colorKey) {
+        String safeColor = CategoryVisuals.colorKeyFor(categoryName, colorKey);
+        String safeIcon = CategoryVisuals.iconKeyFor(iconKey, categoryName);
+        avatarView.setImageResource(CategoryIconDrawables.forKey(safeIcon));
+        avatarView.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(
+            avatarView.getContext(), strongColorRes(safeColor))));
+        avatarView.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
-        int sizeDp = 40;
-        if (avatarView.getLayoutParams() != null && avatarView.getLayoutParams().width > 0) {
-            sizeDp = Math.round(avatarView.getLayoutParams().width
-                / avatarView.getResources().getDisplayMetrics().density);
+        int sizePx = 0;
+        if (avatarView.getLayoutParams() != null) {
+            int width = avatarView.getLayoutParams().width;
+            int height = avatarView.getLayoutParams().height;
+            sizePx = width > 0 && height > 0 ? Math.min(width, height) : Math.max(width, height);
         }
-        avatarView.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-            Math.max(14, Math.min(36, sizeDp / 2f)));
+        if (sizePx <= 0) sizePx = Math.min(avatarView.getWidth(), avatarView.getHeight());
+        if (sizePx <= 0) {
+            sizePx = Math.round(40 * avatarView.getResources().getDisplayMetrics().density);
+        }
+        int padding = Math.round(sizePx * 0.225f);
+        avatarView.setPadding(padding, padding, padding, padding);
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
         background.setColor(ContextCompat.getColor(avatarView.getContext(),
-            containerColorRes(CategoryVisuals.colorKeyFor(categoryName, colorKey))));
+            containerColorRes(safeColor)));
         avatarView.setBackground(background);
     }
 

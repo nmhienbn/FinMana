@@ -4,26 +4,32 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.transition.TransitionManager;
 
 import com.finmana.app.data.Category;
+import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.SplitSupport;
+import com.finmana.app.data.TransactionKind;
+import com.finmana.app.data.TransactionKindMapper;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.android.material.chip.Chip;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
@@ -31,10 +37,8 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -50,26 +54,26 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private final List<MoneyTransaction> allTransactions = new ArrayList<>();
     private final List<Category> categories = new ArrayList<>();
     private final Map<String, String> debtOptions = new LinkedHashMap<>();
-    private final List<DisplayLabels.PurposeOption> purposeOptions = new ArrayList<>();
+    private final Map<TransactionKind, MaterialCardView> kindCards = new EnumMap<>(TransactionKind.class);
     private String selectedCategory;
-    private String selectedPurpose = DisplayLabels.PURPOSE_REGULAR;
+    private TransactionKind selectedKind;
+    private boolean kindTouched;
+    private boolean kindSelectionLocked;
 
     private TextInputEditText editNote;
     private MaterialAutoCompleteTextView dropdownCategory;
     private TextInputEditText editAdvancedAmount;
-    private TextInputEditText editDebtParty;
+    private MaterialAutoCompleteTextView editDebtParty;
     private MaterialAutoCompleteTextView editReimbursement;
-    private MaterialAutoCompleteTextView editPurpose;
-    private LinearLayout layoutAdvance;
+    private MaterialAutoCompleteTextView editAccountFrom;
+    private MaterialAutoCompleteTextView editAccountTo;
+    private TextInputLayout inputAdvancedAmount;
+    private TextInputLayout inputDebtParty;
     private TextInputLayout inputReimbursement;
+    private LinearLayout layoutAdvance;
     private LinearLayout layoutInternal;
-    private TextInputEditText editAccountFrom;
-    private TextInputEditText editAccountTo;
-    private LinearLayout advancedContent;
     private ViewGroup editContent;
-    private View buttonAdvanced;
     private View buttonRaw;
-    private ImageView imageAdvancedChevron;
     private ImageView imageRawChevron;
     private TextView textRaw;
 
@@ -134,6 +138,8 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         transaction.splitPosition = args.getInt(ARG_PREFIX + "splitPosition");
         transaction.localRevision = args.getLong(ARG_PREFIX + "localRevision");
         selectedCategory = transaction.category;
+        selectedKind = TransactionKindMapper.fromTransaction(transaction);
+        kindSelectionLocked = transaction.isSplitParent() || transaction.isPayable();
     }
 
     @Nullable
@@ -149,7 +155,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
         bindViews(view);
         bindHeader();
-        bindAdvanced();
+        bindKindControls();
         bindRawNotification();
         bindSplitControls();
 
@@ -157,8 +163,11 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         viewModel.activeTransactions.observe(getViewLifecycleOwner(), items -> {
             allTransactions.clear();
             if (items != null) allTransactions.addAll(items);
+            detectInitialSplitKind();
             renderDebtOptions();
+            renderDebtSummary();
             renderCategoryChips();
+            renderPersonAndAccountSuggestions();
             renderSplitDetails();
         });
         viewModel.categories.observe(getViewLifecycleOwner(), items -> {
@@ -178,17 +187,15 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         editAdvancedAmount = view.findViewById(R.id.editAdvancedAmount);
         editDebtParty = view.findViewById(R.id.editDebtParty);
         editReimbursement = view.findViewById(R.id.editReimbursement);
-        editPurpose = view.findViewById(R.id.editTransactionPurpose);
-        layoutAdvance = view.findViewById(R.id.layoutAdvance);
-        inputReimbursement = view.findViewById(R.id.inputReimbursement);
-        layoutInternal = view.findViewById(R.id.layoutInternalTransfer);
         editAccountFrom = view.findViewById(R.id.editAccountFrom);
         editAccountTo = view.findViewById(R.id.editAccountTo);
-        advancedContent = view.findViewById(R.id.layoutAdvancedContent);
+        inputAdvancedAmount = view.findViewById(R.id.inputAdvancedAmount);
+        inputDebtParty = view.findViewById(R.id.inputDebtParty);
+        inputReimbursement = view.findViewById(R.id.inputReimbursement);
+        layoutAdvance = view.findViewById(R.id.layoutAdvance);
+        layoutInternal = view.findViewById(R.id.layoutInternalTransfer);
         editContent = view.findViewById(R.id.layoutEditTransactionContent);
-        buttonAdvanced = view.findViewById(R.id.buttonAdvanced);
         buttonRaw = view.findViewById(R.id.buttonRawNotification);
-        imageAdvancedChevron = view.findViewById(R.id.imageAdvancedChevron);
         imageRawChevron = view.findViewById(R.id.imageRawChevron);
         textRaw = view.findViewById(R.id.textRawNotification);
     }
@@ -209,20 +216,165 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         editNote.setSelection(editNote.length());
     }
 
+    private void bindKindControls() {
+        AmountInputFormatter.attach(editAdvancedAmount);
+        editAdvancedAmount.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                updateCategoryVisibility();
+            }
+        });
+        if (transaction.advancedAmount > 0) {
+            editAdvancedAmount.setText(MoneyFormat.group(transaction.advancedAmount));
+        } else if (selectedKind == TransactionKind.RECEIVABLE_LOAN) {
+            editAdvancedAmount.setText(MoneyFormat.group(transaction.amount));
+        }
+        editDebtParty.setText(transaction.debtParty);
+        editAccountFrom.setText(transaction.accountFrom);
+        editAccountTo.setText(transaction.accountTo);
+
+        LinearLayout container = requireView().findViewById(R.id.layoutTransactionKinds);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        if (transaction.type == TransactionType.EXPENSE) {
+            addKindCard(container, inflater, TransactionKind.ORDINARY,
+                R.string.tx_kind_personal_expense_title, R.string.tx_kind_personal_expense_description,
+                R.drawable.ic_cat_wallet);
+            addKindCard(container, inflater, TransactionKind.BILL_OR_ADVANCE,
+                R.string.tx_kind_bill_title, R.string.tx_kind_bill_description,
+                R.drawable.ic_cat_users);
+            addKindCard(container, inflater, TransactionKind.RECEIVABLE_LOAN,
+                R.string.tx_kind_loan_title, R.string.tx_kind_loan_description,
+                R.drawable.ic_cat_hand_coins);
+            addKindCard(container, inflater, TransactionKind.REPAYMENT,
+                R.string.tx_kind_repayment_title, R.string.tx_kind_repayment_description,
+                R.drawable.ic_cat_coins);
+        } else {
+            addKindCard(container, inflater, TransactionKind.ORDINARY,
+                R.string.tx_kind_income_title, R.string.tx_kind_income_description,
+                R.drawable.ic_income);
+            addKindCard(container, inflater, TransactionKind.REPAYMENT,
+                R.string.tx_kind_receive_repayment_title,
+                R.string.tx_kind_receive_repayment_description, R.drawable.ic_cat_coins);
+        }
+        addKindCard(container, inflater, TransactionKind.INTERNAL_TRANSFER,
+            R.string.tx_kind_transfer_title, R.string.tx_kind_transfer_description,
+            R.drawable.ic_cat_arrow_left_right);
+        selectKind(selectedKind, false, false);
+    }
+
+    private void addKindCard(LinearLayout container, LayoutInflater inflater, TransactionKind kind,
+                             @StringRes int title, @StringRes int description, @DrawableRes int icon) {
+        MaterialCardView card = (MaterialCardView) inflater.inflate(
+            R.layout.item_transaction_kind, container, false);
+        ((ImageView) card.findViewById(R.id.imageTransactionKind)).setImageResource(icon);
+        ((TextView) card.findViewById(R.id.textTransactionKindTitle)).setText(title);
+        ((TextView) card.findViewById(R.id.textTransactionKindDescription)).setText(description);
+        card.setEnabled(!kindSelectionLocked);
+        card.setOnClickListener(v -> selectKind(kind, true, true));
+        kindCards.put(kind, card);
+        container.addView(card);
+    }
+
+    private void selectKind(TransactionKind kind, boolean userInitiated, boolean animate) {
+        if (kind == null || !kindCards.containsKey(kind)
+                || (userInitiated && kindSelectionLocked)) {
+            return;
+        }
+        if (userInitiated) {
+            kindTouched = true;
+            if (kind == TransactionKind.RECEIVABLE_LOAN
+                    && selectedKind != TransactionKind.RECEIVABLE_LOAN) {
+                editAdvancedAmount.setText(MoneyFormat.group(transaction.amount));
+                editAdvancedAmount.setSelection(editAdvancedAmount.length());
+            }
+        }
+        selectedKind = kind;
+        for (Map.Entry<TransactionKind, MaterialCardView> entry : kindCards.entrySet()) {
+            boolean selected = entry.getKey() == selectedKind;
+            MaterialCardView card = entry.getValue();
+            card.setChecked(selected);
+            card.setStrokeWidth(dp(selected ? 2 : 1));
+            card.setStrokeColor(MaterialColors.getColor(card, selected
+                ? com.google.android.material.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOutlineVariant));
+            card.setCardBackgroundColor(MaterialColors.getColor(card, selected
+                ? com.google.android.material.R.attr.colorPrimaryContainer
+                : com.google.android.material.R.attr.colorSurfaceContainerLow));
+            card.findViewById(R.id.imageTransactionKindCheck).setVisibility(
+                selected ? View.VISIBLE : View.GONE);
+        }
+        showSelectedKind(animate);
+    }
+
+    private void showSelectedKind(boolean animate) {
+        if (animate) TransitionManager.beginDelayedTransition(editContent);
+        boolean bill = selectedKind == TransactionKind.BILL_OR_ADVANCE;
+        boolean loan = selectedKind == TransactionKind.RECEIVABLE_LOAN;
+        boolean repayment = selectedKind == TransactionKind.REPAYMENT;
+        boolean internal = selectedKind == TransactionKind.INTERNAL_TRANSFER;
+        layoutAdvance.setVisibility(bill || loan ? View.VISIBLE : View.GONE);
+        inputReimbursement.setVisibility(repayment ? View.VISIBLE : View.GONE);
+        requireView().findViewById(R.id.buttonAllocateRepayment).setVisibility(
+            repayment ? View.VISIBLE : View.GONE);
+        inputReimbursement.setHint(transaction.type == TransactionType.EXPENSE
+            ? R.string.payable_reimbursement_hint : R.string.reimbursement_hint);
+        layoutInternal.setVisibility(internal ? View.VISIBLE : View.GONE);
+
+        requireView().findViewById(R.id.buttonSplitTransaction).setVisibility(
+            selectedKind == TransactionKind.ORDINARY && !transaction.isSplitParent()
+                && !transaction.isSplitPart() && !transaction.isPayable() ? View.VISIBLE : View.GONE);
+        requireView().findViewById(R.id.buttonShareBill).setVisibility(
+            bill && transaction.type == TransactionType.EXPENSE && !transaction.isSplitPart()
+                && !transaction.isPayable() ? View.VISIBLE : View.GONE);
+        updateCategoryVisibility();
+
+        renderDebtSummary();
+        inputAdvancedAmount.setError(null);
+        inputDebtParty.setError(null);
+        inputReimbursement.setError(null);
+        renderDebtOptions();
+        renderSplitDetails();
+    }
+
+    /** Category is the owner's own part: hidden for loans and when others owe everything. */
+    private void updateCategoryVisibility() {
+        if (getView() == null) return;
+        boolean loan = selectedKind == TransactionKind.RECEIVABLE_LOAN;
+        boolean othersOweAll = selectedKind == TransactionKind.BILL_OR_ADVANCE
+            && AmountInputFormatter.parse(editAdvancedAmount.getText() == null
+                ? "" : editAdvancedAmount.getText().toString()) >= transaction.amount;
+        int visibility = transaction.isSplitParent() || loan || othersOweAll
+            ? View.GONE : View.VISIBLE;
+        requireView().findViewById(R.id.label_transaction_category).setVisibility(visibility);
+        requireView().findViewById(R.id.dropdownEditCategoryLayout).setVisibility(visibility);
+    }
+
+    private void renderDebtSummary() {
+        TextView summary = requireView().findViewById(R.id.textAdvanceSummary);
+        boolean advance = selectedKind == TransactionKind.BILL_OR_ADVANCE
+            || selectedKind == TransactionKind.RECEIVABLE_LOAN;
+        boolean hasSummary = advance && transaction.advancedAmount > 0
+            && !transaction.debtParty.trim().isEmpty();
+        summary.setVisibility(hasSummary ? View.VISIBLE : View.GONE);
+        if (hasSummary) {
+            summary.setText(getString(R.string.tx_kind_debt_summary,
+                MoneyFormat.format(transaction.advancedAmount),
+                MoneyFormat.format(FinanceCalculator.remainingDebt(transaction, allTransactions))));
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     private void bindSplitControls() {
-        View splitButton = requireView().findViewById(R.id.buttonSplitTransaction);
-        splitButton.setVisibility(transaction.internalTransfer || transaction.isSplitParent()
-            || transaction.isSplitPart() || transaction.isPayable() ? View.GONE : View.VISIBLE);
-        View shareButton = requireView().findViewById(R.id.buttonShareBill);
-        shareButton.setVisibility(transaction.type == TransactionType.EXPENSE
-            && !transaction.internalTransfer && !transaction.isSplitPart() && !transaction.isPayable()
-            ? View.VISIBLE : View.GONE);
-        shareButton.setOnClickListener(v -> {
+        requireView().findViewById(R.id.buttonShareBill).setOnClickListener(v -> {
             startActivity(new android.content.Intent(requireContext(), ShareBillActivity.class)
                 .putExtra(ShareBillActivity.EXTRA_TRANSACTION_ID, transaction.id));
             dismiss();
         });
-        splitButton.setOnClickListener(v -> {
+        requireView().findViewById(R.id.buttonSplitTransaction).setOnClickListener(v -> {
             if (hasRepaymentLinks()) {
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.split_linked_debt_title)
@@ -230,18 +382,31 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
                     .setPositiveButton(R.string.action_continue, (d, w) -> openSplitEditor(true))
                     .setNegativeButton(R.string.action_cancel, null)
                     .show();
-            } else openSplitEditor();
+            } else {
+                openSplitEditor();
+            }
         });
         requireView().findViewById(R.id.buttonEditSplitDetails).setOnClickListener(v -> openSplitEditor());
         if (transaction.isSplitParent()) {
             ((TextInputLayout) requireView().findViewById(R.id.inputEditNote)).setHint(
                 R.string.split_shared_note);
-            requireView().findViewById(R.id.label_transaction_category).setVisibility(View.GONE);
-            requireView().findViewById(R.id.dropdownEditCategoryLayout).setVisibility(View.GONE);
-            buttonAdvanced.setVisibility(View.GONE);
-            advancedContent.setVisibility(View.GONE);
         }
         renderSplitDetails();
+    }
+
+    private void detectInitialSplitKind() {
+        if (kindTouched || !transaction.isSplitParent()
+                || selectedKind == TransactionKind.BILL_OR_ADVANCE) {
+            return;
+        }
+        List<MoneyTransaction> parts = SplitSupport.partsByParent(allTransactions).get(transaction.syncId);
+        if (parts == null) return;
+        for (MoneyTransaction part : parts) {
+            if (part.advancedAmount > 0) {
+                selectKind(TransactionKind.BILL_OR_ADVANCE, false, false);
+                return;
+            }
+        }
     }
 
     private boolean hasRepaymentLinks() {
@@ -278,83 +443,23 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         for (MoneyTransaction part : parts) {
             TextView row = new TextView(requireContext());
             String note = part.note.trim().isEmpty() ? getString(R.string.note_missing) : part.note.trim();
-            row.setText(getString(R.string.split_part_summary,
-                DisplayLabels.category(requireContext(), part.category), note,
-                MoneyFormat.format(part.amount)));
+            if (selectedKind == TransactionKind.BILL_OR_ADVANCE && part.isAdvance()) {
+                String person = part.debtParty.trim().isEmpty()
+                    ? getString(R.string.debt_unknown_party) : part.debtParty.trim();
+                row.setText(getString(R.string.tx_kind_bill_part_summary, person,
+                    MoneyFormat.format(part.amount), DisplayLabels.category(requireContext(), part.category),
+                    note));
+            } else {
+                row.setText(getString(R.string.split_part_summary,
+                    DisplayLabels.category(requireContext(), part.category), note,
+                    MoneyFormat.format(part.amount)));
+            }
             row.setTextAppearance(R.style.TextAppearance_FinMana_Body);
             row.setTextColor(MaterialColors.getColor(row,
                 com.google.android.material.R.attr.colorOnSurfaceVariant));
             row.setPadding(0, 8, 0, 8);
             container.addView(row);
         }
-    }
-
-    private void bindAdvanced() {
-        AmountInputFormatter.attach(editAdvancedAmount);
-        if (transaction.advancedAmount > 0) {
-            editAdvancedAmount.setText(MoneyFormat.group(transaction.advancedAmount));
-        }
-        editDebtParty.setText(transaction.debtParty);
-        editAccountFrom.setText(transaction.accountFrom);
-        editAccountTo.setText(transaction.accountTo);
-
-        purposeOptions.clear();
-        List<String> purposeLabels = new ArrayList<>();
-        for (DisplayLabels.PurposeOption option : DisplayLabels.purposes(requireContext())) {
-            boolean included = DisplayLabels.PURPOSE_REGULAR.equals(option.canonicalValue)
-                || DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(option.canonicalValue)
-                || (transaction.type == TransactionType.EXPENSE
-                    ? DisplayLabels.PURPOSE_ADVANCE.equals(option.canonicalValue)
-                        || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(option.canonicalValue)
-                    : DisplayLabels.PURPOSE_REIMBURSEMENT.equals(option.canonicalValue));
-            if (included) {
-                purposeOptions.add(option);
-                purposeLabels.add(option.displayLabel);
-            }
-        }
-        editPurpose.setAdapter(new NonFilteringArrayAdapter<>(requireContext(),
-            android.R.layout.simple_dropdown_item_1line, purposeLabels));
-        selectedPurpose = transaction.internalTransfer ? DisplayLabels.PURPOSE_INTERNAL_TRANSFER
-            : transaction.isAdvance() ? DisplayLabels.PURPOSE_ADVANCE
-            : transaction.isReimbursement() ? DisplayLabels.PURPOSE_REIMBURSEMENT
-            : transaction.type == TransactionType.EXPENSE && transaction.isRepayment()
-                ? DisplayLabels.PURPOSE_PAYABLE_REPAYMENT
-            : DisplayLabels.PURPOSE_REGULAR;
-        editPurpose.setText(DisplayLabels.purpose(requireContext(), selectedPurpose), false);
-        showPurpose(selectedPurpose);
-        editPurpose.setOnItemClickListener((parent, selectedView, position, id) -> {
-            selectedPurpose = purposeOptions.get(position).canonicalValue;
-            showPurpose(selectedPurpose);
-        });
-
-        boolean expanded = transaction.isAdvance() || transaction.isRepayment()
-            || transaction.internalTransfer;
-        setAdvancedExpanded(expanded);
-        buttonAdvanced.setOnClickListener(v ->
-            setAdvancedExpanded(advancedContent.getVisibility() != View.VISIBLE));
-    }
-
-    private void setAdvancedExpanded(boolean expanded) {
-        TransitionManager.beginDelayedTransition(editContent);
-        advancedContent.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        imageAdvancedChevron.animate().rotation(expanded ? 270f : 90f).start();
-        buttonAdvanced.setContentDescription(getString(expanded
-            ? R.string.advanced_options_collapse : R.string.advanced_options_expand));
-    }
-
-    private void showPurpose(String purpose) {
-        boolean advance = DisplayLabels.PURPOSE_ADVANCE.equals(purpose);
-        boolean reimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(purpose)
-            || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(purpose);
-        boolean internal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(purpose);
-        layoutAdvance.setVisibility(advance ? View.VISIBLE : View.GONE);
-        inputReimbursement.setVisibility(reimbursement ? View.VISIBLE : View.GONE);
-        requireView().findViewById(R.id.buttonAllocateRepayment).setVisibility(
-            reimbursement ? View.VISIBLE : View.GONE);
-        inputReimbursement.setHint(DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(purpose)
-            ? R.string.payable_reimbursement_hint : R.string.reimbursement_hint);
-        layoutInternal.setVisibility(internal ? View.VISIBLE : View.GONE);
-        renderDebtOptions();
     }
 
     private void bindRawNotification() {
@@ -371,8 +476,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void renderCategoryChips() {
-        if (transaction.isSplitParent()) return;
-        if (dropdownCategory == null || getContext() == null) return;
+        if (transaction.isSplitParent() || dropdownCategory == null || getContext() == null) return;
         Set<String> names = new LinkedHashSet<>();
         for (MoneyTransaction item : allTransactions) {
             if (item.type == transaction.type && item.category != null && !item.category.trim().isEmpty()
@@ -387,12 +491,28 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             name -> selectedCategory = name);
     }
 
+    private void renderPersonAndAccountSuggestions() {
+        if (getContext() == null) return;
+        editDebtParty.setAdapter(new ArrayAdapter<>(requireContext(),
+            android.R.layout.simple_dropdown_item_1line,
+            DebtNames.recentSuggestions(allTransactions, 50)));
+        Set<String> accounts = new LinkedHashSet<>();
+        for (MoneyTransaction item : allTransactions) {
+            if (!item.accountFrom.trim().isEmpty()) accounts.add(item.accountFrom.trim());
+            if (!item.accountTo.trim().isEmpty()) accounts.add(item.accountTo.trim());
+        }
+        ArrayAdapter<String> accountAdapter = new ArrayAdapter<>(requireContext(),
+            android.R.layout.simple_dropdown_item_1line, new ArrayList<>(accounts));
+        editAccountFrom.setAdapter(accountAdapter);
+        editAccountTo.setAdapter(accountAdapter);
+    }
+
     private void renderDebtOptions() {
         if (editReimbursement == null || getContext() == null) return;
         debtOptions.clear();
         debtOptions.putAll(DebtOptionsHelper.bind(requireContext(), editReimbursement,
             allTransactions, transaction.reimbursementForSyncId,
-            DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(selectedPurpose)));
+            selectedKind == TransactionKind.REPAYMENT && transaction.type == TransactionType.EXPENSE));
     }
 
     private void openAllocationPicker() {
@@ -419,7 +539,9 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.repayment_confirm, (dialog, which) -> {
                 List<String> selected = new ArrayList<>();
-                for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(open.get(i).syncId);
+                for (int i = 0; i < checked.length; i++) {
+                    if (checked[i]) selected.add(open.get(i).syncId);
+                }
                 if (selected.isEmpty()) {
                     android.widget.Toast.makeText(requireContext(), R.string.repayment_none_selected,
                         android.widget.Toast.LENGTH_SHORT).show();
@@ -435,25 +557,55 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void save() {
+        if (!validateSelection()) return;
         String note = editNote.getText() == null ? "" : editNote.getText().toString();
-        String category = selectedCategory == null || selectedCategory.trim().isEmpty()
+        TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
+        fields.category = selectedCategory == null || selectedCategory.trim().isEmpty()
             ? "Chưa phân loại" : selectedCategory.trim();
-        boolean isAdvance = DisplayLabels.PURPOSE_ADVANCE.equals(selectedPurpose);
-        boolean isReimbursement = DisplayLabels.PURPOSE_REIMBURSEMENT.equals(selectedPurpose)
-            || DisplayLabels.PURPOSE_PAYABLE_REPAYMENT.equals(selectedPurpose);
-        boolean isInternal = DisplayLabels.PURPOSE_INTERNAL_TRANSFER.equals(selectedPurpose);
-        long advanced = isAdvance ? AmountInputFormatter.parse(editAdvancedAmount.getText() == null
-            ? "" : editAdvancedAmount.getText().toString()) : 0;
-        String debtParty = editDebtParty.getText() == null ? "" : editDebtParty.getText().toString();
-        String reimbursementId = "";
-        if (isReimbursement && editReimbursement.getText() != null) {
-            reimbursementId = debtOptions.getOrDefault(editReimbursement.getText().toString(), "");
+        fields.advancedAmount = AmountInputFormatter.parse(editAdvancedAmount.getText() == null
+            ? "" : editAdvancedAmount.getText().toString());
+        fields.debtParty = editDebtParty.getText() == null ? "" : editDebtParty.getText().toString();
+        if (editReimbursement.getText() != null) {
+            fields.reimbursementForSyncId = debtOptions.getOrDefault(
+                editReimbursement.getText().toString(), "");
         }
-        String accountFrom = editAccountFrom.getText() == null ? "" : editAccountFrom.getText().toString();
-        String accountTo = editAccountTo.getText() == null ? "" : editAccountTo.getText().toString();
-        viewModel.updateFinancialDetails(transaction, note, category, advanced, debtParty,
-            reimbursementId, isInternal, accountFrom, accountTo);
+        fields.accountFrom = editAccountFrom.getText() == null ? "" : editAccountFrom.getText().toString();
+        fields.accountTo = editAccountTo.getText() == null ? "" : editAccountTo.getText().toString();
+        TransactionKindMapper.apply(selectedKind, fields, transaction);
+        viewModel.updateFinancialDetails(transaction, note, transaction.category,
+            transaction.advancedAmount, transaction.debtParty, transaction.reimbursementForSyncId,
+            transaction.internalTransfer, transaction.accountFrom, transaction.accountTo);
         dismiss();
+    }
+
+    private boolean validateSelection() {
+        inputAdvancedAmount.setError(null);
+        inputDebtParty.setError(null);
+        inputReimbursement.setError(null);
+        if (kindSelectionLocked) return true;
+        boolean advance = selectedKind == TransactionKind.BILL_OR_ADVANCE
+            || selectedKind == TransactionKind.RECEIVABLE_LOAN;
+        if (advance) {
+            long amount = AmountInputFormatter.parse(editAdvancedAmount.getText() == null
+                ? "" : editAdvancedAmount.getText().toString());
+            String person = editDebtParty.getText() == null ? "" : editDebtParty.getText().toString().trim();
+            if (amount <= 0) {
+                inputAdvancedAmount.setError(getString(R.string.tx_kind_amount_required));
+            } else if (amount > transaction.amount) {
+                inputAdvancedAmount.setError(getString(R.string.tx_kind_amount_exceeds));
+            }
+            if (person.isEmpty()) inputDebtParty.setError(getString(R.string.tx_kind_person_required));
+            if (amount <= 0 || amount > transaction.amount || person.isEmpty()) return false;
+        }
+        if (selectedKind == TransactionKind.REPAYMENT) {
+            String selectedLabel = editReimbursement.getText() == null
+                ? "" : editReimbursement.getText().toString();
+            if (!debtOptions.containsKey(selectedLabel)) {
+                inputReimbursement.setError(getString(R.string.tx_kind_repayment_required));
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

@@ -22,6 +22,8 @@ public class MoneyTransaction implements java.io.Serializable {
     public static final String DEBT_KIND_PAYABLE_PAID_FOR_ME = "PAYABLE_PAID_FOR_ME";
     /** A manually recorded cash loan received by the user; not reportable income. */
     public static final String DEBT_KIND_PAYABLE_LOAN = "PAYABLE_LOAN";
+    /** Money lent to someone else; its principal is a receivable, not personal expense. */
+    public static final String DEBT_KIND_RECEIVABLE_LOAN = "RECEIVABLE_LOAN";
 
     @PrimaryKey(autoGenerate = true)
     public long id;
@@ -48,14 +50,14 @@ public class MoneyTransaction implements java.io.Serializable {
     public boolean deleted;
     @Nullable
     public Long deletedAt;
-    /** Portion of an expense paid on behalf of other people. */
+    /** Receivable portion of an expense: an advance, shared-bill share, or loan principal. */
     public long advancedAmount;
     @NonNull
     public String debtParty;
     /** syncId of the source debt when this row is an incoming or outgoing repayment. */
     @NonNull
     public String reimbursementForSyncId;
-    /** Empty for ordinary/receivable rows; identifies a manually recorded payable. */
+    /** Empty for ordinary rows; identifies explicit payable or receivable debt semantics. */
     @NonNull
     public String debtKind;
     /** Transfer between accounts owned by the user; excluded from income/expense. */

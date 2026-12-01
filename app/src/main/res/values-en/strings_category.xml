@@ -20,10 +20,10 @@
     <string name="category_color_brown">Brown</string>
     <string name="category_color_gray">Grey</string>
     <string name="category_edit_title">Edit category</string>
-    <string name="category_choose_emoji">Choose an icon</string>
-    <string name="category_emoji_suggestions">Suggestions</string>
-    <string name="category_emoji_button_description">Choose an icon for this category</string>
-    <string name="category_emoji_choice_description">Choose %1$s</string>
+    <string name="category_choose_icon">Choose an icon</string>
+    <string name="category_icon_search_hint">Search icons…</string>
+    <string name="category_icon_button_description">Choose an icon for this category</string>
+    <string name="category_icon_choice_description">Choose %1$s icon</string>
     <string name="category_preview_label">Preview</string>
     <string name="category_merge_action">Merge into another category…</string>
     <string name="category_merge_title">Merge category</string>

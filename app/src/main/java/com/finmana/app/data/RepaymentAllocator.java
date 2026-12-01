@@ -265,8 +265,9 @@ public final class RepaymentAllocator {
             return 0;
         }
         if (repaymentType == TransactionType.INCOME) {
-            return source.type == TransactionType.EXPENSE
-                    && MoneyTransaction.DEBT_KIND_NONE.equals(source.debtKind)
+            boolean receivable = MoneyTransaction.DEBT_KIND_NONE.equals(source.debtKind)
+                    || MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN.equals(source.debtKind);
+            return source.type == TransactionType.EXPENSE && receivable
                     ? Math.max(0, source.advancedAmount) : 0;
         }
         boolean payable = MoneyTransaction.DEBT_KIND_PAYABLE_LOAN.equals(source.debtKind)

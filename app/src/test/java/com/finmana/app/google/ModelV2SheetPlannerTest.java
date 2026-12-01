@@ -71,6 +71,18 @@ public class ModelV2SheetPlannerTest {
     }
 
     @Test
+    public void loanKindLabelUsesDebtDirection() {
+        Fixture f = new Fixture();
+        f.person("p-an", "NGUYEN VAN A");
+        f.debt("d-receivable-loan", "p-an", DebtEntity.DIRECTION_THEY_OWE,
+            DebtEntity.KIND_LOAN, 400_000, at(2026, 2, 1, 9, 0), "tx-loan", null);
+
+        List<Object> row = f.plan(2026).get(ModelV2SheetPlanner.TAB_DEBTS).get(0);
+        assertEquals("Họ nợ tôi", row.get(4));
+        assertEquals("Cho vay", row.get(5));
+    }
+
+    @Test
     public void paymentsUseLocalPaidYearAndCashHasEmptyTransactionId() {
         Fixture f = new Fixture();
         f.person("p-an", "An");

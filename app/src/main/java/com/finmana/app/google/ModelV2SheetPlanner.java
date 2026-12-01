@@ -203,7 +203,7 @@ public final class ModelV2SheetPlanner {
             rows.add(Arrays.<Object>asList(text(debt.syncId),
                 dates.format(Instant.ofEpochMilli(debt.createdAt)),
                 person == null ? "" : text(person.displayName), text(debt.personSyncId),
-                directionLabel(debt.direction), kindLabel(debt.kind), debt.principal, paid,
+                directionLabel(debt.direction), kindLabel(debt.direction, debt.kind), debt.principal, paid,
                 remaining, text(debt.categoryName), text(debt.originTransactionSyncId),
                 text(debt.billSyncId), text(debt.note)));
         }
@@ -231,11 +231,13 @@ public final class ModelV2SheetPlanner {
         return "";
     }
 
-    private static String kindLabel(String kind) {
+    private static String kindLabel(String direction, String kind) {
         if (DebtEntity.KIND_BILL.equals(kind)) return "Chia bill";
         if (DebtEntity.KIND_ADVANCE.equals(kind)) return "Ứng hộ";
         if (DebtEntity.KIND_PAID_FOR_ME.equals(kind)) return "Trả hộ tôi";
-        if (DebtEntity.KIND_LOAN.equals(kind)) return "Vay";
+        if (DebtEntity.KIND_LOAN.equals(kind)) {
+            return DebtEntity.DIRECTION_THEY_OWE.equals(direction) ? "Cho vay" : "Vay";
+        }
         return "";
     }
 

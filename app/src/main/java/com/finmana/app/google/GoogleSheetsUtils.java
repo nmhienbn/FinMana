@@ -150,9 +150,11 @@ public final class GoogleSheetsUtils {
 
     private static String transactionPurpose(MoneyTransaction tx) {
         if (tx.isSplitParent()) return "Tách khoản";
-        if (tx.internalTransfer) return "Chuyển khoản nội bộ";
-        if (tx.isAdvance()) return "Ứng hộ / chia bill";
-        if (tx.isReimbursement()) return "Tiền hoàn ứng";
+        if (tx.internalTransfer) return "Chuyển nội bộ";
+        if (MoneyTransaction.DEBT_KIND_RECEIVABLE_LOAN.equals(tx.debtKind)) return "Cho vay";
+        if (tx.isAdvance()) return "Chia bill / trả hộ";
+        if (tx.isRepayment()) return tx.type == com.finmana.app.data.TransactionType.INCOME
+            ? "Được trả nợ" : "Trả nợ";
         return "Thu/chi thông thường";
     }
 

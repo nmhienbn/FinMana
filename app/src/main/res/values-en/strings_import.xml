@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_statement_title">Import statement</string>
+    <string name="settings_data_import_statement">Import bank statement</string>
+    <string name="settings_data_import_statement_description">Excel/CSV from MB, BIDV and other banks</string>
+    <string name="import_choose_file">Choose statement file</string>
+    <string name="import_unrecognized">Statement format not recognised</string>
+    <string name="import_try_ai">Try reading with AI</string>
+    <string name="import_ai_not_configured">AI is not configured</string>
+    <string name="import_bank">Bank</string>
+    <string name="import_period_format">%1$s – %2$s</string>
+    <string name="import_already_in_app">Already in app</string>
+    <string name="import_to_add">Will be added</string>
+    <string name="import_previously_imported">Previously imported</string>
+    <string name="import_monthly_summary">By month</string>
+    <string name="import_month">Month</string>
+    <string name="import_total">Total</string>
+    <string name="import_new_transactions">New transactions to add</string>
+    <string name="import_no_new_transactions">No new transactions</string>
+    <string name="import_uncategorized_note">New transactions will remain Uncategorised</string>
+    <plurals name="import_add_count">
+        <item quantity="one">Import %1$d transaction</item>
+        <item quantity="other">Import %1$d transactions</item>
+    </plurals>
+    <plurals name="import_mark_count">
+        <item quantity="one">Mark %1$d internal transfer</item>
+        <item quantity="other">Mark %1$d internal transfers</item>
+    </plurals>
+    <plurals name="import_added_count">
+        <item quantity="one">Added %1$d transaction</item>
+        <item quantity="other">Added %1$d transactions</item>
+    </plurals>
+    <plurals name="import_marked_count">
+        <item quantity="one">Marked %1$d transaction as an internal transfer</item>
+        <item quantity="other">Marked %1$d transactions as internal transfers</item>
+    </plurals>
+    <string name="import_internal_summary">Internal transfers: %1$d new, %2$d existing transactions will be marked</string>
+    <string name="import_more_transactions">… and %1$d more transactions</string>
+    <string name="import_internal_chip">Internal</string>
+    <string name="import_confirm_title">Import statement?</string>
+    <string name="import_confirm_message">Add %1$d new transactions to FinMana?</string>
+    <string name="import_confirm_marks_message">Mark %1$d existing transactions as internal transfers?</string>
+    <string name="import_commit_failed">Could not import statement</string>
+</resources>

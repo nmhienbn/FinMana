@@ -26,6 +26,9 @@ public class SettingsDataActivity extends BaseSettingsActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        findViewById(R.id.cardImportStatement).setOnClickListener(v ->
+            startActivity(new android.content.Intent(this, ImportStatementActivity.class)));
+
         findViewById(R.id.btnExportCsv).setOnClickListener(v ->
             Toast.makeText(this, R.string.settings_data_export_csv, Toast.LENGTH_SHORT).show());
 
