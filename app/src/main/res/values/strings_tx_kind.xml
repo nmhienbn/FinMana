@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tx_kind_question">Khoản này là gì?</string>
-    <string name="tx_kind_personal_expense_title">Chi tiêu của tôi</string>
+    <string name="tx_kind_question">Loại giao dịch</string>
+    <string name="tx_kind_personal_expense_title">Chi tiêu</string>
     <string name="tx_kind_personal_expense_description">Khoản chi cho chính bạn</string>
-    <string name="tx_kind_bill_title">Chia bill / trả hộ</string>
+    <string name="tx_kind_bill_title">Chia bill</string>
     <string name="tx_kind_bill_description">Bạn trả trước, người khác hoàn lại</string>
     <string name="tx_kind_loan_title">Cho vay</string>
     <string name="tx_kind_loan_description">Khoản tiền người khác sẽ trả lại bạn</string>
@@ -13,12 +13,15 @@
     <string name="tx_kind_income_description">Khoản tiền thuộc về bạn</string>
     <string name="tx_kind_receive_repayment_title">Được trả nợ</string>
     <string name="tx_kind_receive_repayment_description">Người khác hoàn tiền cho bạn</string>
-    <string name="tx_kind_transfer_title">Chuyển nội bộ</string>
+    <string name="tx_kind_transfer_title">Nội bộ</string>
     <string name="tx_kind_transfer_description">Chuyển giữa các tài khoản của bạn</string>
     <string name="tx_kind_amount_owed_hint">Họ nợ</string>
     <string name="tx_kind_person_hint">Người liên quan</string>
-    <string name="tx_kind_open_share_bill">Chia bill chi tiết</string>
-    <string name="tx_kind_split_action">Tách khoản theo danh mục</string>
+    <string name="tx_kind_share_bill_action">Chia bill với mọi người</string>
+    <string name="tx_kind_edit_share_bill">Sửa chia bill</string>
+    <string name="tx_kind_bill_person_summary">%1$s · %2$s</string>
+    <string name="tx_kind_bill_my_share">Phần của tôi · %1$s</string>
+    <string name="tx_kind_split_action">Tách thành nhiều danh mục</string>
     <string name="tx_kind_person_required">Nhập tên người</string>
     <string name="tx_kind_amount_required">Nhập số tiền lớn hơn 0</string>
     <string name="tx_kind_amount_exceeds">Không vượt quá số tiền giao dịch</string>

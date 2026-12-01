@@ -1,10 +1,14 @@
 package com.finmana.app;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,6 +20,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.NestedScrollView;
 
 import com.finmana.app.data.Category;
 import com.finmana.app.data.DebtNames;
@@ -80,6 +85,8 @@ public class ShareBillActivity extends AppCompatActivity {
     private MaterialAutoCompleteTextView editPerson;
     private MaterialButtonToggleGroup modeToggle;
     private LinearLayout peopleContainer;
+    private NestedScrollView scrollView;
+    private View addPersonRow;
     private TextView strip;
     private TextView error;
     private LinearProgressIndicator progress;
@@ -115,6 +122,8 @@ public class ShareBillActivity extends AppCompatActivity {
         editPerson = findViewById(R.id.editShareBillPerson);
         modeToggle = findViewById(R.id.toggleShareBillMode);
         peopleContainer = findViewById(R.id.layoutShareBillPeople);
+        scrollView = findViewById(R.id.scrollShareBill);
+        addPersonRow = findViewById(R.id.layoutShareBillAddPerson);
         strip = findViewById(R.id.textShareBillStrip);
         error = findViewById(R.id.textShareBillError);
         progress = findViewById(R.id.progressShareBill);
@@ -140,7 +149,14 @@ public class ShareBillActivity extends AppCompatActivity {
             renderPeople();
             updateMath();
         });
-        findViewById(R.id.buttonShareBillAddPerson).setOnClickListener(v -> addPerson());
+        findViewById(R.id.buttonShareBillAddPerson).setOnClickListener(v -> {
+            if (addPerson()) keepPersonInputOpen();
+        });
+        editPerson.setOnEditorActionListener((view, actionId, event) ->
+            onPersonEditorAction(actionId, event));
+        editPerson.setOnItemClickListener((parentView, view, position, id) -> {
+            if (addPerson()) keepPersonInputOpen();
+        });
         toggleMe.setOnClickListener(v -> toggleMe());
         saveButton.setOnClickListener(v -> save());
         editNote.addTextChangedListener(new SimpleWatcher() {
@@ -202,12 +218,14 @@ public class ShareBillActivity extends AppCompatActivity {
         if (parts.isEmpty()) {
             participants.add(new ShareBillPlanner.Participant(null,
                 getString(R.string.share_bill_me), Math.max(0, parent.amount - parent.advancedAmount), true));
-            for (String name : DebtNames.splitPartyNames(parent.debtParty)) {
-                participants.add(new ShareBillPlanner.Participant(null, name, 0, false));
+            List<String> names = DebtNames.splitPartyNames(parent.debtParty);
+            for (String name : names) {
+                long amount = names.size() == 1 ? parent.advancedAmount : 0;
+                participants.add(new ShareBillPlanner.Participant(null, name, amount, false));
             }
             if (participants.size() == 1) equalMode = true;
             else {
-                // Legacy combined advances deliberately start custom: no per-person amounts are invented.
+                // Keep legacy advance amounts exact instead of replacing them with an equal split.
                 equalMode = false;
                 if (parent.advancedAmount == parent.amount) participants.get(0).amount = 0;
             }
@@ -271,15 +289,54 @@ public class ShareBillActivity extends AppCompatActivity {
         updatingViews = false;
     }
 
-    private void addPerson() {
-        if (participants.size() >= SplitSupport.MAX_PARTS) return;
+    private boolean onPersonEditorAction(int actionId, KeyEvent event) {
+        boolean enterKey = event != null && event.getAction() == KeyEvent.ACTION_DOWN
+            && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER);
+        if (actionId != EditorInfo.IME_ACTION_DONE && actionId != EditorInfo.IME_ACTION_NEXT
+                && !enterKey) {
+            return false;
+        }
+        String input = editPerson.getText() == null ? "" : editPerson.getText().toString().trim();
+        if (addPerson()) {
+            keepPersonInputOpen();
+        } else if (input.isEmpty()) {
+            hidePersonKeyboard();
+        }
+        return true;
+    }
+
+    private void keepPersonInputOpen() {
+        editPerson.requestFocus();
+        editPerson.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            editPerson.requestFocus();
+            InputMethodManager keyboard = (InputMethodManager)
+                getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.showSoftInput(editPerson, InputMethodManager.SHOW_IMPLICIT);
+        });
+    }
+
+    private void hidePersonKeyboard() {
+        InputMethodManager keyboard = (InputMethodManager)
+            getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(editPerson.getWindowToken(), 0);
+        editPerson.clearFocus();
+    }
+
+    private void scrollToAddPerson() {
+        addPersonRow.post(() -> scrollView.smoothScrollTo(0, addPersonRow.getBottom()));
+    }
+
+    private boolean addPerson() {
+        if (participants.size() >= SplitSupport.MAX_PARTS) return false;
         String name = DebtNames.displayName(editPerson.getText() == null
             ? "" : editPerson.getText().toString());
-        if (name.isEmpty()) return;
+        if (name.isEmpty()) return false;
         for (ShareBillPlanner.Participant participant : participants) {
             if (DebtNames.samePerson(participant.name, name)) {
                 editPerson.setText("");
-                return;
+                return false;
             }
         }
         participants.add(new ShareBillPlanner.Participant(null, name, 0, false));
@@ -288,6 +345,8 @@ public class ShareBillActivity extends AppCompatActivity {
         markDirty();
         renderPeople();
         updateMath();
+        scrollToAddPerson();
+        return true;
     }
 
     private void toggleMe() {

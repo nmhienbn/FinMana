@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tx_kind_question">What is this transaction?</string>
-    <string name="tx_kind_personal_expense_title">My expense</string>
+    <string name="tx_kind_question">Transaction type</string>
+    <string name="tx_kind_personal_expense_title">Expense</string>
     <string name="tx_kind_personal_expense_description">Money spent for yourself</string>
-    <string name="tx_kind_bill_title">Share bill / pay for others</string>
+    <string name="tx_kind_bill_title">Share bill</string>
     <string name="tx_kind_bill_description">You pay first and get repaid later</string>
     <string name="tx_kind_loan_title">Money lent</string>
     <string name="tx_kind_loan_description">Money someone will repay to you</string>
@@ -13,12 +13,15 @@
     <string name="tx_kind_income_description">Money that belongs to you</string>
     <string name="tx_kind_receive_repayment_title">Repayment received</string>
     <string name="tx_kind_receive_repayment_description">Someone pays you back</string>
-    <string name="tx_kind_transfer_title">Internal transfer</string>
+    <string name="tx_kind_transfer_title">Internal</string>
     <string name="tx_kind_transfer_description">Move money between your accounts</string>
     <string name="tx_kind_amount_owed_hint">They owe</string>
     <string name="tx_kind_person_hint">Person</string>
-    <string name="tx_kind_open_share_bill">Share bill in detail</string>
-    <string name="tx_kind_split_action">Split into categories</string>
+    <string name="tx_kind_share_bill_action">Share bill with everyone</string>
+    <string name="tx_kind_edit_share_bill">Edit shared bill</string>
+    <string name="tx_kind_bill_person_summary">%1$s · %2$s</string>
+    <string name="tx_kind_bill_my_share">My share · %1$s</string>
+    <string name="tx_kind_split_action">Split into multiple categories</string>
     <string name="tx_kind_person_required">Enter the person’s name</string>
     <string name="tx_kind_amount_required">Enter an amount greater than zero</string>
     <string name="tx_kind_amount_exceeds">Cannot exceed the transaction amount</string>

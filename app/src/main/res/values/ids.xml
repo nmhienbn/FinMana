@@ -1,6 +1,5 @@
 <resources>
     <item name="split_menu_divide_evenly" type="id" />
     <item name="split_menu_unsplit" type="id" />
-    <item name="label_transaction_category" type="id" />
     <item name="tag_amount_formatter" type="id" />
 </resources>

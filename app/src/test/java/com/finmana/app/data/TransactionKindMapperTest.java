@@ -59,20 +59,54 @@ public class TransactionKindMapperTest {
     }
 
     @Test
-    public void billAndAdvanceReuseLegacyFieldsAndCapAtTransactionAmount() {
+    public void billAndAdvanceKeepExistingDebtAndIgnoreRemovedInlineInputs() {
         MoneyTransaction transaction = transaction(TransactionType.EXPENSE, 250_000);
+        transaction.advancedAmount = 200_000;
+        transaction.debtParty = "Bảo Ngọc";
         TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
         fields.category = "Ăn uống";
         fields.advancedAmount = 300_000;
-        fields.debtParty = "Bảo Ngọc";
+        fields.debtParty = "NGUYEN VAN A";
 
         TransactionKindMapper.apply(TransactionKind.BILL_OR_ADVANCE, fields, transaction);
 
         assertEquals(MoneyTransaction.DEBT_KIND_NONE, transaction.debtKind);
-        assertEquals(250_000, transaction.advancedAmount);
+        assertEquals(200_000, transaction.advancedAmount);
         assertEquals("Bảo Ngọc", transaction.debtParty);
         assertEquals("Ăn uống", transaction.category);
         assertTrue(transaction.isAdvance());
+    }
+
+    @Test
+    public void billWithoutAnExistingAdvanceRemainsAnOrdinaryExpense() {
+        MoneyTransaction transaction = transaction(TransactionType.EXPENSE, 250_000);
+        TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
+        fields.category = "Ăn uống";
+        fields.advancedAmount = 100_000;
+        fields.debtParty = "Bảo Ngọc";
+
+        TransactionKindMapper.apply(TransactionKind.BILL_OR_ADVANCE, fields, transaction);
+
+        assertEquals(0, transaction.advancedAmount);
+        assertEquals("", transaction.debtParty);
+        assertFalse(transaction.isAdvance());
+        assertEquals("Ăn uống", transaction.category);
+    }
+
+    @Test
+    public void switchingFromSharedBillToOrdinaryExpenseClearsTheAdvance() {
+        MoneyTransaction transaction = transaction(TransactionType.EXPENSE, 250_000);
+        transaction.advancedAmount = 200_000;
+        transaction.debtParty = "Bảo Ngọc";
+        TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
+        fields.category = "Ăn uống";
+
+        TransactionKindMapper.apply(TransactionKind.ORDINARY, fields, transaction);
+
+        assertEquals(0, transaction.advancedAmount);
+        assertEquals("", transaction.debtParty);
+        assertFalse(transaction.isAdvance());
+        assertEquals("Ăn uống", transaction.category);
     }
 
     @Test

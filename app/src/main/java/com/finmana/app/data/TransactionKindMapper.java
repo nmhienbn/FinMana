@@ -1,6 +1,6 @@
 package com.finmana.app.data;
 
-/** Keeps the edit sheet's card selection independent from Android UI classes. */
+/** Keeps the edit sheet's kind selection independent from Android UI classes. */
 public final class TransactionKindMapper {
     private static final String UNCATEGORIZED = "Chưa phân loại";
 
@@ -28,11 +28,13 @@ public final class TransactionKindMapper {
         return TransactionKind.ORDINARY;
     }
 
-    /** Applies one card selection and clears fields which belong to every other kind. */
+    /** Applies one kind selection and clears fields which belong to every other kind. */
     public static void apply(TransactionKind kind, Fields fields, MoneyTransaction transaction) {
         if (transaction == null) throw new IllegalArgumentException("Transaction is required");
         TransactionKind selected = kind == null ? TransactionKind.ORDINARY : kind;
         Fields values = fields == null ? new Fields() : fields;
+        long existingAdvancedAmount = transaction.advancedAmount;
+        String existingDebtParty = transaction.debtParty;
 
         transaction.internalTransfer = selected == TransactionKind.INTERNAL_TRANSFER;
         transaction.reimbursementForSyncId = "";
@@ -46,8 +48,9 @@ public final class TransactionKindMapper {
         switch (selected) {
             case BILL_OR_ADVANCE:
                 if (transaction.type == TransactionType.EXPENSE) {
-                    transaction.advancedAmount = capped(values.advancedAmount, transaction.amount);
-                    transaction.debtParty = text(values.debtParty);
+                    // Bill people and amounts are edited only in ShareBillActivity.
+                    transaction.advancedAmount = existingAdvancedAmount;
+                    transaction.debtParty = existingDebtParty;
                 }
                 break;
             case RECEIVABLE_LOAN:
