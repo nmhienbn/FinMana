@@ -14,13 +14,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
-import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -35,12 +35,10 @@ import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.TransactionSearch;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
@@ -49,7 +47,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -70,7 +67,6 @@ public class TransactionsFragment extends Fragment {
     private TextInputLayout searchBar;
     private ExtendedFloatingActionButton fabAddTransaction;
     private View emptyView;
-    private View periodNavigation;
     private RecyclerView recyclerView;
     private TextView textTransactionCount;
     private TextView textFilterSummary;
@@ -78,9 +74,8 @@ public class TransactionsFragment extends Fragment {
     private TextView textEmptyTitle;
     private TextView textEmptyDescription;
     private MaterialButton buttonEmptyAction;
-    private MaterialButton btnPreviousPeriod;
-    private MaterialButton btnNextPeriod;
-    private MaterialButtonToggleGroup periodToggleGroup;
+    private ImageButton btnPreviousPeriod;
+    private ImageButton btnNextPeriod;
     private ChipGroup chipGroupFilter;
     private Chip chipAll;
     private Chip chipUncategorized;
@@ -96,7 +91,6 @@ public class TransactionsFragment extends Fragment {
     private LocalDate customEnd;
     private int timeMode = TIME_PERIOD;
     private int filterGeneration;
-    private boolean updatingPeriodSelection;
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_UNCATEGORIZED = 1;
@@ -110,6 +104,7 @@ public class TransactionsFragment extends Fragment {
     private static final String STATE_TIME_MODE = "transactions_time_mode";
     private static final String STATE_CUSTOM_START = "transactions_custom_start";
     private static final String STATE_CUSTOM_END = "transactions_custom_end";
+    private static final String PERIOD_PICKER_REQUEST = "transactions_period_picker";
 
     @Nullable
     @Override
@@ -130,8 +125,6 @@ public class TransactionsFragment extends Fragment {
         textTransactionCount = view.findViewById(R.id.textTransactionCount);
         textFilterSummary = view.findViewById(R.id.textFilterSummary);
         textPeriodLabel = view.findViewById(R.id.textPeriodLabel);
-        periodNavigation = view.findViewById(R.id.periodNavigation);
-        periodToggleGroup = view.findViewById(R.id.toggleGroupPeriod);
         btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
         btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
         textEmptyTitle = view.findViewById(R.id.textEmptyTitle);
@@ -221,136 +214,101 @@ public class TransactionsFragment extends Fragment {
         }
     }
 
-    private int[] periodButtonIds() {
-        return new int[]{R.id.periodAll, R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
-            R.id.periodQuarter, R.id.periodYear, R.id.periodCustom};
-    }
-
     private void setupPeriodSelector(View view) {
-        checkCurrentPeriodButton();
-        periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (updatingPeriodSelection || !isChecked) return;
-            if (checkedId == R.id.periodCustom) {
-                showCustomRangePicker();
-                return;
-            }
-            if (checkedId == R.id.periodAll) {
-                timeMode = TIME_ALL;
-            } else {
-                int[] buttonIds = periodButtonIds();
-                PeriodRange.Period[] periods = PeriodRange.Period.values();
-                for (int i = 0; i < periods.length; i++) {
-                    if (buttonIds[i + 1] == checkedId) {
-                        selectedPeriod = periods[i];
-                        selectedAnchor = LocalDate.now();
-                        timeMode = TIME_PERIOD;
-                        break;
-                    }
-                }
-            }
-            updatePeriodLabel();
-            applyFilters();
-        });
-        view.findViewById(R.id.periodCustom).setOnClickListener(v -> {
-            if (timeMode == TIME_CUSTOM) showCustomRangePicker();
-        });
         btnPreviousPeriod.setOnClickListener(v -> movePeriod(-1));
         btnNextPeriod.setOnClickListener(v -> movePeriod(1));
+        textPeriodLabel.setOnClickListener(v -> showPeriodPicker());
+        getChildFragmentManager().setFragmentResultListener(PERIOD_PICKER_REQUEST,
+            getViewLifecycleOwner(), (key, result) -> {
+                PeriodPickerResult picked = PeriodPickerResult.fromBundle(result);
+                if (picked != null) onPeriodPicked(picked);
+            });
         updatePeriodLabel();
     }
 
-    private void checkCurrentPeriodButton() {
-        int checkedId = timeMode == TIME_ALL ? R.id.periodAll
-            : timeMode == TIME_CUSTOM ? R.id.periodCustom
-            : periodButtonIds()[selectedPeriod.ordinal() + 1];
-        updatingPeriodSelection = true;
-        periodToggleGroup.check(checkedId);
-        updatingPeriodSelection = false;
+    private void showPeriodPicker() {
+        String mode = timeMode == TIME_ALL ? PeriodPickerResult.ALL
+            : timeMode == TIME_CUSTOM ? PeriodPickerResult.CUSTOM : selectedPeriod.name();
+        LocalDate anchor = timeMode == TIME_CUSTOM && customStart != null
+            ? customStart : selectedAnchor;
+        PeriodPickerSheet.newInstance(PERIOD_PICKER_REQUEST, mode, anchor,
+            customStart, customEnd, true, true)
+            .show(getChildFragmentManager(), "transactions_period_picker");
     }
 
-    private void updatePeriodLabel() {
-        periodNavigation.setVisibility(timeMode == TIME_ALL ? View.GONE : View.VISIBLE);
-        if (timeMode == TIME_ALL) return;
-        Locale locale = Locale.getDefault();
-        if (timeMode == TIME_CUSTOM) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale);
-            textPeriodLabel.setText(getString(R.string.transactions_custom_range_label,
-                customStart.format(formatter), customEnd.format(formatter)));
-            btnNextPeriod.setEnabled(customEnd.isBefore(LocalDate.now()));
-            return;
-        }
-        switch (selectedPeriod) {
-            case DAY:
-                textPeriodLabel.setText(getString(R.string.period_today,
-                    selectedAnchor.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
-                break;
-            case WEEK:
-                LocalDate start = selectedAnchor.minusDays(
-                    selectedAnchor.getDayOfWeek().getValue() - 1L);
-                textPeriodLabel.setText(getString(R.string.period_week,
-                    start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
-                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
-                break;
-            case MONTH:
-                textPeriodLabel.setText(getString(R.string.period_month,
-                    selectedAnchor.format(DateTimeFormatter.ofPattern(
-                        getString(R.string.period_month_pattern), locale))));
-                break;
-            case QUARTER:
-                textPeriodLabel.setText(getString(R.string.period_quarter,
-                    ((selectedAnchor.getMonthValue() - 1) / 3) + 1, selectedAnchor.getYear()));
-                break;
-            default:
-                textPeriodLabel.setText(getString(R.string.period_year, selectedAnchor.getYear()));
-        }
-        btnNextPeriod.setEnabled(PeriodRange.start(selectedPeriod, selectedAnchor,
-            ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
-            ZoneId.systemDefault()));
-    }
-
-    private void movePeriod(int direction) {
-        if (timeMode == TIME_CUSTOM) {
-            long days = customEnd.toEpochDay() - customStart.toEpochDay() + 1L;
-            customStart = customStart.plusDays(direction * days);
-            customEnd = customEnd.plusDays(direction * days);
-        } else if (timeMode == TIME_PERIOD) {
-            selectedAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, direction);
+    private void onPeriodPicked(@NonNull PeriodPickerResult picked) {
+        if (PeriodPickerResult.ALL.equals(picked.mode)) {
+            timeMode = TIME_ALL;
+        } else if (PeriodPickerResult.CUSTOM.equals(picked.mode)) {
+            if (picked.start == null || picked.end == null) return;
+            customStart = picked.start;
+            customEnd = picked.end;
+            timeMode = TIME_CUSTOM;
         } else {
-            return;
+            if (picked.start == null) return;
+            try {
+                selectedPeriod = PeriodRange.Period.valueOf(picked.mode);
+            } catch (IllegalArgumentException error) {
+                return;
+            }
+            selectedAnchor = picked.start;
+            timeMode = TIME_PERIOD;
         }
         updatePeriodLabel();
         applyFilters();
     }
 
-    private void showCustomRangePicker() {
-        LocalDate start = customStart == null ? LocalDate.now().withDayOfMonth(1) : customStart;
-        LocalDate end = customEnd == null ? LocalDate.now() : customEnd;
-        Pair<Long, Long> initialSelection = new Pair<>(utcMillis(start), utcMillis(end));
-        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
-            .setTitleText(R.string.transactions_custom_range_title)
-            .setSelection(initialSelection)
-            .build();
-        picker.addOnPositiveButtonClickListener(selection -> {
-            if (selection == null || selection.first == null || selection.second == null) return;
-            customStart = Instant.ofEpochMilli(selection.first).atZone(ZoneOffset.UTC).toLocalDate();
-            customEnd = Instant.ofEpochMilli(selection.second).atZone(ZoneOffset.UTC).toLocalDate();
-            if (customEnd.isBefore(customStart)) {
-                LocalDate swap = customStart;
-                customStart = customEnd;
-                customEnd = swap;
+    private void updatePeriodLabel() {
+        boolean canNavigate = timeMode == TIME_PERIOD;
+        int navigationVisibility = canNavigate ? View.VISIBLE : View.INVISIBLE;
+        btnPreviousPeriod.setVisibility(navigationVisibility);
+        btnNextPeriod.setVisibility(navigationVisibility);
+        Locale locale = Locale.getDefault();
+        if (timeMode == TIME_ALL) {
+            textPeriodLabel.setText(R.string.period_all_time);
+        } else if (timeMode == TIME_CUSTOM) {
+            textPeriodLabel.setText(getString(R.string.period_label_custom_range,
+                customStart.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                customEnd.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+        } else {
+            switch (selectedPeriod) {
+                case DAY:
+                    textPeriodLabel.setText(selectedAnchor.equals(LocalDate.now())
+                        ? getString(R.string.period_label_today)
+                        : selectedAnchor.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)));
+                    break;
+                case WEEK:
+                    LocalDate start = selectedAnchor.minusDays(
+                        selectedAnchor.getDayOfWeek().getValue() - 1L);
+                    textPeriodLabel.setText(getString(R.string.period_label_week,
+                        start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                        start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM", locale))));
+                    break;
+                case MONTH:
+                    textPeriodLabel.setText(getString(R.string.period_label_month,
+                        selectedAnchor.getMonthValue(), selectedAnchor.getYear()));
+                    break;
+                case QUARTER:
+                    textPeriodLabel.setText(getString(R.string.period_label_quarter,
+                        ((selectedAnchor.getMonthValue() - 1) / 3) + 1, selectedAnchor.getYear()));
+                    break;
+                default:
+                    textPeriodLabel.setText(getString(R.string.period_label_year,
+                        selectedAnchor.getYear()));
             }
-            timeMode = TIME_CUSTOM;
-            updatePeriodLabel();
-            applyFilters();
-        });
-        picker.addOnDismissListener(dialog -> {
-            if (timeMode != TIME_CUSTOM) checkCurrentPeriodButton();
-        });
-        picker.show(getChildFragmentManager(), "transactions_date_range");
+        }
+        textPeriodLabel.setContentDescription(getString(R.string.period_open_picker,
+            textPeriodLabel.getText()));
+        btnNextPeriod.setEnabled(canNavigate && PeriodRange.start(selectedPeriod, selectedAnchor,
+            ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
+            ZoneId.systemDefault()));
     }
 
-    private static long utcMillis(LocalDate date) {
-        return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+    private void movePeriod(int direction) {
+        if (timeMode != TIME_PERIOD) return;
+        selectedAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, direction);
+        updatePeriodLabel();
+        applyFilters();
     }
 
     private void toggleSearch(View root) {
@@ -464,7 +422,7 @@ public class TransactionsFragment extends Fragment {
         pendingFilter = "uncategorized";
         pendingPeriod = period;
         pendingAnchor = anchor;
-        if (getView() == null || periodToggleGroup == null) return;
+        if (getView() == null || textPeriodLabel == null) return;
         if (period == null) {
             timeMode = TIME_ALL;
         } else {
@@ -472,7 +430,6 @@ public class TransactionsFragment extends Fragment {
             selectedAnchor = anchor == null ? LocalDate.now() : anchor;
             timeMode = TIME_PERIOD;
         }
-        checkCurrentPeriodButton();
         updatePeriodLabel();
         showUncategorizedFilter();
         pendingPeriod = null;
@@ -504,7 +461,6 @@ public class TransactionsFragment extends Fragment {
         filterType = FILTER_ALL;
         filterCategoryName = null;
         timeMode = TIME_ALL;
-        checkCurrentPeriodButton();
         updatePeriodLabel();
         applyFilters();
     }

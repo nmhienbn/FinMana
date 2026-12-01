@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="12dp"
+    android:paddingBottom="16dp">
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupPeriodPicker"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            app:chipSpacingHorizontal="8dp"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodAll"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/transactions_filter_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodDay"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/dashboard_period_day" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodWeek"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/dashboard_period_week" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodMonth"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/dashboard_period_month" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodQuarter"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/dashboard_period_quarter" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodYear"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/dashboard_period_year" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPeriodCustom"
+                style="@style/Widget.FinMana.PeriodPickerChip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="@string/period_chip_range" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/periodPickerHeader"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/textPeriodPickerTitle"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/period_picker_header_description"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:textAppearance="@style/TextAppearance.FinMana.Title"
+            android:textColor="?attr/colorPrimary"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/buttonPeriodPickerPrevious"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_period_nav_circle"
+            android:contentDescription="@string/period_picker_previous"
+            android:scaleX="-1"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <ImageButton
+            android:id="@+id/buttonPeriodPickerNext"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_period_nav_circle"
+            android:contentDescription="@string/period_picker_next"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutPeriodWeekdays"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:layout_marginHorizontal="16dp"
+        android:baselineAligned="false"
+        android:importantForAccessibility="no"
+        android:orientation="horizontal" />
+
+    <com.finmana.app.PeriodMonthGridView
+        android:id="@+id/periodMonthGrid"
+        android:layout_width="match_parent"
+        android:layout_height="264dp"
+        android:layout_marginHorizontal="8dp" />
+
+    <GridLayout
+        android:id="@+id/periodSelectionGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="8dp"
+        android:alignmentMode="alignMargins"
+        android:paddingVertical="4dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/textPeriodAllHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginVertical="40dp"
+        android:gravity="center"
+        android:text="@string/period_picker_all_hint"
+        android:textAppearance="@style/TextAppearance.FinMana.Body"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="12dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/period_picker_from_date"
+                android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/textPeriodPickerStart"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textAppearance="@style/TextAppearance.FinMana.Title"
+                android:textColor="?attr/colorOnSurface" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/period_picker_to_date"
+                android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/textPeriodPickerEnd"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textAppearance="@style/TextAppearance.FinMana.Title"
+                android:textColor="?attr/colorOnSurface" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonPeriodPickerConfirm"
+        style="@style/Widget.FinMana.Button"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="16dp"
+        android:text="@string/period_picker_confirm" />
+</LinearLayout>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="period_all_time">Tất cả thời gian</string>
+    <string name="period_chip_range">Khoảng ngày</string>
+    <string name="period_label_today">Hôm nay</string>
+    <string name="period_label_week">Tuần %1$s – %2$s</string>
+    <string name="period_label_month">Tháng %1$d/%2$d</string>
+    <string name="period_label_quarter">Quý %1$d/%2$d</string>
+    <string name="period_label_year">Năm %1$d</string>
+    <string name="period_label_custom_range">%1$s – %2$s</string>
+    <string name="period_open_picker">Chọn kỳ: %1$s</string>
+
+    <string name="period_picker_all_hint">Hiển thị toàn bộ giao dịch.</string>
+    <string name="period_picker_month_year">Tháng %1$s, %2$d ›</string>
+    <string name="period_picker_year">%1$d ›</string>
+    <string name="period_picker_year_range">%1$d–%2$d</string>
+    <string name="period_picker_month_number">Tháng %1$d</string>
+    <string name="period_picker_quarter_number">Quý %1$d</string>
+    <string name="period_picker_previous">Tháng hoặc năm trước</string>
+    <string name="period_picker_next">Tháng hoặc năm sau</string>
+    <string name="period_picker_header_description">Chuyển chế độ chọn tháng hoặc năm</string>
+    <string name="period_picker_day_grid_description">Chọn một ngày trong tháng</string>
+    <string name="period_picker_from_date">Từ ngày</string>
+    <string name="period_picker_to_date">Đến ngày</string>
+    <string name="period_picker_date_not_set">—</string>
+    <string name="period_picker_confirm">Chọn</string>
+    <string name="period_picker_selected_date">%1$s, đã chọn</string>
+
+    <string-array name="period_weekdays">
+        <item>Hai</item>
+        <item>Ba</item>
+        <item>Tư</item>
+        <item>Năm</item>
+        <item>Sáu</item>
+        <item>Bảy</item>
+        <item>CN</item>
+    </string-array>
+</resources>

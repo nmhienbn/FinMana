@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.FinMana.PeriodPickerChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:minHeight">36dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.FinMana.Label</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+    </style>
+</resources>

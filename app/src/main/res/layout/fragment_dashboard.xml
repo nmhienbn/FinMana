@@ -104,14 +104,26 @@
                     android:text="@string/dashboard_previous_period_symbol"
                     android:textSize="28sp" />
 
-                <TextView
-                    android:id="@+id/textPeriodLabel"
+                <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:textAppearance="@style/TextAppearance.FinMana.Title"
-                    android:textColor="?attr/colorOnSurface" />
+                    android:layout_weight="1">
+
+                    <TextView
+                        android:id="@+id/textPeriodLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.FinMana.Title"
+                        android:textColor="?attr/colorOnSurface" />
+                </FrameLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnNextPeriod"

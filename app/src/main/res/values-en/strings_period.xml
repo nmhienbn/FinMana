@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="period_all_time">All time</string>
+    <string name="period_chip_range">Date range</string>
+    <string name="period_label_today">Today</string>
+    <string name="period_label_week">%1$s – %2$s</string>
+    <string name="period_label_month">%1$02d/%2$d</string>
+    <string name="period_label_quarter">Q%1$d %2$d</string>
+    <string name="period_label_year">%1$d</string>
+    <string name="period_label_custom_range">%1$s – %2$s</string>
+    <string name="period_open_picker">Choose period: %1$s</string>
+
+    <string name="period_picker_all_hint">View all transactions without a time limit.</string>
+    <string name="period_picker_month_year">%1$s/%2$d ›</string>
+    <string name="period_picker_year">%1$d ›</string>
+    <string name="period_picker_year_range">%1$d–%2$d</string>
+    <string name="period_picker_month_number">Month %1$d</string>
+    <string name="period_picker_quarter_number">Q%1$d</string>
+    <string name="period_picker_previous">Previous month or year</string>
+    <string name="period_picker_next">Next month or year</string>
+    <string name="period_picker_header_description">Switch between month and year selection</string>
+    <string name="period_picker_day_grid_description">Choose a day in this month</string>
+    <string name="period_picker_from_date">From</string>
+    <string name="period_picker_to_date">To</string>
+    <string name="period_picker_date_not_set">—</string>
+    <string name="period_picker_confirm">Choose</string>
+    <string name="period_picker_selected_date">%1$s, selected</string>
+
+    <string-array name="period_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+</resources>

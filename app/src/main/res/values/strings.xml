@@ -232,9 +232,6 @@
     <string name="transactions_search_hint">Tìm giao dịch...</string>
     <string name="transactions_no_matches_title">Chưa có giao dịch phù hợp</string>
     <string name="transactions_no_matches_description">Thử thay đổi từ khóa hoặc bộ lọc</string>
-    <string name="transactions_period_custom">Tùy chọn</string>
-    <string name="transactions_custom_range_title">Chọn khoảng ngày</string>
-    <string name="transactions_custom_range_label">%1$s – %2$s</string>
     <string name="transactions_filter_summary">%1$d giao dịch · Thu %2$s · Chi %3$s</string>
 
     <!-- ==================== settings_ui ==================== -->
@@ -372,12 +369,6 @@
     </plurals>
     <string name="transaction_internal_transfer_short">Chuyển nội bộ</string>
     <string name="transaction_reimbursement_short">Hoàn ứng</string>
-    <string name="period_today">Hôm nay, %1$s</string>
-    <string name="period_week">Tuần %1$s – %2$s</string>
-    <string name="period_month">Tháng %1$s</string>
-    <string name="period_month_pattern">M yyyy</string>
-    <string name="period_quarter">Quý %1$d %2$d</string>
-    <string name="period_year">Năm %1$d</string>
     <string name="debt_unknown_party">Không rõ người nợ</string>
     <string name="debt_remaining">Còn nợ</string>
 

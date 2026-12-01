@@ -80,6 +80,9 @@ public class DashboardFragment extends Fragment {
     private PeriodRange.Period selectedPeriod = PeriodRange.Period.MONTH;
     private LocalDate selectedAnchor = LocalDate.now();
     private boolean hideProxy = true;
+    private boolean updatingPeriodSelection;
+
+    private static final String PERIOD_PICKER_REQUEST = "dashboard_period_picker";
 
     @Nullable
     @Override
@@ -195,7 +198,7 @@ public class DashboardFragment extends Fragment {
             R.id.periodQuarter, R.id.periodYear};
         periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
         periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
+            if (updatingPeriodSelection || !isChecked) return;
             PeriodRange.Period[] periods = PeriodRange.Period.values();
             for (int i = 0; i < buttonIds.length; i++) {
                 if (buttonIds[i] == checkedId) {
@@ -207,6 +210,36 @@ public class DashboardFragment extends Fragment {
                 }
             }
         });
+        textPeriodLabel.setOnClickListener(v -> showPeriodPicker());
+        getChildFragmentManager().setFragmentResultListener(PERIOD_PICKER_REQUEST,
+            getViewLifecycleOwner(), (key, result) -> {
+                PeriodPickerResult picked = PeriodPickerResult.fromBundle(result);
+                if (picked != null) onPeriodPicked(picked);
+            });
+    }
+
+    private void showPeriodPicker() {
+        PeriodPickerSheet.newInstance(PERIOD_PICKER_REQUEST, selectedPeriod.name(), selectedAnchor,
+            null, null, false, false)
+            .show(getChildFragmentManager(), "dashboard_period_picker");
+    }
+
+    private void onPeriodPicked(@NonNull PeriodPickerResult picked) {
+        if (picked.start == null || PeriodPickerResult.ALL.equals(picked.mode)
+                || PeriodPickerResult.CUSTOM.equals(picked.mode)) return;
+        try {
+            selectedPeriod = PeriodRange.Period.valueOf(picked.mode);
+        } catch (IllegalArgumentException error) {
+            return;
+        }
+        selectedAnchor = picked.start;
+        int[] buttonIds = {R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
+            R.id.periodQuarter, R.id.periodYear};
+        updatingPeriodSelection = true;
+        periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
+        updatingPeriodSelection = false;
+        updatePeriodLabel();
+        refresh(viewModel.activeTransactions.getValue());
     }
 
     private void updatePeriodLabel() {
@@ -214,28 +247,31 @@ public class DashboardFragment extends Fragment {
         Locale locale = Locale.getDefault();
         switch (selectedPeriod) {
             case DAY:
-                textPeriodLabel.setText(getString(R.string.period_today,
-                    now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+                textPeriodLabel.setText(now.equals(LocalDate.now())
+                    ? getString(R.string.period_label_today)
+                    : now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)));
                 break;
             case WEEK:
                 LocalDate start = Instant.ofEpochMilli(PeriodRange.start(
                     PeriodRange.Period.WEEK, now, ZoneId.systemDefault()))
                     .atZone(ZoneId.systemDefault()).toLocalDate();
-                textPeriodLabel.setText(getString(R.string.period_week,
+                textPeriodLabel.setText(getString(R.string.period_label_week,
                     start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
-                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM", locale))));
                 break;
             case MONTH:
-                textPeriodLabel.setText(getString(R.string.period_month,
-                    now.format(DateTimeFormatter.ofPattern(getString(R.string.period_month_pattern), locale))));
+                textPeriodLabel.setText(getString(R.string.period_label_month,
+                    now.getMonthValue(), now.getYear()));
                 break;
             case QUARTER:
-                textPeriodLabel.setText(getString(R.string.period_quarter,
+                textPeriodLabel.setText(getString(R.string.period_label_quarter,
                     ((now.getMonthValue() - 1) / 3) + 1, now.getYear()));
                 break;
             default:
-                textPeriodLabel.setText(getString(R.string.period_year, now.getYear()));
+                textPeriodLabel.setText(getString(R.string.period_label_year, now.getYear()));
         }
+        textPeriodLabel.setContentDescription(getString(R.string.period_open_picker,
+            textPeriodLabel.getText()));
         btnNextPeriod.setEnabled(PeriodRange.start(selectedPeriod, selectedAnchor,
             ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
             ZoneId.systemDefault()));
