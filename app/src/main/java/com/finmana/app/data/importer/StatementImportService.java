@@ -6,6 +6,7 @@ import android.provider.OpenableColumns;
 
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.sync.SyncTrigger;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -130,6 +131,7 @@ public class StatementImportService {
     public int commit(Preview preview) {
         if (preview == null) return 0;
         final int[] inserted = {0};
+        final boolean[] dataChanged = {false};
         app.getDatabase().runInTransaction(() -> {
             for (StatementEntry entry : preview.result.toInsert) {
                 MoneyTransaction transaction = new MoneyTransaction();
@@ -150,7 +152,10 @@ public class StatementImportService {
                     transaction.accountTo = InternalTransferDetector.accountTo(
                         entry, preview.bankKey);
                 }
-                if (app.getDatabase().transactionDao().insert(transaction) != -1) inserted[0]++;
+                if (app.getDatabase().transactionDao().insert(transaction) != -1) {
+                    inserted[0]++;
+                    dataChanged[0] = true;
+                }
             }
             for (InternalTransferPlanner.Update update : preview.internalPlan.updates) {
                 MoneyTransaction transaction = update.transaction;
@@ -166,10 +171,12 @@ public class StatementImportService {
                 transaction.synced = false;
                 transaction.localRevision++;
                 app.getDatabase().transactionDao().update(transaction);
+                dataChanged[0] = true;
             }
         });
         app.getSettingsStore().saveOwnerNames(joinOwnerNames(preview.ownerNames));
         app.getRepository().rebuildModelV2();
+        if (dataChanged[0]) SyncTrigger.onLocalChange(app);
         return inserted[0];
     }
 

@@ -61,6 +61,21 @@ public class SettingsStore {
         liveData.postValue(load());
     }
 
+    public void saveAutoSyncOnChange(boolean enabled) {
+        prefs.edit().putBoolean("auto_sync_on_change", enabled).apply();
+        liveData.postValue(load());
+    }
+
+    public void saveSyncWifiOnly(boolean enabled) {
+        prefs.edit().putBoolean("sync_wifi_only", enabled).apply();
+        liveData.postValue(load());
+    }
+
+    public void saveSyncOnLowBattery(boolean enabled) {
+        prefs.edit().putBoolean("sync_on_low_battery", enabled).apply();
+        liveData.postValue(load());
+    }
+
     public void saveOwnerNames(String ownerNames) {
         prefs.edit().putString("owner_names", ownerNames == null ? "" : ownerNames.trim()).apply();
         liveData.postValue(load());
@@ -116,7 +131,10 @@ public class SettingsStore {
             prefs.getString("color_seed", AppSettings.COLOR_EMERALD),
             prefs.getBoolean("quick_note_enabled", true),
             prefs.getBoolean("note_reminder_enabled", true),
-            prefs.getString("owner_names", "")
+            prefs.getString("owner_names", ""),
+            prefs.getBoolean("auto_sync_on_change", true),
+            prefs.getBoolean("sync_wifi_only", false),
+            prefs.getBoolean("sync_on_low_battery", false)
         );
     }
 }

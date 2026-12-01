@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.AppSettings;
-import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -31,7 +30,6 @@ public class SettingsFragment extends Fragment {
     private MaterialCardView cardPermissionStatus;
     private View layoutPermissionWarning;
     private View layoutPermissionSuccess;
-    private TextView textAccountSummary;
     private TextView textNotifSummary;
     private TextView textNotificationRowSummary;
 
@@ -47,8 +45,6 @@ public class SettingsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        bindSettingRow(view, R.id.cardAccount, R.drawable.ic_account,
-            R.string.settings_account_title, R.string.settings_account_signed_out);
         bindSettingRow(view, R.id.cardNotifications, R.drawable.ic_notifications,
             R.string.settings_notification_title, R.string.settings_notifications_summary);
         bindSettingRow(view, R.id.cardCategory, R.drawable.ic_category,
@@ -57,17 +53,18 @@ public class SettingsFragment extends Fragment {
             R.string.settings_budget_row_title, R.string.settings_budget_summary);
         bindSettingRow(view, R.id.cardAI, R.drawable.ic_ai,
             R.string.settings_ai_title, R.string.settings_ai_summary);
-        bindSettingRow(view, R.id.cardData, R.drawable.ic_cloud_upload,
-            R.string.settings_data_title, R.string.settings_data_summary);
+        bindSettingRow(view, R.id.cardBackupSync, R.drawable.ic_cloud_upload,
+            R.string.settings_backup_sync_title, R.string.settings_backup_sync_summary);
+        bindSettingRow(view, R.id.cardData, R.drawable.ic_download,
+            R.string.settings_import_export_title, R.string.settings_import_export_summary);
         bindSettingRow(view, R.id.cardRecycleBin, R.drawable.ic_recycle_bin,
             R.string.recycle_bin_title, R.string.settings_recycle_bin_summary);
         bindSettingRow(view, R.id.cardAppearance, R.drawable.ic_palette,
             R.string.settings_appearance_title, R.string.settings_appearance_description);
         bindSettingRow(view, R.id.cardSecurity, R.drawable.ic_security,
-            R.string.settings_security_title, R.string.settings_security_summary);
+            R.string.settings_security_title, R.string.settings_coming_soon);
+        SettingsControls.disableComingSoon(view.findViewById(R.id.cardSecurity));
 
-        textAccountSummary = view.findViewById(R.id.cardAccount)
-            .findViewById(R.id.textSettingDescription);
         textNotificationRowSummary = view.findViewById(R.id.cardNotifications)
             .findViewById(R.id.textSettingDescription);
         cardPermissionStatus = view.findViewById(R.id.cardPermissionStatus);
@@ -78,7 +75,7 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.buttonGrantPermission).setOnClickListener(v ->
             requestPermissionOrOpenListenerSettings());
 
-        openOnClick(view, R.id.cardAccount, SettingsAccountActivity.class);
+        openOnClick(view, R.id.cardBackupSync, SettingsAccountActivity.class);
         openOnClick(view, R.id.cardNotifications, SettingsNotificationActivity.class);
         openOnClick(view, R.id.cardCategory, SettingsCategoryActivity.class);
         openOnClick(view, R.id.cardBudget, SettingsBudgetActivity.class);
@@ -86,7 +83,6 @@ public class SettingsFragment extends Fragment {
         openOnClick(view, R.id.cardData, SettingsDataActivity.class);
         openOnClick(view, R.id.cardRecycleBin, RecycleBinActivity.class);
         openOnClick(view, R.id.cardAppearance, SettingsAppearanceActivity.class);
-        openOnClick(view, R.id.cardSecurity, SettingsSecurityActivity.class);
 
         TextView appVersion = view.findViewById(R.id.textAppVersion);
         appVersion.setText(getString(R.string.settings_app_version, BuildConfig.VERSION_NAME));
@@ -144,11 +140,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void updateSummaries() {
-        if (getActivity() == null || textAccountSummary == null) return;
-        var account = GoogleSignIn.getLastSignedInAccount(requireContext());
-        textAccountSummary.setText(account != null && account.getEmail() != null
-            ? account.getEmail() : getString(R.string.settings_account_signed_out));
-
+        if (getActivity() == null) return;
         AppSettings settings = ((FinManaApplication) requireActivity().getApplication())
             .getSettingsStore().get();
         int themeLabel = settings.themeMode == AppSettings.THEME_DARK

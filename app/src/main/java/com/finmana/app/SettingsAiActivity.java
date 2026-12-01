@@ -15,7 +15,6 @@ import com.finmana.app.data.TransactionType;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
@@ -61,7 +60,9 @@ public class SettingsAiActivity extends BaseSettingsActivity {
         }
 
         btnFetchModels.setOnClickListener(v -> fetchModels());
-        bindSwitchRow(R.id.rowAiEnabled, R.id.switchAiEnabled);
+        SettingsControls.disableComingSoon(chipGroupProvider);
+        SettingsControls.disableComingSoon(findViewById(R.id.rowAiEnabled),
+            findViewById(R.id.switchAiEnabled));
 
         Button btnSaveAi = findViewById(R.id.btnSaveAi);
         btnSaveAi.setOnClickListener(v -> {
@@ -72,9 +73,7 @@ public class SettingsAiActivity extends BaseSettingsActivity {
             Toast.makeText(this, R.string.settings_ai_configuration_saved, Toast.LENGTH_SHORT).show();
         });
 
-        Button btnTestAi = findViewById(R.id.btnTestAi);
-        btnTestAi.setOnClickListener(v ->
-            Toast.makeText(this, R.string.settings_ai_testing_connection, Toast.LENGTH_SHORT).show());
+        SettingsControls.disableComingSoon(findViewById(R.id.btnTestAi));
 
         Button btnAddExcluded = findViewById(R.id.btnAddExcluded);
         btnAddExcluded.setOnClickListener(v -> showAddExcludedDialog());
@@ -90,11 +89,6 @@ public class SettingsAiActivity extends BaseSettingsActivity {
         viewModel.status.observe(this, msg -> {
             if (msg != null) viewModel.clearStatus();
         });
-    }
-
-    private void bindSwitchRow(int rowId, int switchId) {
-        MaterialSwitch materialSwitch = findViewById(switchId);
-        findViewById(rowId).setOnClickListener(v -> materialSwitch.toggle());
     }
 
     private void renderExcludedApps(List<ExcludedApp> apps) {

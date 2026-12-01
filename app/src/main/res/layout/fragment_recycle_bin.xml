@@ -80,4 +80,21 @@
                 android:text="@string/action_back" />
         </LinearLayout>
     </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRestoreAll"
+        style="@style/Widget.FinMana.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_data_restore_deleted" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="16dp"
+        android:text="@string/settings_coming_soon"
+        android:textAppearance="@style/TextAppearance.FinMana.Caption"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

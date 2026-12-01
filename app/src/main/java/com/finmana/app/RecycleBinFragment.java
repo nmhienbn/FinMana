@@ -37,6 +37,7 @@ public class RecycleBinFragment extends Fragment {
         RecyclerView recyclerView = view.findViewById(R.id.recyclerRecycleBin);
         view.findViewById(R.id.buttonEmptyRecycleBin).setOnClickListener(v ->
             requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        SettingsControls.disableComingSoon(view.findViewById(R.id.btnRestoreAll));
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new RecycleBinAdapter(new RecycleBinAdapter.Listener() {
             @Override public void onRestore(MoneyTransaction tx) {

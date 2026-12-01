@@ -10,6 +10,9 @@ public class AppSettings {
     public final String colorSeed;
     public final boolean quickNoteEnabled;
     public final boolean noteReminderEnabled;
+    public final boolean autoSyncOnChange;
+    public final boolean syncWifiOnly;
+    public final boolean syncOnLowBattery;
     /** Normalized statement owner names, separated by '|'. */
     public final String ownerNames;
 
@@ -31,7 +34,7 @@ public class AppSettings {
                        int themeMode, String colorSeed,
                        boolean quickNoteEnabled, boolean noteReminderEnabled) {
         this(apiUrl, apiKey, aiModel, driveFolderId, spreadsheetId, themeMode, colorSeed,
-            quickNoteEnabled, noteReminderEnabled, "");
+            quickNoteEnabled, noteReminderEnabled, "", true, false, false);
     }
 
     public AppSettings(String apiUrl, String apiKey, String aiModel,
@@ -39,6 +42,16 @@ public class AppSettings {
                        int themeMode, String colorSeed,
                        boolean quickNoteEnabled, boolean noteReminderEnabled,
                        String ownerNames) {
+        this(apiUrl, apiKey, aiModel, driveFolderId, spreadsheetId, themeMode, colorSeed,
+            quickNoteEnabled, noteReminderEnabled, ownerNames, true, false, false);
+    }
+
+    public AppSettings(String apiUrl, String apiKey, String aiModel,
+                       String driveFolderId, String spreadsheetId,
+                       int themeMode, String colorSeed,
+                       boolean quickNoteEnabled, boolean noteReminderEnabled,
+                       String ownerNames, boolean autoSyncOnChange,
+                       boolean syncWifiOnly, boolean syncOnLowBattery) {
         this.apiUrl = apiUrl;
         this.apiKey = apiKey;
         this.aiModel = aiModel;
@@ -49,5 +62,8 @@ public class AppSettings {
         this.quickNoteEnabled = quickNoteEnabled;
         this.noteReminderEnabled = noteReminderEnabled;
         this.ownerNames = ownerNames;
+        this.autoSyncOnChange = autoSyncOnChange;
+        this.syncWifiOnly = syncWifiOnly;
+        this.syncOnLowBattery = syncOnLowBattery;
     }
 }

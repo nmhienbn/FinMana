@@ -19,6 +19,7 @@ import com.finmana.app.google.SplitMergeDecision;
 import com.finmana.app.notification.BudgetAlertNotifier;
 import com.finmana.app.notification.QuickNoteNotifier;
 import com.finmana.app.parser.BalanceParser;
+import com.finmana.app.sync.SyncTrigger;
 
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ public class TransactionRepository {
     private final QuickNoteNotifier quickNoteNotifier;
     private final BudgetAlertNotifier budgetAlertNotifier;
     private volatile CategoryVisualCache categoryVisualCache;
+    private final ThreadLocal<Boolean> syncInProgress = ThreadLocal.withInitial(() -> false);
 
     private static final class CategoryVisualCache {
         final Map<String, String> iconKeys;
@@ -72,6 +74,17 @@ public class TransactionRepository {
         } catch (RuntimeException e) {
             android.util.Log.w("FinMana-ModelV2", "Unable to rebuild model v2", e);
         }
+    }
+
+    private void finishLocalChange() {
+        rebuildModelV2();
+        enqueueAutoSync();
+    }
+
+    private void enqueueAutoSync() {
+        // syncAll() also performs local projection/cleanup writes; those must not requeue themselves.
+        if (Boolean.TRUE.equals(syncInProgress.get())) return;
+        SyncTrigger.onLocalChange(sheetsSync.localizedContext().getApplicationContext());
     }
 
     private ModelV2Snapshot rebuildModelV2Snapshot() {
@@ -149,7 +162,7 @@ public class TransactionRepository {
         person.aliases = PersonRenamePlanner.joinAliases(aliases);
         modelV2Dao.updatePersonBySyncId(person.syncId, person.displayName, person.normalizedKey,
             person.aliases, person.legacyGroup);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     /** Moves all legacy rows and aliases to the destination, then removes the source person. */
@@ -166,14 +179,14 @@ public class TransactionRepository {
         modelV2Dao.updatePersonBySyncId(into.syncId, into.displayName, into.normalizedKey,
             into.aliases, into.legacyGroup);
         modelV2Dao.deletePersonBySyncId(from.syncId);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void updatePersonAliases(String personSyncId, List<String> aliases) {
         PersonEntity person = requirePerson(personSyncId);
         modelV2Dao.updatePersonBySyncId(person.syncId, person.displayName, person.normalizedKey,
             PersonRenamePlanner.joinAliases(aliases), person.legacyGroup);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     private PersonEntity requirePerson(String syncId) {
@@ -244,7 +257,10 @@ public class TransactionRepository {
             categoryDao.update(category);
             migrated = true;
         }
-        if (migrated) refreshCategoryVisuals();
+        if (migrated) {
+            refreshCategoryVisuals();
+            enqueueAutoSync();
+        }
     }
 
     /**
@@ -271,7 +287,10 @@ public class TransactionRepository {
             known.add(key);
             inserted = true;
         }
-        if (inserted) refreshCategoryVisuals();
+        if (inserted) {
+            refreshCategoryVisuals();
+            enqueueAutoSync();
+        }
     }
 
     public Category findCategory(String name) {
@@ -308,7 +327,7 @@ public class TransactionRepository {
         }
         forgetRemovedCategory(updated.name);
         refreshCategoryVisuals();
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     private static final String REMOVED_CATEGORIES_PREFS = "category_tombstones";
@@ -354,7 +373,7 @@ public class TransactionRepository {
         categoryDao.mergeWithDependencies(from, into, transactionDao);
         rememberRemovedCategory(from.name);
         refreshCategoryVisuals();
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void deleteCategory(String name, String reassignTo) {
@@ -368,7 +387,7 @@ public class TransactionRepository {
         categoryDao.deleteWithDependencies(category, target.name, transactionDao);
         rememberRemovedCategory(category.name);
         refreshCategoryVisuals();
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public Map<String, Integer> categoryUsageCounts() {
@@ -453,7 +472,7 @@ public class TransactionRepository {
         } catch (RuntimeException e) {
             android.util.Log.e("FinMana", "Quick note failed for tx " + id, e);
         }
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public long insertManual(long amount, TransactionType type, String category,
@@ -471,7 +490,7 @@ public class TransactionRepository {
         transaction.fingerprint = "manual:" + transaction.syncId;
         transaction.synced = false;
         long id = transactionDao.insert(transaction);
-        if (id != -1) rebuildModelV2();
+        if (id != -1) finishLocalChange();
         return id;
     }
 
@@ -503,7 +522,7 @@ public class TransactionRepository {
             transaction.id = id;
             budgetAlertNotifier.checkAfterInsert(transaction);
         }
-        if (id != -1) rebuildModelV2();
+        if (id != -1) finishLocalChange();
         return id;
     }
 
@@ -522,7 +541,7 @@ public class TransactionRepository {
             current.localRevision++;
             transactionDao.update(current);
             quickNoteNotifier.cancel(current.id);
-            rebuildModelV2();
+            finishLocalChange();
             return;
         }
         List<SplitDraft> drafts = new ArrayList<>();
@@ -551,7 +570,7 @@ public class TransactionRepository {
         current.localRevision++;
         transactionDao.update(current);
         transactionDao.markPartsEdited(current.syncId);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void updateFinancialDetails(MoneyTransaction transaction, String note, String category,
@@ -568,7 +587,7 @@ public class TransactionRepository {
             current.localRevision++;
             transactionDao.update(current);
             transactionDao.markPartsEdited(current.syncId);
-            rebuildModelV2();
+            finishLocalChange();
             return;
         }
         current.category = category == null ? current.category : category.trim();
@@ -590,7 +609,7 @@ public class TransactionRepository {
         current.synced = false;
         current.localRevision++;
         transactionDao.update(current);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public MoneyTransaction getById(long id) {
@@ -606,21 +625,21 @@ public class TransactionRepository {
         current.localRevision++;
         transactionDao.update(current);
         transactionDao.markPartsEdited(current.syncId);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void updateNote(long id, String note) {
         transactionDao.updateNote(id, note == null ? "" : note.trim());
         MoneyTransaction current = transactionDao.getById(id);
         if (current != null && current.isSplitParent()) transactionDao.markPartsEdited(current.syncId);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void updateCategory(long id, String category) {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null || current.isSplitParent()) return;
         transactionDao.updateCategory(id, category == null ? current.category : category.trim());
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public List<MoneyTransaction> getParts(String parentSyncId) {
@@ -631,21 +650,21 @@ public class TransactionRepository {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null) return;
         transactionDao.softDeleteWithParts(current, System.currentTimeMillis());
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void restore(long id) {
         MoneyTransaction current = transactionDao.getById(id);
         if (current == null) return;
         transactionDao.restoreWithParts(current);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void permanentDelete(MoneyTransaction transaction) {
         MoneyTransaction current = transactionDao.getById(transaction.id);
         if (current == null) return;
         transactionDao.deleteWithParts(current);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public void purgeOldDeleted(int daysOld) {
@@ -749,7 +768,7 @@ public class TransactionRepository {
             SplitSupport.repaymentSplitTarget(parts, parent.syncId));
         for (MoneyTransaction part : changedBudgetParts) budgetAlertNotifier.checkAfterInsert(part);
         quickNoteNotifier.cancel(parent.id);
-        rebuildModelV2();
+        finishLocalChange();
     }
 
     public boolean unsplit(long parentId) {
@@ -768,12 +787,13 @@ public class TransactionRepository {
         }
         SplitSupport.consolidateRepaymentDetails(parent, parts);
         transactionDao.unsplit(parent, category, partSyncIds, true);
-        rebuildModelV2();
+        finishLocalChange();
         return true;
     }
 
     public synchronized SyncResult syncAll(SyncProgress progress) throws Exception {
         if (BuildConfig.DEMO_MODE) return new SyncResult(sheetsSync.localizedContext());
+        syncInProgress.set(true);
         int totalSteps = 8;
         sheetsSync.beginSync(message -> progress.onStep(0, totalSteps, message));
         try {
@@ -910,6 +930,7 @@ public class TransactionRepository {
         progress.onStep(0, totalSteps, sheetsSync.getSyncStats().summary());
         return result;
         } finally {
+            syncInProgress.remove();
             sheetsSync.endSync();
         }
     }

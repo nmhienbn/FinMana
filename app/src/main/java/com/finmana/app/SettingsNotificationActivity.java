@@ -54,9 +54,13 @@ public class SettingsNotificationActivity extends BaseSettingsActivity {
 
         bindSwitchRow(R.id.rowQuickNote, R.id.switchQuickNote);
         bindSwitchRow(R.id.rowNoteReminder, R.id.switchNoteReminder);
-        bindSwitchRow(R.id.rowMoneyOnly, R.id.switchMoneyOnly);
-        bindSwitchRow(R.id.rowSkipOtp, R.id.switchSkipOtp);
-        bindSwitchRow(R.id.rowSkipAds, R.id.switchSkipAds);
+        SettingsControls.disableComingSoon(findViewById(R.id.rowMoneyOnly),
+            findViewById(R.id.switchMoneyOnly));
+        SettingsControls.disableComingSoon(findViewById(R.id.rowSkipOtp),
+            findViewById(R.id.switchSkipOtp));
+        SettingsControls.disableComingSoon(findViewById(R.id.rowSkipAds),
+            findViewById(R.id.switchSkipAds));
+        SettingsControls.disableComingSoon(findViewById(R.id.cardNotificationSources));
 
         Button btnNotification = findViewById(R.id.btnNotification);
         btnNotification.setEnabled(!BuildConfig.DEMO_MODE);

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_sync_title">Backup &amp; sync</string>
+    <string name="settings_backup_sync_summary">Google Sheets, automatic sync, backup files</string>
+    <string name="settings_import_export_title">Import &amp; export data</string>
+    <string name="settings_import_export_summary">Bank statements, Excel, CSV</string>
+    <string name="settings_backup_file_title">Backup files</string>
+    <string name="settings_coming_soon">Coming soon</string>
+</resources>

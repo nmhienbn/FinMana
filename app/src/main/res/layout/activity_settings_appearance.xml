@@ -560,14 +560,28 @@
                     android:orientation="horizontal"
                     android:paddingVertical="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingEnd="12dp"
-                        android:text="@string/settings_motion_effects"
-                        android:textAppearance="@style/TextAppearance.FinMana.Body"
-                        android:textColor="?attr/colorOnSurface" />
+                        android:orientation="vertical"
+                        android:paddingEnd="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_motion_effects"
+                            android:textAppearance="@style/TextAppearance.FinMana.Body"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_coming_soon"
+                            android:textAppearance="@style/TextAppearance.FinMana.Caption"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchAnimation"
@@ -590,14 +604,28 @@
                     android:orientation="horizontal"
                     android:paddingVertical="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingEnd="12dp"
-                        android:text="@string/settings_category_icons"
-                        android:textAppearance="@style/TextAppearance.FinMana.Body"
-                        android:textColor="?attr/colorOnSurface" />
+                        android:orientation="vertical"
+                        android:paddingEnd="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_category_icons"
+                            android:textAppearance="@style/TextAppearance.FinMana.Body"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_coming_soon"
+                            android:textAppearance="@style/TextAppearance.FinMana.Caption"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchCategoryIcon"
@@ -620,14 +648,28 @@
                     android:orientation="horizontal"
                     android:paddingVertical="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingEnd="12dp"
-                        android:text="@string/settings_prominent_balance"
-                        android:textAppearance="@style/TextAppearance.FinMana.Body"
-                        android:textColor="?attr/colorOnSurface" />
+                        android:orientation="vertical"
+                        android:paddingEnd="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_prominent_balance"
+                            android:textAppearance="@style/TextAppearance.FinMana.Body"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_coming_soon"
+                            android:textAppearance="@style/TextAppearance.FinMana.Caption"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchProminentBalance"

@@ -8,9 +8,13 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.finmana.app.AppLocale;
+import com.finmana.app.BuildConfig;
 import com.finmana.app.FinManaApplication;
 import com.finmana.app.R;
+import com.finmana.app.data.AppSettings;
 import com.finmana.app.data.TransactionRepository;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Runs a complete sync independently from any Activity or Fragment lifecycle. */
 public class SyncWorker extends Worker {
@@ -19,6 +23,8 @@ public class SyncWorker extends Worker {
     public static final String KEY_MESSAGE = "message";
     public static final String KEY_SUMMARY = "summary";
     public static final String KEY_ERROR = "error";
+    public static final String KEY_AUTO_SYNC = "auto_sync";
+    private static final AtomicBoolean SYNC_RUNNING = new AtomicBoolean(false);
 
     public SyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -27,9 +33,18 @@ public class SyncWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
+        if (!SYNC_RUNNING.compareAndSet(false, true)) return Result.retry();
         FinManaApplication app = (FinManaApplication) getApplicationContext();
         Context context = AppLocale.localizedContext(app);
+        boolean automatic = getInputData().getBoolean(KEY_AUTO_SYNC, false);
         try {
+            if (automatic) {
+                AppSettings settings = app.getSettingsStore().get();
+                if (!AutoSyncPolicy.shouldEnqueue(settings,
+                        SyncScheduler.isGoogleConnected(app), BuildConfig.DEMO_MODE)) {
+                    return Result.success();
+                }
+            }
             TransactionRepository.SyncResult result = app.getRepository().syncAll(
                 (step, total, message) -> setProgressAsync(new Data.Builder()
                     .putInt(KEY_STEP, step)
@@ -52,6 +67,8 @@ public class SyncWorker extends Worker {
                         || e.getCause() instanceof java.io.IOException));
             if (retryable && getRunAttemptCount() < 2) return Result.retry();
             return Result.failure(new Data.Builder().putString(KEY_ERROR, message).build());
+        } finally {
+            SYNC_RUNNING.set(false);
         }
     }
 }

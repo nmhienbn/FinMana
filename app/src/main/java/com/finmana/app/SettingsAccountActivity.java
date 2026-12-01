@@ -6,36 +6,48 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.finmana.app.data.AppSettings;
+import com.finmana.app.data.SettingsStore;
+import com.finmana.app.data.TransactionRepository;
+import com.finmana.app.sync.SyncScheduler;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.Scope;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class SettingsAccountActivity extends BaseSettingsActivity {
     private MainViewModel viewModel;
+    private SettingsStore settingsStore;
     private TextView textGoogleEmail, textConnectionStatus, textSheetId, textSyncStep;
-    private MaterialButton btnSync;
+    private MaterialButton btnSync, btnCheckSync;
     private Button btnSignIn;
     private LinearLayout layoutSyncProgress;
     private ProgressBar progressSync;
     private ActivityResultLauncher<Intent> signInLauncher;
+    private boolean syncCheckRunning;
 
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_account; }
     @Override
-    protected String getToolbarTitle() { return getString(R.string.settings_account_title); }
+    protected String getToolbarTitle() { return getString(R.string.settings_backup_sync_title); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        settingsStore = ((FinManaApplication) getApplication()).getSettingsStore();
 
         textGoogleEmail = findViewById(R.id.textGoogleEmail);
         textConnectionStatus = findViewById(R.id.textConnectionStatus);
@@ -45,6 +57,7 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
         textSyncStep = findViewById(R.id.textSyncStep);
         layoutSyncProgress = findViewById(R.id.layoutSyncProgress);
         progressSync = findViewById(R.id.progressSync);
+        btnCheckSync = findViewById(R.id.btnCheckSync);
 
         signInLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -64,10 +77,12 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
         });
 
         btnSync.setOnClickListener(v -> viewModel.sync());
+        bindAutoSyncSwitches();
 
-        bindSwitchRow(R.id.rowAutoSync, R.id.switchAutoSync);
-        bindSwitchRow(R.id.rowWifiOnly, R.id.switchWifiOnly);
-        bindSwitchRow(R.id.rowLowBattery, R.id.switchLowBattery);
+        SettingsControls.disableComingSoon(findViewById(R.id.btnBackup));
+        SettingsControls.disableComingSoon(findViewById(R.id.btnRestore));
+        btnCheckSync.setEnabled(!BuildConfig.DEMO_MODE);
+        btnCheckSync.setOnClickListener(v -> runSyncDiagnostic());
 
         viewModel.settings.observe(this, settings -> {
             if (settings.driveFolderId != null && !settings.driveFolderId.isEmpty()) {
@@ -110,9 +125,101 @@ public class SettingsAccountActivity extends BaseSettingsActivity {
         updateGoogleUI();
     }
 
-    private void bindSwitchRow(int rowId, int switchId) {
-        MaterialSwitch materialSwitch = findViewById(switchId);
+    private void bindAutoSyncSwitches() {
+        MaterialSwitch autoSync = findViewById(R.id.switchAutoSync);
+        MaterialSwitch wifiOnly = findViewById(R.id.switchWifiOnly);
+        MaterialSwitch lowBattery = findViewById(R.id.switchLowBattery);
+        AppSettings settings = settingsStore.get();
+        autoSync.setChecked(settings.autoSyncOnChange);
+        wifiOnly.setChecked(settings.syncWifiOnly);
+        lowBattery.setChecked(settings.syncOnLowBattery);
+
+        bindSwitchRow(R.id.rowAutoSync, autoSync);
+        bindSwitchRow(R.id.rowWifiOnly, wifiOnly);
+        bindSwitchRow(R.id.rowLowBattery, lowBattery);
+
+        autoSync.setOnCheckedChangeListener((button, checked) -> {
+            settingsStore.saveAutoSyncOnChange(checked);
+            if (checked) SyncScheduler.enqueueAuto(this);
+            else SyncScheduler.cancelAuto(this);
+        });
+        wifiOnly.setOnCheckedChangeListener((button, checked) -> {
+            settingsStore.saveSyncWifiOnly(checked);
+            SyncScheduler.enqueueAuto(this);
+        });
+        lowBattery.setOnCheckedChangeListener((button, checked) -> {
+            settingsStore.saveSyncOnLowBattery(checked);
+            SyncScheduler.enqueueAuto(this);
+        });
+    }
+
+    private void bindSwitchRow(int rowId, MaterialSwitch materialSwitch) {
         findViewById(rowId).setOnClickListener(v -> materialSwitch.toggle());
+    }
+
+    private void runSyncDiagnostic() {
+        if (syncCheckRunning) return;
+        syncCheckRunning = true;
+        btnCheckSync.setEnabled(false);
+        btnCheckSync.setText(R.string.settings_data_checking_sync);
+        List<String> lines = new ArrayList<>();
+        lines.add(getString(R.string.settings_data_sync_check_started));
+
+        new Thread(() -> {
+            try {
+                FinManaApplication app = (FinManaApplication) getApplication();
+                TransactionRepository.SyncResult result = app.getRepository().syncAll(
+                    (step, total, message) -> {
+                        synchronized (lines) {
+                            lines.add(step > 0
+                                ? getString(R.string.settings_data_sync_step, step, total, message)
+                                : message);
+                        }
+                    });
+                synchronized (lines) {
+                    lines.add(getString(R.string.settings_data_sync_complete, result.summary()));
+                }
+            } catch (Exception e) {
+                android.util.Log.e("FinMana-Sync", "Sync diagnostic failed", e);
+                synchronized (lines) {
+                    lines.add(getString(R.string.settings_data_sync_failed, diagnosticMessage(e)));
+                }
+            }
+            runOnUiThread(() -> {
+                syncCheckRunning = false;
+                btnCheckSync.setEnabled(true);
+                btnCheckSync.setText(R.string.settings_data_check_sync);
+                if (!isFinishing() && !isDestroyed()) showDiagnosticDialog(lines);
+            });
+        }, "FinMana-Sync-Diagnostic").start();
+    }
+
+    private static String diagnosticMessage(Exception error) {
+        String message = error.getMessage();
+        if (message == null || message.trim().isEmpty()) message = error.getClass().getSimpleName();
+        return message;
+    }
+
+    private void showDiagnosticDialog(List<String> lines) {
+        StringBuilder text = new StringBuilder();
+        synchronized (lines) {
+            for (String line : lines) {
+                if (text.length() > 0) text.append('\n');
+                text.append(line);
+            }
+        }
+        TextView logView = new TextView(this);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        logView.setPadding(padding, padding / 2, padding, padding);
+        logView.setTextIsSelectable(true);
+        logView.setText(text.toString());
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.addView(logView);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.settings_data_check_sync)
+            .setView(scrollView)
+            .setPositiveButton(R.string.action_close, null)
+            .show();
     }
 
     @Override

@@ -12,7 +12,6 @@ import com.finmana.app.data.AppSettings;
 import com.finmana.app.data.SettingsStore;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.materialswitch.MaterialSwitch;
 
 public class SettingsAppearanceActivity extends BaseSettingsActivity {
     private SettingsStore settingsStore;
@@ -73,9 +72,12 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
         updateColorSelection(settings.colorSeed);
 
         bindLanguageSelection();
-        bindSwitchRow(R.id.rowAnimation, R.id.switchAnimation);
-        bindSwitchRow(R.id.rowCategoryIcon, R.id.switchCategoryIcon);
-        bindSwitchRow(R.id.rowProminentBalance, R.id.switchProminentBalance);
+        SettingsControls.disableComingSoon(findViewById(R.id.rowAnimation),
+            findViewById(R.id.switchAnimation));
+        SettingsControls.disableComingSoon(findViewById(R.id.rowCategoryIcon),
+            findViewById(R.id.switchCategoryIcon));
+        SettingsControls.disableComingSoon(findViewById(R.id.rowProminentBalance),
+            findViewById(R.id.switchProminentBalance));
     }
 
     private void selectTheme(int index) {
@@ -127,11 +129,6 @@ public class SettingsAppearanceActivity extends BaseSettingsActivity {
                 ? LocaleListCompat.getEmptyLocaleList()
                 : LocaleListCompat.forLanguageTags(tags));
         });
-    }
-
-    private void bindSwitchRow(int rowId, int switchId) {
-        MaterialSwitch materialSwitch = findViewById(switchId);
-        findViewById(rowId).setOnClickListener(v -> materialSwitch.toggle());
     }
 
     private int dp(int value) {

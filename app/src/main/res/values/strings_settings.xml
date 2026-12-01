@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_sync_title">Sao lưu &amp; đồng bộ</string>
+    <string name="settings_backup_sync_summary">Google Sheets, tự động đồng bộ, file sao lưu</string>
+    <string name="settings_import_export_title">Nhập &amp; xuất dữ liệu</string>
+    <string name="settings_import_export_summary">Sao kê ngân hàng, Excel, CSV</string>
+    <string name="settings_backup_file_title">File sao lưu</string>
+    <string name="settings_coming_soon">Sắp có</string>
+</resources>

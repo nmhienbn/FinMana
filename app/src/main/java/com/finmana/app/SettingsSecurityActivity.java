@@ -1,14 +1,11 @@
 package com.finmana.app;
 
 import android.os.Bundle;
-import android.widget.Toast;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.materialswitch.MaterialSwitch;
 
 public class SettingsSecurityActivity extends BaseSettingsActivity {
-
     @Override
     protected int getContentLayoutId() { return R.layout.activity_settings_security; }
     @Override
@@ -17,9 +14,10 @@ public class SettingsSecurityActivity extends BaseSettingsActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        bindSwitchRow(R.id.rowFingerprint, R.id.switchFingerprint);
-        bindSwitchRow(R.id.rowFaceId, R.id.switchFaceId);
+        SettingsControls.disableComingSoon(findViewById(R.id.rowFingerprint),
+            findViewById(R.id.switchFingerprint));
+        SettingsControls.disableComingSoon(findViewById(R.id.rowFaceId),
+            findViewById(R.id.switchFaceId));
 
         ChipGroup chipGroupAuth = findViewById(R.id.chipGroupAuth);
         String[] authOptions = {
@@ -32,20 +30,8 @@ public class SettingsSecurityActivity extends BaseSettingsActivity {
             chip.setText(authOptions[i]);
             chip.setCheckable(true);
             chip.setChecked(i == 1);
-            int idx = i;
-            chip.setOnClickListener(v -> {
-                for (int j = 0; j < chipGroupAuth.getChildCount(); j++) {
-                    ((Chip) chipGroupAuth.getChildAt(j)).setChecked(j == idx);
-                }
-                Toast.makeText(this, getString(R.string.settings_auth_selected, authOptions[idx]),
-                    Toast.LENGTH_SHORT).show();
-            });
             chipGroupAuth.addView(chip);
         }
-    }
-
-    private void bindSwitchRow(int rowId, int switchId) {
-        MaterialSwitch materialSwitch = findViewById(switchId);
-        findViewById(rowId).setOnClickListener(v -> materialSwitch.toggle());
+        SettingsControls.disableComingSoon(chipGroupAuth);
     }
 }
