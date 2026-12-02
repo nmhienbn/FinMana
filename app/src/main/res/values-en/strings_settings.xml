@@ -6,4 +6,30 @@
     <string name="settings_import_export_summary">Bank statements, Excel, CSV</string>
     <string name="settings_backup_file_title">Backup files</string>
     <string name="settings_coming_soon">Coming soon</string>
+
+    <!-- Transaction export -->
+    <string name="settings_data_export_in_progress">Exporting data…</string>
+    <string name="settings_data_export_complete">Exported %1$d transactions</string>
+    <string name="settings_data_export_failed">Unable to export data: %1$s</string>
+    <string name="settings_data_export_error_unknown">Unknown error</string>
+    <string name="settings_data_export_share_action">Share</string>
+    <string name="settings_data_export_share_chooser">Share exported data</string>
+    <string name="settings_data_export_share_failed">Unable to share exported data: %1$s</string>
+    <string name="settings_data_export_sheet_name">Transactions</string>
+    <string name="settings_data_export_type_income">Income</string>
+    <string name="settings_data_export_type_expense">Expense</string>
+    <string name="settings_data_export_header_date">Date</string>
+    <string name="settings_data_export_header_time">Time</string>
+    <string name="settings_data_export_header_type">Type</string>
+    <string name="settings_data_export_header_amount">Amount</string>
+    <string name="settings_data_export_header_category">Category</string>
+    <string name="settings_data_export_header_note">Note</string>
+    <string name="settings_data_export_header_source">Source</string>
+    <string name="settings_data_export_header_kind">Transaction kind</string>
+    <string name="settings_data_export_header_party">Related person</string>
+    <string name="settings_data_export_header_advanced">They owe</string>
+    <string name="settings_data_export_header_from_account">From account</string>
+    <string name="settings_data_export_header_to_account">To account</string>
+    <string name="settings_data_export_header_parent">Original transaction</string>
+    <string name="settings_data_export_header_id">ID</string>
 </resources>

@@ -1,9 +1,11 @@
 package com.finmana.app.data.importer;
 
-import android.util.Xml;
-
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserException;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -17,6 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 
 /** Reads the first worksheet from an XLSX archive without external dependencies. */
 public final class XlsxReader {
@@ -37,7 +42,7 @@ public final class XlsxReader {
             byte[] sheet = sheetPath == null ? null : entries.get(sheetPath);
             if (sheet == null) sheet = entries.get(FALLBACK_SHEET);
             return sheet == null ? new ArrayList<>() : readSheet(sheet, sharedStrings);
-        } catch (XmlPullParserException e) {
+        } catch (SAXException | ParserConfigurationException e) {
             throw new IOException("Invalid XLSX XML", e);
         }
     }
@@ -67,24 +72,20 @@ public final class XlsxReader {
     }
 
     private static String findFirstSheetPath(byte[] workbook, byte[] relationships)
-            throws IOException, XmlPullParserException {
+            throws IOException, SAXException, ParserConfigurationException {
         if (workbook == null || relationships == null) return null;
-        XmlPullParser parser = newParser(workbook);
         String relationshipId = null;
-        for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-            if (event == XmlPullParser.START_TAG && isTag(parser, "sheet")) {
-                relationshipId = relationshipId(parser);
-                break;
-            }
+        for (Element sheet : elements(document(workbook).getDocumentElement(), "sheet")) {
+            relationshipId = relationshipId(sheet);
+            break;
         }
         if (relationshipId == null) return null;
 
-        parser = newParser(relationships);
-        for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-            if (event == XmlPullParser.START_TAG && isTag(parser, "Relationship")
-                    && relationshipId.equals(attribute(parser, "Id"))) {
-                if ("External".equalsIgnoreCase(attribute(parser, "TargetMode"))) return null;
-                return normalizeSheetPath(attribute(parser, "Target"));
+        for (Element relationship : elements(
+                document(relationships).getDocumentElement(), "Relationship")) {
+            if (relationshipId.equals(attribute(relationship, "Id"))) {
+                if ("External".equalsIgnoreCase(attribute(relationship, "TargetMode"))) return null;
+                return normalizeSheetPath(attribute(relationship, "Target"));
             }
         }
         return null;
@@ -114,40 +115,26 @@ public final class XlsxReader {
     }
 
     private static List<String> readSharedStrings(byte[] xml)
-            throws IOException, XmlPullParserException {
+            throws IOException, SAXException, ParserConfigurationException {
         List<String> strings = new ArrayList<>();
         if (xml == null) return strings;
-        XmlPullParser parser = newParser(xml);
-        for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-            if (event != XmlPullParser.START_TAG || !isTag(parser, "si")) continue;
+        for (Element item : elements(document(xml).getDocumentElement(), "si")) {
             StringBuilder value = new StringBuilder();
-            int childEvent;
-            while ((childEvent = parser.next()) != XmlPullParser.END_DOCUMENT) {
-                if (childEvent == XmlPullParser.END_TAG && isTag(parser, "si")) break;
-                if (childEvent == XmlPullParser.START_TAG && isTag(parser, "t")) {
-                    value.append(parser.nextText());
-                }
-            }
+            for (Element text : elements(item, "t")) value.append(text.getTextContent());
             strings.add(value.toString());
         }
         return strings;
     }
 
     private static List<List<String>> readSheet(byte[] xml, List<String> sharedStrings)
-            throws IOException, XmlPullParserException {
-        XmlPullParser parser = newParser(xml);
+            throws IOException, SAXException, ParserConfigurationException {
         List<List<String>> rows = new ArrayList<>();
-        List<String> row = null;
-        int rowNumber = -1;
-        int nextColumn = 0;
-
-        for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-            if (event == XmlPullParser.START_TAG && isTag(parser, "row")) {
-                row = new ArrayList<>();
-                rowNumber = positiveNumber(attribute(parser, "r"));
-                nextColumn = 0;
-            } else if (event == XmlPullParser.START_TAG && isTag(parser, "c") && row != null) {
-                Cell cell = readCell(parser);
+        for (Element rowElement : elements(document(xml).getDocumentElement(), "row")) {
+            List<String> row = new ArrayList<>();
+            int rowNumber = positiveNumber(attribute(rowElement, "r"));
+            int nextColumn = 0;
+            for (Element cellElement : elements(rowElement, "c")) {
+                Cell cell = readCell(cellElement);
                 if (rowNumber < 1) rowNumber = rowNumber(cell.reference);
                 int column = columnIndex(cell.reference);
                 if (column < 0) column = nextColumn;
@@ -156,31 +143,21 @@ public final class XlsxReader {
                 if (row.size() == column) row.add(value);
                 else row.set(column, value);
                 nextColumn = column + 1;
-            } else if (event == XmlPullParser.END_TAG && isTag(parser, "row") && row != null) {
-                if (rowNumber < 1) rowNumber = rows.size() + 1;
-                while (rows.size() < rowNumber - 1) rows.add(new ArrayList<>());
-                rows.add(row);
-                row = null;
-                rowNumber = -1;
             }
+            if (rowNumber < 1) rowNumber = rows.size() + 1;
+            while (rows.size() < rowNumber - 1) rows.add(new ArrayList<>());
+            rows.add(row);
         }
         return rows;
     }
 
-    private static Cell readCell(XmlPullParser parser)
-            throws IOException, XmlPullParserException {
+    private static Cell readCell(Element element) {
         Cell cell = new Cell();
-        cell.reference = attribute(parser, "r");
-        cell.type = attribute(parser, "t");
+        cell.reference = attribute(element, "r");
+        cell.type = attribute(element, "t");
         StringBuilder inlineText = new StringBuilder();
-        for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-            if (event == XmlPullParser.END_TAG && isTag(parser, "c")) break;
-            if (event == XmlPullParser.START_TAG && isTag(parser, "v")) {
-                cell.value = parser.nextText();
-            } else if (event == XmlPullParser.START_TAG && isTag(parser, "t")) {
-                inlineText.append(parser.nextText());
-            }
-        }
+        for (Element value : elements(element, "v")) cell.value = value.getTextContent();
+        for (Element text : elements(element, "t")) inlineText.append(text.getTextContent());
         cell.inlineText = inlineText.toString();
         return cell;
     }
@@ -213,42 +190,63 @@ public final class XlsxReader {
         return value;
     }
 
-    private static XmlPullParser newParser(byte[] xml) throws XmlPullParserException {
-        XmlPullParser parser = Xml.newPullParser();
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
-        parser.setInput(new ByteArrayInputStream(xml), null);
-        return parser;
+    private static Document document(byte[] xml)
+            throws IOException, SAXException, ParserConfigurationException {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setExpandEntityReferences(false);
+        // Statement files are untrusted: never resolve DTDs or external entities.
+        trySetFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
+        trySetFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
+        trySetFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+        return factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml));
     }
 
-    private static boolean isTag(XmlPullParser parser, String expected) {
-        String name = parser.getName();
-        int colon = name == null ? -1 : name.indexOf(':');
-        return expected.equals(colon >= 0 ? name.substring(colon + 1) : name);
+    private static void trySetFeature(DocumentBuilderFactory factory, String name, boolean value) {
+        try {
+            factory.setFeature(name, value);
+        } catch (ParserConfigurationException | RuntimeException ignored) {
+            // Not every platform parser knows every feature; entity expansion stays disabled.
+        }
     }
 
-    private static String attribute(XmlPullParser parser, String expected) {
-        for (int i = 0; i < parser.getAttributeCount(); i++) {
-            String name = parser.getAttributeName(i);
+    private static List<Element> elements(Element parent, String expected) {
+        List<Element> result = new ArrayList<>();
+        if (parent == null) return result;
+        NodeList children = parent.getChildNodes();
+        for (int index = 0; index < children.getLength(); index++) {
+            Node child = children.item(index);
+            if (child.getNodeType() != Node.ELEMENT_NODE) continue;
+            Element element = (Element) child;
+            String name = element.getNodeName();
             int colon = name == null ? -1 : name.indexOf(':');
             if (expected.equals(colon >= 0 ? name.substring(colon + 1) : name)) {
-                return parser.getAttributeValue(i);
+                result.add(element);
+            }
+            result.addAll(elements(element, expected));
+        }
+        return result;
+    }
+
+    private static String attribute(Element element, String expected) {
+        if (element.hasAttribute(expected)) return element.getAttribute(expected);
+        NamedNodeMap attributes = element.getAttributes();
+        for (int index = 0; index < attributes.getLength(); index++) {
+            Node attribute = attributes.item(index);
+            String name = attribute.getNodeName();
+            int colon = name == null ? -1 : name.indexOf(':');
+            if (expected.equals(colon >= 0 ? name.substring(colon + 1) : name)) {
+                return attribute.getNodeValue();
             }
         }
         return null;
     }
 
-    private static String relationshipId(XmlPullParser parser) {
-        for (int i = 0; i < parser.getAttributeCount(); i++) {
-            String name = parser.getAttributeName(i);
-            if ("id".equals(name) || "r:id".equals(name)) {
-                String namespace = parser.getAttributeNamespace(i);
-                if ("r:id".equals(name) || RELATIONSHIP_NS.equals(namespace)
-                        || "r".equals(parser.getAttributePrefix(i))) {
-                    return parser.getAttributeValue(i);
-                }
-            }
+    private static String relationshipId(Element element) {
+        if (element.hasAttributeNS(RELATIONSHIP_NS, "id")) {
+            return element.getAttributeNS(RELATIONSHIP_NS, "id");
         }
-        return null;
+        return element.hasAttribute("r:id") ? element.getAttribute("r:id") : null;
     }
 
     private static int positiveNumber(String value) {
