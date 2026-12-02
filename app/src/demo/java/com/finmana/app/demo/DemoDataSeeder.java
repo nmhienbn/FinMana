@@ -16,15 +16,20 @@ import java.util.List;
 public final class DemoDataSeeder {
     private static final String[] BANKS = {"MB Bank", "BIDV", "Techcombank"};
     private static final String[] PACKAGES = {"com.demo.mb", "com.demo.bidv", "com.demo.tcb"};
-    private static final String[] EXPENSE_CATEGORIES = {
-        "Ăn uống", "Đi lại", "Mua sắm", "Giải trí", "Hóa đơn", "Nhà cửa"
-    };
+    /** Note, category and amount stay paired so every row reads plausibly. */
     private static final String[] NOTES = {
         "Cafe sáng", "Ăn trưa", "Grab đi làm", "Mua đồ dùng", "Xem phim",
-        "Tiền điện", "Chợ cuối tuần", "Trà sữa", "Gửi xe", "Sách mới"
+        "Tiền điện", "Chợ cuối tuần", "Trà sữa", "Gửi xe", "Sách mới",
+        "Bún chả", "Đổ xăng", "Áo khoác", "Nước sinh hoạt", "Bánh mì"
+    };
+    private static final String[] EXPENSE_CATEGORIES = {
+        "Ăn uống", "Ăn uống", "Đi lại", "Mua sắm", "Giải trí",
+        "Hóa đơn", "Ăn uống", "Ăn uống", "Đi lại", "Giải trí",
+        "Ăn uống", "Đi lại", "Mua sắm", "Hóa đơn", "Ăn uống"
     };
     private static final long[] EXPENSE_AMOUNTS = {
-        35_000, 65_000, 48_000, 125_000, 110_000, 420_000, 285_000, 55_000, 15_000, 180_000
+        35_000, 65_000, 48_000, 125_000, 110_000, 420_000, 285_000, 55_000, 15_000, 180_000,
+        50_000, 90_000, 450_000, 160_000, 25_000
     };
 
     private DemoDataSeeder() {}
@@ -43,32 +48,29 @@ public final class DemoDataSeeder {
         long now = System.currentTimeMillis();
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(now);
-        int currentMonth = calendar.get(Calendar.MONTH);
 
-        // Fifty ordinary, plausible transactions spread over this and the previous month.
+        // Fifty ordinary, plausible transactions over the last ~40 days, never in the future.
         for (int i = 0; i < 50; i++) {
             calendar.setTimeInMillis(now);
-            if (i >= 35) calendar.add(Calendar.MONTH, -1);
-            int day = 1 + (i * 3) % calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
-            calendar.set(Calendar.DAY_OF_MONTH, day);
+            calendar.add(Calendar.HOUR_OF_DAY, -(6 + i * 19));
             calendar.set(Calendar.HOUR_OF_DAY, 7 + (i * 5) % 15);
             calendar.set(Calendar.MINUTE, (i * 13) % 60);
             calendar.set(Calendar.SECOND, 0);
             calendar.set(Calendar.MILLISECOND, 0);
-            boolean income = i % 9 == 0;
+            if (calendar.getTimeInMillis() > now) calendar.add(Calendar.DAY_OF_MONTH, -1);
+            boolean income = i % 9 == 4;
+            int pick = i % NOTES.length;
             MoneyTransaction tx = base(String.format("demo-regular-%02d", i + 1),
                 calendar.getTimeInMillis(),
-                income ? (i % 18 == 0 ? 12_000_000 : 1_500_000) : EXPENSE_AMOUNTS[i % 10],
+                income ? (i % 18 == 4 ? 12_000_000 : 1_500_000) : EXPENSE_AMOUNTS[pick],
                 income ? TransactionType.INCOME : TransactionType.EXPENSE, i % 3);
-            tx.category = income ? (i % 18 == 0 ? "Lương" : "Thưởng")
-                : EXPENSE_CATEGORIES[i % EXPENSE_CATEGORIES.length];
-            tx.note = i % 8 == 3 ? "" : income ? "Khoản thu demo" : NOTES[i % NOTES.length];
+            tx.category = income ? (i % 18 == 4 ? "Lương" : "Thưởng") : EXPENSE_CATEGORIES[pick];
+            tx.note = i % 8 == 3 ? "" : income ? (i % 18 == 4 ? "Lương tháng" : "Thưởng dự án")
+                : NOTES[pick];
             tx.rawNotification = "DEMO " + BANKS[i % 3] + " GD "
                 + (income ? "+" : "-") + tx.amount + " VND";
             insert(dao, tx);
         }
-        calendar.setTimeInMillis(now);
-        calendar.set(Calendar.MONTH, currentMonth);
 
         sharedBill(dao, "demo-bill-hotpot", daysAgo(now, 18), 450_000,
             "Lẩu tối thứ 6", new String[]{"Minh Anh", "Quốc Bảo", "Thu Hà"},

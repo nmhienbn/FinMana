@@ -71,16 +71,14 @@ public class FinManaApplication extends Application {
         super.onCreate();
         ThemeHelper.applyTheme(this);
         seedCategoriesIfNeeded();
-        if (BuildConfig.DEMO_MODE) {
-            seedDemoData();
-            return;
-        }
+        if (BuildConfig.DEMO_MODE) seedDemoData();
         new Thread(() -> {
             TransactionRepository repository = getRepository();
             repository.migrateCategoryIcons();
             repository.ensureUsedCategoriesExist();
             repository.rebuildModelV2();
         }, "finmana-category-backfill").start();
+        if (BuildConfig.DEMO_MODE) return;
         QuickNoteNotifier.createNotificationChannel(this);
         NoteReminderWorker.createNotificationChannel(this);
         BudgetAlertNotifier.createNotificationChannel(this);
