@@ -32,6 +32,21 @@ public final class FinanceCalculator {
         return totals;
     }
 
+    /** Category totals using the same reportable-income rules as the dashboard. */
+    public static Map<String, Long> incomeByCategory(Iterable<MoneyTransaction> transactions,
+                                                       boolean hideProxy) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (MoneyTransaction tx : transactions) {
+            if (tx.deleted || tx.type != TransactionType.INCOME) continue;
+            if (hideProxy && ("Thu hộ".equals(tx.category) || "Chi hộ".equals(tx.category))) {
+                continue;
+            }
+            long amount = incomeForReport(tx);
+            if (amount > 0) totals.merge(tx.category, amount, Long::sum);
+        }
+        return totals;
+    }
+
     public static long repaidAmount(String sourceSyncId, List<MoneyTransaction> transactions) {
         long total = 0;
         for (MoneyTransaction transaction : transactions) {

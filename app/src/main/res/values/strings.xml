@@ -204,8 +204,14 @@
     <string name="dashboard_missing_notes_description">Chạm để chọn danh mục cho các giao dịch trong kỳ này</string>
     <string name="dashboard_budget_this_month">Ngân sách tháng này</string>
     <string name="dashboard_top_expense_categories">Top danh mục chi tiêu</string>
+    <string name="dashboard_view_all">Xem tất cả</string>
     <string name="dashboard_debt_receivable">Công nợ phải thu</string>
     <string name="dashboard_income_expense_chart">Biểu đồ thu / chi</string>
+    <string name="category_breakdown_title">Chi tiết danh mục</string>
+    <string name="category_breakdown_total_expense">Tổng chi tiêu</string>
+    <string name="category_breakdown_total_income">Tổng thu nhập</string>
+    <string name="category_breakdown_empty_expense">Không có chi tiêu trong khoảng th&#7901;i gian này</string>
+    <string name="category_breakdown_empty_income">Không có thu nhập trong khoảng th&#7901;i gian này</string>
 
     <!-- Recycle bin -->
     <string name="recycle_bin_auto_delete">Tự xóa sau 30 ngày</string>

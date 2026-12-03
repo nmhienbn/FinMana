@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.finmana.app.data.Budget;
 import com.finmana.app.data.ChartPoint;
+import com.finmana.app.data.DashboardRange;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.PeriodRange;
 import com.finmana.app.data.SplitSupport;
@@ -79,9 +80,20 @@ public class DashboardFragment extends Fragment {
 
     private PeriodRange.Period selectedPeriod = PeriodRange.Period.MONTH;
     private LocalDate selectedAnchor = LocalDate.now();
+    private LocalDate customStart;
+    private LocalDate customEnd;
+    private int timeMode = TIME_PERIOD;
     private boolean hideProxy = true;
     private boolean updatingPeriodSelection;
 
+    private static final int TIME_PERIOD = 0;
+    private static final int TIME_ALL = 1;
+    private static final int TIME_CUSTOM = 2;
+    private static final String STATE_PERIOD = "dashboard_period";
+    private static final String STATE_ANCHOR = "dashboard_anchor";
+    private static final String STATE_TIME_MODE = "dashboard_time_mode";
+    private static final String STATE_CUSTOM_START = "dashboard_custom_start";
+    private static final String STATE_CUSTOM_END = "dashboard_custom_end";
     private static final String PERIOD_PICKER_REQUEST = "dashboard_period_picker";
 
     @Nullable
@@ -96,6 +108,7 @@ public class DashboardFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         app = (FinManaApplication) requireActivity().getApplication();
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
+        restorePeriodState(savedInstanceState);
 
         periodToggleGroup = view.findViewById(R.id.toggleGroupPeriod);
         textIncome = view.findViewById(R.id.textIncome);
@@ -135,6 +148,11 @@ public class DashboardFragment extends Fragment {
         textNoBudgets = view.findViewById(R.id.textNoBudgets);
         view.findViewById(R.id.buttonEditBudgets).setOnClickListener(v ->
             startActivity(new Intent(requireContext(), SettingsBudgetActivity.class)));
+        View.OnClickListener openCategoryBreakdown = v -> openCategoryBreakdown();
+        view.findViewById(R.id.layoutTopCategoriesHeader)
+            .setOnClickListener(openCategoryBreakdown);
+        view.findViewById(R.id.buttonViewAllCategories)
+            .setOnClickListener(openCategoryBreakdown);
         setupEmptyStates();
 
         setupPeriodSelector();
@@ -193,10 +211,33 @@ public class DashboardFragment extends Fragment {
         button.setOnClickListener(listener);
     }
 
+    private void restorePeriodState(@Nullable Bundle state) {
+        if (state == null) return;
+        try {
+            selectedPeriod = PeriodRange.Period.valueOf(
+                state.getString(STATE_PERIOD, PeriodRange.Period.MONTH.name()));
+        } catch (IllegalArgumentException error) {
+            selectedPeriod = PeriodRange.Period.MONTH;
+        }
+        selectedAnchor = LocalDate.ofEpochDay(state.getLong(STATE_ANCHOR,
+            LocalDate.now().toEpochDay()));
+        timeMode = state.getInt(STATE_TIME_MODE, TIME_PERIOD);
+        long savedStart = state.getLong(STATE_CUSTOM_START, Long.MIN_VALUE);
+        long savedEnd = state.getLong(STATE_CUSTOM_END, Long.MIN_VALUE);
+        if (savedStart != Long.MIN_VALUE && savedEnd != Long.MIN_VALUE) {
+            customStart = LocalDate.ofEpochDay(savedStart);
+            customEnd = LocalDate.ofEpochDay(savedEnd);
+        }
+        if (timeMode == TIME_CUSTOM && (customStart == null || customEnd == null
+                || customEnd.isBefore(customStart))) {
+            timeMode = TIME_PERIOD;
+        }
+    }
+
     private void setupPeriodSelector() {
+        syncPeriodToggle();
         int[] buttonIds = {R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
             R.id.periodQuarter, R.id.periodYear};
-        periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
         periodToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (updatingPeriodSelection || !isChecked) return;
             PeriodRange.Period[] periods = PeriodRange.Period.values();
@@ -204,6 +245,7 @@ public class DashboardFragment extends Fragment {
                 if (buttonIds[i] == checkedId) {
                     selectedPeriod = periods[i];
                     selectedAnchor = LocalDate.now();
+                    timeMode = TIME_PERIOD;
                     updatePeriodLabel();
                     refresh(viewModel.activeTransactions.getValue());
                     break;
@@ -218,26 +260,49 @@ public class DashboardFragment extends Fragment {
             });
     }
 
+    private void syncPeriodToggle() {
+        int[] buttonIds = {R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
+            R.id.periodQuarter, R.id.periodYear};
+        updatingPeriodSelection = true;
+        try {
+            if (timeMode == TIME_PERIOD) periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
+            else periodToggleGroup.clearChecked();
+        } finally {
+            updatingPeriodSelection = false;
+        }
+    }
+
     private void showPeriodPicker() {
-        PeriodPickerSheet.newInstance(PERIOD_PICKER_REQUEST, selectedPeriod.name(), selectedAnchor,
-            null, null, false, false)
+        String mode = timeMode == TIME_ALL ? PeriodPickerResult.ALL
+            : timeMode == TIME_CUSTOM ? PeriodPickerResult.CUSTOM : selectedPeriod.name();
+        LocalDate anchor = timeMode == TIME_CUSTOM && customStart != null
+            ? customStart : selectedAnchor;
+        PeriodPickerSheet.newInstance(PERIOD_PICKER_REQUEST, mode, anchor,
+            customStart, customEnd, true, true)
             .show(getChildFragmentManager(), "dashboard_period_picker");
     }
 
     private void onPeriodPicked(@NonNull PeriodPickerResult picked) {
-        if (picked.start == null || PeriodPickerResult.ALL.equals(picked.mode)
-                || PeriodPickerResult.CUSTOM.equals(picked.mode)) return;
-        try {
-            selectedPeriod = PeriodRange.Period.valueOf(picked.mode);
-        } catch (IllegalArgumentException error) {
-            return;
+        if (PeriodPickerResult.ALL.equals(picked.mode)) {
+            timeMode = TIME_ALL;
+        } else if (PeriodPickerResult.CUSTOM.equals(picked.mode)) {
+            if (picked.start == null || picked.end == null || picked.end.isBefore(picked.start)) {
+                return;
+            }
+            customStart = picked.start;
+            customEnd = picked.end;
+            timeMode = TIME_CUSTOM;
+        } else {
+            if (picked.start == null) return;
+            try {
+                selectedPeriod = PeriodRange.Period.valueOf(picked.mode);
+            } catch (IllegalArgumentException error) {
+                return;
+            }
+            selectedAnchor = picked.start;
+            timeMode = TIME_PERIOD;
         }
-        selectedAnchor = picked.start;
-        int[] buttonIds = {R.id.periodDay, R.id.periodWeek, R.id.periodMonth,
-            R.id.periodQuarter, R.id.periodYear};
-        updatingPeriodSelection = true;
-        periodToggleGroup.check(buttonIds[selectedPeriod.ordinal()]);
-        updatingPeriodSelection = false;
+        syncPeriodToggle();
         updatePeriodLabel();
         refresh(viewModel.activeTransactions.getValue());
     }
@@ -245,42 +310,70 @@ public class DashboardFragment extends Fragment {
     private void updatePeriodLabel() {
         LocalDate now = selectedAnchor;
         Locale locale = Locale.getDefault();
-        switch (selectedPeriod) {
-            case DAY:
-                textPeriodLabel.setText(now.equals(LocalDate.now())
-                    ? getString(R.string.period_label_today)
-                    : now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)));
-                break;
-            case WEEK:
-                LocalDate start = Instant.ofEpochMilli(PeriodRange.start(
-                    PeriodRange.Period.WEEK, now, ZoneId.systemDefault()))
-                    .atZone(ZoneId.systemDefault()).toLocalDate();
-                textPeriodLabel.setText(getString(R.string.period_label_week,
-                    start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
-                    start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM", locale))));
-                break;
-            case MONTH:
-                textPeriodLabel.setText(getString(R.string.period_label_month,
-                    now.getMonthValue(), now.getYear()));
-                break;
-            case QUARTER:
-                textPeriodLabel.setText(getString(R.string.period_label_quarter,
-                    ((now.getMonthValue() - 1) / 3) + 1, now.getYear()));
-                break;
-            default:
-                textPeriodLabel.setText(getString(R.string.period_label_year, now.getYear()));
+        if (timeMode == TIME_ALL) {
+            textPeriodLabel.setText(R.string.period_all_time);
+        } else if (timeMode == TIME_CUSTOM) {
+            textPeriodLabel.setText(getString(R.string.period_label_custom_range,
+                customStart.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                customEnd.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))));
+        } else {
+            switch (selectedPeriod) {
+                case DAY:
+                    textPeriodLabel.setText(now.equals(LocalDate.now())
+                        ? getString(R.string.period_label_today)
+                        : now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)));
+                    break;
+                case WEEK:
+                    LocalDate start = now.minusDays(now.getDayOfWeek().getValue() - 1L);
+                    textPeriodLabel.setText(getString(R.string.period_label_week,
+                        start.format(DateTimeFormatter.ofPattern("dd/MM", locale)),
+                        start.plusDays(6).format(DateTimeFormatter.ofPattern("dd/MM", locale))));
+                    break;
+                case MONTH:
+                    textPeriodLabel.setText(getString(R.string.period_label_month,
+                        now.getMonthValue(), now.getYear()));
+                    break;
+                case QUARTER:
+                    textPeriodLabel.setText(getString(R.string.period_label_quarter,
+                        ((now.getMonthValue() - 1) / 3) + 1, now.getYear()));
+                    break;
+                default:
+                    textPeriodLabel.setText(getString(R.string.period_label_year, now.getYear()));
+            }
         }
         textPeriodLabel.setContentDescription(getString(R.string.period_open_picker,
             textPeriodLabel.getText()));
-        btnNextPeriod.setEnabled(PeriodRange.start(selectedPeriod, selectedAnchor,
+        boolean canNavigate = timeMode == TIME_PERIOD;
+        btnPreviousPeriod.setEnabled(canNavigate);
+        btnNextPeriod.setEnabled(canNavigate && PeriodRange.start(selectedPeriod, selectedAnchor,
             ZoneId.systemDefault()) < PeriodRange.start(selectedPeriod, LocalDate.now(),
             ZoneId.systemDefault()));
     }
 
     private void movePeriod(int direction) {
+        if (timeMode != TIME_PERIOD) return;
         selectedAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, direction);
         updatePeriodLabel();
         refresh(viewModel.activeTransactions.getValue());
+    }
+
+    private long[] currentTimeRange() {
+        ZoneId zone = ZoneId.systemDefault();
+        if (timeMode == TIME_CUSTOM) {
+            DashboardRange range = DashboardRange.inclusive(customStart, customEnd);
+            return new long[]{range.startMillis(zone), range.endExclusiveMillis(zone)};
+        }
+        if (timeMode == TIME_PERIOD) {
+            return new long[]{PeriodRange.start(selectedPeriod, selectedAnchor, zone),
+                PeriodRange.end(selectedPeriod, selectedAnchor, zone)};
+        }
+        return new long[]{Long.MIN_VALUE, Long.MAX_VALUE};
+    }
+
+    private void openCategoryBreakdown() {
+        long[] range = currentTimeRange();
+        startActivity(CategoryBreakdownActivity.createIntent(requireContext(), range[0], range[1],
+            textPeriodLabel.getText().toString(), hideProxy));
     }
 
     private boolean isProxy(MoneyTransaction tx) {
@@ -289,7 +382,7 @@ public class DashboardFragment extends Fragment {
 
     private void refresh(List<MoneyTransaction> all) {
         if (all == null) return;
-        List<MoneyTransaction> filtered = currentPeriod(all, selectedPeriod);
+        List<MoneyTransaction> filtered = currentPeriod(all);
         long income = 0, expense = 0, internalTransfer = 0;
         for (MoneyTransaction tx : filtered) {
             if (tx.internalTransfer && tx.type == TransactionType.EXPENSE) {
@@ -307,7 +400,7 @@ public class DashboardFragment extends Fragment {
         textNet.setText(getString(R.string.amount_with_sign, netSign,
             MoneyFormat.format(Math.abs(net))));
 
-        List<MoneyTransaction> prevFiltered = previousPeriod(all, selectedPeriod);
+        List<MoneyTransaction> prevFiltered = previousPeriod(all);
         long prevNet = 0;
         for (MoneyTransaction tx : prevFiltered) {
             if (hideProxy && isProxy(tx)) continue;
@@ -338,7 +431,7 @@ public class DashboardFragment extends Fragment {
             R.plurals.missing_notes_count, needsCategory, needsCategory));
 
         renderTopCategories(filtered);
-        List<ChartPoint> points = chartPoints(filtered, selectedPeriod);
+        List<ChartPoint> points = chartPoints(filtered);
         chartView.setPoints(points);
         chartView.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);
         textNoChart.setVisibility(points.isEmpty() ? View.VISIBLE : View.GONE);
@@ -382,10 +475,10 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private List<MoneyTransaction> currentPeriod(List<MoneyTransaction> items,
-                                                 PeriodRange.Period period) {
-        long startMs = PeriodRange.start(period, selectedAnchor, ZoneId.systemDefault());
-        long endMs = PeriodRange.end(period, selectedAnchor, ZoneId.systemDefault());
+    private List<MoneyTransaction> currentPeriod(List<MoneyTransaction> items) {
+        long[] range = currentTimeRange();
+        long startMs = range[0];
+        long endMs = range[1];
         List<MoneyTransaction> result = new ArrayList<>();
         for (MoneyTransaction tx : items) {
             if (PeriodRange.contains(tx.occurredAt, startMs, endMs)) result.add(tx);
@@ -393,11 +486,20 @@ public class DashboardFragment extends Fragment {
         return result;
     }
 
-    private List<MoneyTransaction> previousPeriod(List<MoneyTransaction> items,
-                                                  PeriodRange.Period period) {
-        LocalDate previousAnchor = PeriodRange.move(selectedAnchor, period, -1);
-        long startMs = PeriodRange.start(period, previousAnchor, ZoneId.systemDefault());
-        long endMs = PeriodRange.end(period, previousAnchor, ZoneId.systemDefault());
+    private List<MoneyTransaction> previousPeriod(List<MoneyTransaction> items) {
+        if (timeMode == TIME_ALL) return new ArrayList<>();
+        ZoneId zone = ZoneId.systemDefault();
+        long startMs;
+        long endMs;
+        if (timeMode == TIME_CUSTOM) {
+            DashboardRange previous = DashboardRange.inclusive(customStart, customEnd).previous();
+            startMs = previous.startMillis(zone);
+            endMs = previous.endExclusiveMillis(zone);
+        } else {
+            LocalDate previousAnchor = PeriodRange.move(selectedAnchor, selectedPeriod, -1);
+            startMs = PeriodRange.start(selectedPeriod, previousAnchor, zone);
+            endMs = PeriodRange.end(selectedPeriod, previousAnchor, zone);
+        }
         List<MoneyTransaction> result = new ArrayList<>();
         for (MoneyTransaction tx : items) {
             if (PeriodRange.contains(tx.occurredAt, startMs, endMs)) result.add(tx);
@@ -548,26 +650,32 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private List<ChartPoint> chartPoints(List<MoneyTransaction> items,
-                                         PeriodRange.Period period) {
+    private List<ChartPoint> chartPoints(List<MoneyTransaction> items) {
+        if (items.isEmpty()) return new ArrayList<>();
         ZoneId zone = ZoneId.systemDefault();
+        DashboardRange.Bucket bucket = chartBucket(items, zone);
         DateTimeFormatter keyFmt;
-        switch (period) {
-            case DAY: keyFmt = DateTimeFormatter.ofPattern("HH'h'"); break;
-            case WEEK:
-            case MONTH: keyFmt = DateTimeFormatter.ofPattern("dd/MM"); break;
-            default: keyFmt = DateTimeFormatter.ofPattern("MM/yy"); break;
+        switch (bucket) {
+            case HOUR: keyFmt = DateTimeFormatter.ofPattern("HH'h'"); break;
+            case DAY:
+            case WEEK: keyFmt = DateTimeFormatter.ofPattern("dd/MM"); break;
+            case MONTH: keyFmt = DateTimeFormatter.ofPattern("MM/yy"); break;
+            default: keyFmt = DateTimeFormatter.ofPattern("yyyy"); break;
         }
         java.util.TreeMap<ZonedDateTime, List<MoneyTransaction>> grouped = new java.util.TreeMap<>();
         for (MoneyTransaction tx : items) {
             if (hideProxy && isProxy(tx)) continue;
             ZonedDateTime d = Instant.ofEpochMilli(tx.occurredAt).atZone(zone);
             ZonedDateTime key;
-            switch (period) {
-                case DAY: key = d.truncatedTo(ChronoUnit.HOURS); break;
+            switch (bucket) {
+                case HOUR: key = d.truncatedTo(ChronoUnit.HOURS); break;
+                case DAY: key = d.toLocalDate().atStartOfDay(zone); break;
                 case WEEK:
-                case MONTH: key = d.toLocalDate().atStartOfDay(zone); break;
-                default: key = d.withDayOfMonth(1).toLocalDate().atStartOfDay(zone); break;
+                    LocalDate date = d.toLocalDate();
+                    key = date.minusDays(date.getDayOfWeek().getValue() - 1L).atStartOfDay(zone);
+                    break;
+                case MONTH: key = d.withDayOfMonth(1).toLocalDate().atStartOfDay(zone); break;
+                default: key = d.withDayOfYear(1).toLocalDate().atStartOfDay(zone); break;
             }
             grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(tx);
         }
@@ -582,6 +690,38 @@ public class DashboardFragment extends Fragment {
         }
         int from = Math.max(0, all.size() - 7);
         return all.subList(from, all.size());
+    }
+
+    private DashboardRange.Bucket chartBucket(List<MoneyTransaction> items, ZoneId zone) {
+        if (timeMode == TIME_CUSTOM) {
+            return DashboardRange.inclusive(customStart, customEnd).customBucket();
+        }
+        if (timeMode == TIME_ALL) {
+            LocalDate first = null;
+            LocalDate last = null;
+            for (MoneyTransaction tx : items) {
+                LocalDate date = Instant.ofEpochMilli(tx.occurredAt).atZone(zone).toLocalDate();
+                if (first == null || date.isBefore(first)) first = date;
+                if (last == null || date.isAfter(last)) last = date;
+            }
+            return DashboardRange.inclusive(first, last).allTimeBucket();
+        }
+        switch (selectedPeriod) {
+            case DAY: return DashboardRange.Bucket.HOUR;
+            case WEEK:
+            case MONTH: return DashboardRange.Bucket.DAY;
+            default: return DashboardRange.Bucket.MONTH;
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(STATE_PERIOD, selectedPeriod.name());
+        outState.putLong(STATE_ANCHOR, selectedAnchor.toEpochDay());
+        outState.putInt(STATE_TIME_MODE, timeMode);
+        if (customStart != null) outState.putLong(STATE_CUSTOM_START, customStart.toEpochDay());
+        if (customEnd != null) outState.putLong(STATE_CUSTOM_END, customEnd.toEpochDay());
+        super.onSaveInstanceState(outState);
     }
 
     @Override

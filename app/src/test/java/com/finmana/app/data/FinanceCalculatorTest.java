@@ -156,6 +156,26 @@ public class FinanceCalculatorTest {
             Arrays.asList(loan, repayment)));
     }
 
+    @Test
+    public void incomeByCategory_usesReportablePartsAndRespectsProxySetting() {
+        MoneyTransaction parent = transaction(TransactionType.INCOME, 450_000);
+        parent.syncId = "income-category-parent";
+        parent.category = MoneyTransaction.SPLIT_CATEGORY;
+        parent.splitTotal = 450_000;
+        MoneyTransaction sales = part(parent, "sales-part", 300_000, "Bán hàng");
+        MoneyTransaction proxy = part(parent, "proxy-part", 150_000, "Thu hộ");
+        MoneyTransaction reimbursement = transaction(TransactionType.INCOME, 100_000);
+        reimbursement.category = "Khác (thu)";
+        reimbursement.reimbursementForSyncId = "debt-category";
+        java.util.List<MoneyTransaction> all = Arrays.asList(parent, sales, proxy, reimbursement);
+
+        java.util.Map<String, Long> visible = FinanceCalculator.incomeByCategory(all, false);
+        assertEquals(Long.valueOf(300_000), visible.get("Bán hàng"));
+        assertEquals(Long.valueOf(150_000), visible.get("Thu hộ"));
+        assertEquals(false, visible.containsKey("Khác (thu)"));
+        assertEquals(1, FinanceCalculator.incomeByCategory(all, true).size());
+    }
+
     private MoneyTransaction part(MoneyTransaction parent, String syncId, long amount,
                                   String category) {
         MoneyTransaction part = transaction(parent.type, amount);

@@ -204,8 +204,14 @@
     <string name="dashboard_missing_notes_description">Tap to choose categories for transactions in this period</string>
     <string name="dashboard_budget_this_month">This month’s budget</string>
     <string name="dashboard_top_expense_categories">Top spending categories</string>
+    <string name="dashboard_view_all">View all</string>
     <string name="dashboard_debt_receivable">Amounts owed to you</string>
     <string name="dashboard_income_expense_chart">Income/expense chart</string>
+    <string name="category_breakdown_title">Category breakdown</string>
+    <string name="category_breakdown_total_expense">Total expenses</string>
+    <string name="category_breakdown_total_income">Total income</string>
+    <string name="category_breakdown_empty_expense">No expenses in this date range</string>
+    <string name="category_breakdown_empty_income">No income in this date range</string>
 
     <!-- Recycle bin -->
     <string name="recycle_bin_auto_delete">Automatically deleted after 30 days</string>

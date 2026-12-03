@@ -71,6 +71,10 @@
             android:exported="false"
             android:theme="@style/Theme.FinMana.Settings"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity
+            android:name=".CategoryBreakdownActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinMana.Settings" />
 
         <activity
             android:name=".notification.QuickNoteActivity"
