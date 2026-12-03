@@ -23,6 +23,7 @@ import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.PeriodRange;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.FinanceCalculator;
+import com.finmana.app.data.TransactionQuery;
 import com.finmana.app.data.TransactionType;
 import com.finmana.app.data.v2.DebtEntity;
 import com.finmana.app.data.v2.FinanceCalculatorV2;
@@ -134,7 +135,7 @@ public class DashboardFragment extends Fragment {
         });
         cardMissingNotes.setOnClickListener(v ->
             ((MainActivity) requireActivity()).openUncategorizedTransactions(
-                selectedPeriod, selectedAnchor));
+                currentTransactionQuery()));
         switchHideProxy = view.findViewById(R.id.switchHideProxy);
         btnPreviousPeriod = view.findViewById(R.id.btnPreviousPeriod);
         btnNextPeriod = view.findViewById(R.id.btnNextPeriod);
@@ -376,6 +377,14 @@ public class DashboardFragment extends Fragment {
             textPeriodLabel.getText().toString(), hideProxy));
     }
 
+    private TransactionQuery currentTransactionQuery() {
+        if (timeMode == TIME_ALL) return TransactionQuery.allTime();
+        if (timeMode == TIME_CUSTOM && customStart != null && customEnd != null) {
+            return TransactionQuery.forCustomRange(customStart, customEnd);
+        }
+        return TransactionQuery.forPeriod(selectedPeriod, selectedAnchor);
+    }
+
     private boolean isProxy(MoneyTransaction tx) {
         return CAT_THU_HO.equals(tx.category) || CAT_CHI_HO.equals(tx.category);
     }
@@ -471,6 +480,12 @@ public class DashboardFragment extends Fragment {
             proportion.setMax(100);
             proportion.setProgressCompat(pct, false);
             proportion.setVisibility(View.VISIBLE);
+            itemView.setOnClickListener(v -> {
+                TransactionQuery query = currentTransactionQuery()
+                    .withCategory(entry.getKey())
+                    .withType(TransactionType.EXPENSE);
+                ((MainActivity) requireActivity()).openTransactions(query);
+            });
             layoutTopCategories.addView(itemView);
         }
     }

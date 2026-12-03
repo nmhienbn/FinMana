@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transactions_filter_sort_description">Filter and sort transactions</string>
+    <string name="transactions_filter_sheet_title">Filter &amp; sort</string>
+    <string name="transactions_filter_type_label">Type</string>
+    <string name="transactions_filter_sources_label">Sources</string>
+    <string name="transactions_filter_amount_range_label">Amount range</string>
+    <string name="transactions_filter_amount_from_hint">From</string>
+    <string name="transactions_filter_amount_to_hint">To</string>
+    <string name="transactions_filter_sort_label">Sort by</string>
+    <string name="transactions_filter_sort_newest">Newest</string>
+    <string name="transactions_filter_sort_oldest">Oldest</string>
+    <string name="transactions_filter_sort_amount_desc">Largest amount</string>
+    <string name="transactions_filter_sort_amount_asc">Smallest amount</string>
+    <string name="transactions_filter_select_all">Select all</string>
+    <string name="transactions_filter_clear_selection">Clear selection</string>
+    <string name="transactions_active_filters">Filtering: %1$s</string>
+    <string name="transactions_clear_active_filters">Clear filters</string>
+    <string name="transactions_filter_list_separator">", "</string>
+    <string name="transactions_filter_categories_count">%1$d categories</string>
+    <string name="transactions_filter_sources_count">%1$d sources</string>
+    <string name="transactions_filter_amount_from">From %1$s</string>
+    <string name="transactions_filter_amount_to">To %1$s</string>
+    <string name="transactions_filter_amount_range">%1$s – %2$s</string>
+    <string name="transactions_filter_person">Person: %1$s</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_apply">Apply</string>
+</resources>

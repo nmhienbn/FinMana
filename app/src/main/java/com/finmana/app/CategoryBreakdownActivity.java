@@ -19,10 +19,13 @@ import androidx.lifecycle.ViewModelProvider;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.PeriodRange;
+import com.finmana.app.data.TransactionQuery;
+import com.finmana.app.data.TransactionType;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -169,8 +172,17 @@ public class CategoryBreakdownActivity extends AppCompatActivity {
             progress.setMax(100);
             progress.setProgressCompat(percent, false);
             progress.setVisibility(View.VISIBLE);
+            row.setOnClickListener(v -> openTransactions(entry.getKey(), income));
             categoriesContainer.addView(row);
         }
+    }
+
+    private void openTransactions(String category, boolean income) {
+        TransactionQuery query = TransactionQuery.forEpochRange(rangeStart, rangeEndExclusive,
+            ZoneId.systemDefault()).withCategory(category).withType(income
+                ? TransactionType.INCOME : TransactionType.EXPENSE);
+        startActivity(MainActivity.transactionsIntent(this, query));
+        finish();
     }
 
     @Override

@@ -21,6 +21,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.BundleCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -32,6 +33,8 @@ import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.PeriodRange;
 import com.finmana.app.data.SplitSupport;
+import com.finmana.app.data.TransactionFilter;
+import com.finmana.app.data.TransactionQuery;
 import com.finmana.app.data.TransactionSearch;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.button.MaterialButton;
@@ -76,12 +79,17 @@ public class TransactionsFragment extends Fragment {
     private MaterialButton buttonEmptyAction;
     private ImageButton btnPreviousPeriod;
     private ImageButton btnNextPeriod;
+    private View advancedFilterBadge;
+    private View layoutActiveFilters;
+    private TextView textActiveFilters;
     private ChipGroup chipGroupFilter;
     private Chip chipAll;
     private Chip chipUncategorized;
+    private Chip chipNeedsReview;
     private String pendingFilter;
-    private PeriodRange.Period pendingPeriod;
-    private LocalDate pendingAnchor;
+    private TransactionQuery pendingQuery;
+    private TransactionFilter.Criteria advancedCriteria = TransactionFilter.Criteria.DEFAULT;
+    private List<String> knownCategories = new ArrayList<>();
     private List<MoneyTransaction> allTransactions = new ArrayList<>();
     private int filterType = FILTER_ALL;
     private String filterCategoryName;
@@ -104,7 +112,11 @@ public class TransactionsFragment extends Fragment {
     private static final String STATE_TIME_MODE = "transactions_time_mode";
     private static final String STATE_CUSTOM_START = "transactions_custom_start";
     private static final String STATE_CUSTOM_END = "transactions_custom_end";
+    private static final String STATE_ADVANCED_CRITERIA = "transactions_advanced_criteria";
+    private static final String STATE_QUICK_FILTER = "transactions_quick_filter";
+    private static final String STATE_QUICK_CATEGORY = "transactions_quick_category";
     private static final String PERIOD_PICKER_REQUEST = "transactions_period_picker";
+    private static final String FILTER_SHEET_REQUEST = "transactions_filter_sheet";
 
     @Nullable
     @Override
@@ -131,9 +143,14 @@ public class TransactionsFragment extends Fragment {
         textEmptyDescription = view.findViewById(R.id.textEmptyDescription);
         buttonEmptyAction = view.findViewById(R.id.buttonEmptyAction);
         chipGroupFilter = view.findViewById(R.id.chipGroupFilter);
+        advancedFilterBadge = view.findViewById(R.id.advancedFilterBadge);
+        layoutActiveFilters = view.findViewById(R.id.layoutActiveFilters);
+        textActiveFilters = view.findViewById(R.id.textActiveFilters);
         fabAddTransaction = view.findViewById(R.id.fabAddTransaction);
         fabAddTransaction.setOnClickListener(v -> openManualEntry());
         view.findViewById(R.id.buttonSearchTransaction).setOnClickListener(v -> toggleSearch(view));
+        view.findViewById(R.id.buttonFilterSort).setOnClickListener(v -> showAdvancedFilterSheet());
+        view.findViewById(R.id.buttonClearActiveFilters).setOnClickListener(v -> clearAdvancedFilters());
         view.findViewById(R.id.buttonTransactionMenu).setOnClickListener(this::showOverflowMenu);
         buttonEmptyAction.setOnClickListener(v -> {
             if (allTransactions.isEmpty()) openManualEntry();
@@ -143,6 +160,14 @@ public class TransactionsFragment extends Fragment {
         restorePeriodState(savedInstanceState);
         setupPeriodSelector(view);
         setupFilterChips();
+        getChildFragmentManager().setFragmentResultListener(FILTER_SHEET_REQUEST,
+            getViewLifecycleOwner(), (key, result) -> {
+                TransactionFilter.Criteria selected = BundleCompat.getSerializable(result,
+                    TransactionFilterSheet.RESULT_CRITERIA, TransactionFilter.Criteria.class);
+                if (selected == null) return;
+                advancedCriteria = selected;
+                applyFilters();
+            });
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new TransactionAdapter(tx -> EditTransactionBottomSheet.newInstance(tx)
             .show(getChildFragmentManager(), "edit_transaction"), part -> {
@@ -187,8 +212,12 @@ public class TransactionsFragment extends Fragment {
                 applyFilters();
             }
         });
+        updateAdvancedFilterIndicator();
         if ("missing_note".equals(pendingFilter) || "uncategorized".equals(pendingFilter)) {
-            showUncategorizedFilter(pendingPeriod, pendingAnchor);
+            if (pendingQuery == null) showUncategorizedFilter();
+            else showUncategorizedFilter(pendingQuery);
+        } else if (pendingQuery != null) {
+            showQuery(pendingQuery);
         }
     }
 
@@ -212,6 +241,11 @@ public class TransactionsFragment extends Fragment {
         if (timeMode == TIME_CUSTOM && (customStart == null || customEnd == null)) {
             timeMode = TIME_PERIOD;
         }
+        TransactionFilter.Criteria restoredCriteria = BundleCompat.getSerializable(state,
+            STATE_ADVANCED_CRITERIA, TransactionFilter.Criteria.class);
+        if (restoredCriteria != null) advancedCriteria = restoredCriteria;
+        filterType = state.getInt(STATE_QUICK_FILTER, FILTER_ALL);
+        filterCategoryName = state.getString(STATE_QUICK_CATEGORY);
     }
 
     private void setupPeriodSelector(View view) {
@@ -344,6 +378,38 @@ public class TransactionsFragment extends Fragment {
         menu.show();
     }
 
+    private void showAdvancedFilterSheet() {
+        TransactionFilterSheet.newInstance(FILTER_SHEET_REQUEST, advancedCriteria,
+            availableCategories(), availableSources())
+            .show(getChildFragmentManager(), "transactions_filter_sheet");
+    }
+
+    private List<String> availableCategories() {
+        Set<String> result = new LinkedHashSet<>(knownCategories);
+        for (MoneyTransaction transaction : allTransactions) {
+            if (transaction == null || transaction.deleted
+                    || MoneyTransaction.SPLIT_CATEGORY.equals(transaction.category)) continue;
+            String category = transaction.category == null ? "" : transaction.category.trim();
+            if (!category.isEmpty()) result.add(category);
+        }
+        return new ArrayList<>(result);
+    }
+
+    private List<String> availableSources() {
+        Set<String> result = new LinkedHashSet<>();
+        for (MoneyTransaction transaction : allTransactions) {
+            if (transaction == null || transaction.deleted || transaction.sourceName == null) continue;
+            String source = transaction.sourceName.trim();
+            if (!source.isEmpty()) result.add(source);
+        }
+        return new ArrayList<>(result);
+    }
+
+    private void clearAdvancedFilters() {
+        advancedCriteria = TransactionFilter.Criteria.DEFAULT;
+        applyFilters();
+    }
+
     private void attachSwipeDelete(View root) {
         new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0,
             ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
@@ -418,25 +484,57 @@ public class TransactionsFragment extends Fragment {
         icon.draw(canvas);
     }
 
-    public void showUncategorizedFilter(PeriodRange.Period period, @Nullable LocalDate anchor) {
-        pendingFilter = "uncategorized";
-        pendingPeriod = period;
-        pendingAnchor = anchor;
-        if (getView() == null || textPeriodLabel == null) return;
-        if (period == null) {
-            timeMode = TIME_ALL;
-        } else {
-            selectedPeriod = period;
-            selectedAnchor = anchor == null ? LocalDate.now() : anchor;
-            timeMode = TIME_PERIOD;
+    /** Opens an externally supplied period/filter query, replacing earlier advanced filters. */
+    public void showQuery(@NonNull TransactionQuery query) {
+        pendingQuery = query;
+        pendingFilter = null;
+        if (getView() == null || textPeriodLabel == null || chipAll == null) return;
+        applyQueryPeriod(query);
+        if (editSearch.getText() != null && editSearch.getText().length() > 0) {
+            editSearch.setText("");
         }
+        filterType = FILTER_ALL;
+        filterCategoryName = null;
+        selectChip(chipAll);
+        advancedCriteria = new TransactionFilter.Builder()
+            .withType(query.type)
+            .withCategories(query.category == null ? null
+                : java.util.Collections.singletonList(query.category))
+            .withDebtPerson(query.debtPerson)
+            .build();
+        pendingQuery = null;
+        updatePeriodLabel();
+        applyFilters();
+    }
+
+    /** Opens the same quick filter as the dashboard's missing-notes card, retaining its range. */
+    public void showUncategorizedFilter(@NonNull TransactionQuery query) {
+        pendingQuery = query;
+        pendingFilter = "uncategorized";
+        if (getView() == null || textPeriodLabel == null || chipUncategorized == null) return;
+        applyQueryPeriod(query);
+        advancedCriteria = advancedCriteria.clearFilters();
         updatePeriodLabel();
         showUncategorizedFilter();
-        pendingPeriod = null;
-        pendingAnchor = null;
+    }
+
+    private void applyQueryPeriod(@NonNull TransactionQuery query) {
+        if (query.periodMode == TransactionQuery.PeriodMode.PERIOD && query.period != null) {
+            selectedPeriod = query.period;
+            selectedAnchor = query.anchor == null ? LocalDate.now() : query.anchor;
+            timeMode = TIME_PERIOD;
+        } else if (query.periodMode == TransactionQuery.PeriodMode.CUSTOM
+                && query.customStart != null && query.customEnd != null) {
+            customStart = query.customStart;
+            customEnd = query.customEnd;
+            timeMode = TIME_CUSTOM;
+        } else {
+            timeMode = TIME_ALL;
+        }
     }
 
     public void showUncategorizedFilter() {
+        pendingQuery = null;
         pendingFilter = "uncategorized";
         if (getView() == null || chipGroupFilter == null || chipUncategorized == null) return;
         if (editSearch.getText() != null && editSearch.getText().length() > 0) {
@@ -460,6 +558,7 @@ public class TransactionsFragment extends Fragment {
         selectChip(chipAll);
         filterType = FILTER_ALL;
         filterCategoryName = null;
+        advancedCriteria = TransactionFilter.Criteria.DEFAULT;
         timeMode = TIME_ALL;
         updatePeriodLabel();
         applyFilters();
@@ -473,7 +572,7 @@ public class TransactionsFragment extends Fragment {
             getString(R.string.category_uncategorized), this::showUncategorizedFilter);
         chipGroupFilter.addView(chipUncategorized);
 
-        Chip chipNeedsReview = createFilterChip(getString(R.string.transactions_filter_needs_review), () -> {
+        chipNeedsReview = createFilterChip(getString(R.string.transactions_filter_needs_review), () -> {
             filterType = FILTER_NEEDS_REVIEW;
             filterCategoryName = null;
             applyFilters();
@@ -489,6 +588,7 @@ public class TransactionsFragment extends Fragment {
                     actualCategories.add(category.name);
                 }
             }
+            knownCategories = new ArrayList<>(actualCategories);
             for (String catName : actualCategories) {
                 Chip chip = createFilterChip(catName, () -> {
                     filterCategoryName = catName;
@@ -497,10 +597,9 @@ public class TransactionsFragment extends Fragment {
                 });
                 chipGroupFilter.addView(chip);
             }
-            if (filterType == FILTER_ALL) selectChip(chipAll);
+            syncQuickFilterChip();
         });
-        filterType = FILTER_ALL;
-        chipAll.setChecked(true);
+        syncQuickFilterChip();
     }
 
     private Chip createFilterChip(String label, Runnable action) {
@@ -513,6 +612,34 @@ public class TransactionsFragment extends Fragment {
             action.run();
         });
         return chip;
+    }
+
+    private void syncQuickFilterChip() {
+        if (chipAll == null) return;
+        Chip selected = chipAll;
+        if (filterType == FILTER_UNCATEGORIZED && chipUncategorized != null) {
+            selected = chipUncategorized;
+        } else if (filterType == FILTER_NEEDS_REVIEW && chipNeedsReview != null) {
+            selected = chipNeedsReview;
+        } else if (filterType == -2 && filterCategoryName != null) {
+            selected = null;
+            for (int i = 0; i < chipGroupFilter.getChildCount(); i++) {
+                Chip candidate = (Chip) chipGroupFilter.getChildAt(i);
+                if (filterCategoryName.equals(candidate.getTag())) {
+                    selected = candidate;
+                    break;
+                }
+            }
+            if (selected == null) {
+                filterType = FILTER_ALL;
+                filterCategoryName = null;
+                selected = chipAll;
+            }
+        } else if (filterType != FILTER_ALL && filterType != -2) {
+            filterType = FILTER_ALL;
+            selected = chipAll;
+        }
+        selectChip(selected);
     }
 
     private long[] currentTimeRange() {
@@ -537,6 +664,8 @@ public class TransactionsFragment extends Fragment {
         final int selectedFilter = filterType;
         final String selectedCategory = filterCategoryName;
         final long[] range = currentTimeRange();
+        final TransactionFilter.Criteria selectedCriteria = advancedCriteria;
+        updateAdvancedFilterIndicator();
         filterExecutor.execute(() -> {
             List<MoneyTransaction> inRange = new ArrayList<>();
             for (MoneyTransaction tx : snapshot) {
@@ -545,7 +674,7 @@ public class TransactionsFragment extends Fragment {
                 }
             }
             Map<String, List<MoneyTransaction>> parts = SplitSupport.partsByParent(inRange);
-            List<MoneyTransaction> topLevel = SplitSupport.topLevel(inRange);
+            List<MoneyTransaction> topLevel = selectedCriteria.apply(inRange);
             List<MoneyTransaction> result = new ArrayList<>();
             long income = 0;
             long expense = 0;
@@ -563,6 +692,10 @@ public class TransactionsFragment extends Fragment {
                 else expense += FinanceCalculator.expenseForReport(tx);
                 if (children != null) {
                     for (MoneyTransaction child : children) {
+                        // Count only the parts the active category/person filter selects.
+                        if (!selectedCriteria.countsPart(child)) continue;
+                        if (selectedFilter == -2 && !SplitSupport.matchesCategory(
+                                child, null, selectedCategory)) continue;
                         if (child.type == TransactionType.INCOME) {
                             income += FinanceCalculator.incomeForReport(child);
                         } else {
@@ -572,7 +705,9 @@ public class TransactionsFragment extends Fragment {
                 }
             }
             FilterResult filtered = new FilterResult(result, parts,
-                SplitSupport.topLevel(snapshot).size(), income, expense);
+                SplitSupport.topLevel(snapshot).size(), income, expense,
+                selectedCriteria.sortOrder == TransactionFilter.SortOrder.NEWEST
+                    || selectedCriteria.sortOrder == TransactionFilter.SortOrder.OLDEST);
             android.app.Activity activity = getActivity();
             if (activity == null) return;
             activity.runOnUiThread(() -> {
@@ -583,7 +718,7 @@ public class TransactionsFragment extends Fragment {
     }
 
     private void renderFilteredTransactions(FilterResult filtered) {
-        adapter.setItems(filtered.items, filtered.parts);
+        adapter.setItems(filtered.items, filtered.parts, filtered.showDateHeaders);
         int count = filtered.items.size();
         int countResource = count == filtered.totalCount ? R.plurals.transaction_count
             : R.plurals.transaction_count_filtered;
@@ -604,6 +739,82 @@ public class TransactionsFragment extends Fragment {
         }
     }
 
+    private void updateAdvancedFilterIndicator() {
+        if (advancedFilterBadge == null || layoutActiveFilters == null || textActiveFilters == null) {
+            return;
+        }
+        boolean active = advancedCriteria.hasActiveFilters()
+            || advancedCriteria.sortOrder != TransactionFilter.SortOrder.NEWEST;
+        advancedFilterBadge.setVisibility(active ? View.VISIBLE : View.GONE);
+        layoutActiveFilters.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (!active) return;
+
+        List<String> descriptions = new ArrayList<>();
+        if (advancedCriteria.type != null) {
+            descriptions.add(getString(advancedCriteria.type == TransactionType.INCOME
+                ? R.string.transaction_income : R.string.transaction_expense));
+        }
+        if (!advancedCriteria.categories.isEmpty()) {
+            if (advancedCriteria.categories.size() <= 2) {
+                for (String category : advancedCriteria.categories) {
+                    descriptions.add(DisplayLabels.category(requireContext(), category));
+                }
+            } else {
+                descriptions.add(getString(R.string.transactions_filter_categories_count,
+                    advancedCriteria.categories.size()));
+            }
+        }
+        if (!advancedCriteria.sources.isEmpty()) {
+            if (advancedCriteria.sources.size() <= 2) {
+                for (String source : advancedCriteria.sources) {
+                    descriptions.add(DisplayLabels.sourceName(requireContext(), source));
+                }
+            } else {
+                descriptions.add(getString(R.string.transactions_filter_sources_count,
+                    advancedCriteria.sources.size()));
+            }
+        }
+        if (advancedCriteria.minimumAmount != null && advancedCriteria.maximumAmount != null) {
+            descriptions.add(getString(R.string.transactions_filter_amount_range,
+                MoneyFormat.format(advancedCriteria.minimumAmount),
+                MoneyFormat.format(advancedCriteria.maximumAmount)));
+        } else if (advancedCriteria.minimumAmount != null) {
+            descriptions.add(getString(R.string.transactions_filter_amount_from,
+                MoneyFormat.format(advancedCriteria.minimumAmount)));
+        } else if (advancedCriteria.maximumAmount != null) {
+            descriptions.add(getString(R.string.transactions_filter_amount_to,
+                MoneyFormat.format(advancedCriteria.maximumAmount)));
+        }
+        for (TransactionFilter.Kind kind : advancedCriteria.kinds) {
+            descriptions.add(getString(DisplayLabels.filterKind(kind)));
+        }
+        if (advancedCriteria.debtPerson != null) {
+            descriptions.add(getString(R.string.transactions_filter_person,
+                advancedCriteria.debtPerson));
+        }
+        switch (advancedCriteria.sortOrder) {
+            case OLDEST:
+                descriptions.add(getString(R.string.transactions_filter_sort_oldest));
+                break;
+            case AMOUNT_DESC:
+                descriptions.add(getString(R.string.transactions_filter_sort_amount_desc));
+                break;
+            case AMOUNT_ASC:
+                descriptions.add(getString(R.string.transactions_filter_sort_amount_asc));
+                break;
+            case NEWEST:
+            default:
+                break;
+        }
+        String separator = getString(R.string.transactions_filter_list_separator);
+        StringBuilder description = new StringBuilder();
+        for (String item : descriptions) {
+            if (description.length() > 0) description.append(separator);
+            description.append(item);
+        }
+        textActiveFilters.setText(getString(R.string.transactions_active_filters, description));
+    }
+
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_PERIOD, selectedPeriod.name());
@@ -611,6 +822,9 @@ public class TransactionsFragment extends Fragment {
         outState.putInt(STATE_TIME_MODE, timeMode);
         if (customStart != null) outState.putLong(STATE_CUSTOM_START, customStart.toEpochDay());
         if (customEnd != null) outState.putLong(STATE_CUSTOM_END, customEnd.toEpochDay());
+        outState.putSerializable(STATE_ADVANCED_CRITERIA, advancedCriteria);
+        outState.putInt(STATE_QUICK_FILTER, filterType);
+        outState.putString(STATE_QUICK_CATEGORY, filterCategoryName);
         super.onSaveInstanceState(outState);
     }
 
@@ -633,14 +847,16 @@ public class TransactionsFragment extends Fragment {
         final int totalCount;
         final long income;
         final long expense;
+        final boolean showDateHeaders;
 
         FilterResult(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
-                     int totalCount, long income, long expense) {
+                     int totalCount, long income, long expense, boolean showDateHeaders) {
             this.items = items;
             this.parts = parts;
             this.totalCount = totalCount;
             this.income = income;
             this.expense = expense;
+            this.showDateHeaders = showDateHeaders;
         }
     }
 
@@ -649,6 +865,7 @@ public class TransactionsFragment extends Fragment {
         private static final int TYPE_TRANSACTION = 1;
         static final int TYPE_PART = 2;
         private List<Row> rows = new ArrayList<>();
+        private boolean showDateHeaders = true;
         private Map<String, List<MoneyTransaction>> partsByParent = new LinkedHashMap<>();
         private final Set<String> expandedParents = new LinkedHashSet<>();
         private final OnItemClickListener listener;
@@ -673,9 +890,29 @@ public class TransactionsFragment extends Fragment {
             this.refreshListener = refreshListener;
         }
 
-        void setItems(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts) {
+        void setItems(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
+                      boolean showDateHeaders) {
             this.partsByParent = parts;
+            this.showDateHeaders = showDateHeaders;
             rows = new ArrayList<>();
+            if (!showDateHeaders) {
+                for (MoneyTransaction transaction : items) {
+                    Row row = new Row();
+                    row.transaction = transaction;
+                    rows.add(row);
+                    List<MoneyTransaction> children = partsByParent.get(transaction.syncId);
+                    if (children != null && expandedParents.contains(transaction.syncId)) {
+                        for (MoneyTransaction part : children) {
+                            Row child = new Row();
+                            child.transaction = part;
+                            child.part = true;
+                            rows.add(child);
+                        }
+                    }
+                }
+                notifyDataSetChanged();
+                return;
+            }
             Map<LocalDate, List<MoneyTransaction>> grouped = new LinkedHashMap<>();
             for (MoneyTransaction transaction : items) {
                 LocalDate day = Instant.ofEpochMilli(transaction.occurredAt)
@@ -724,18 +961,23 @@ public class TransactionsFragment extends Fragment {
         }
 
         boolean isGroupStart(int position) {
-            return position >= 0 && position < rows.size()
-                && (position == 0 || getItemViewType(position - 1) == TYPE_HEADER);
+            if (position < 0 || position >= rows.size()) return false;
+            if (!showDateHeaders) return !rows.get(position).part;
+            return position == 0 || getItemViewType(position - 1) == TYPE_HEADER;
         }
 
         boolean isGroupEnd(int position) {
-            return position >= 0 && position < rows.size()
-                && (position == rows.size() - 1 || getItemViewType(position + 1) == TYPE_HEADER);
+            if (position < 0 || position >= rows.size()) return false;
+            if (!showDateHeaders) {
+                return position == rows.size() - 1 || !rows.get(position + 1).part;
+            }
+            return position == rows.size() - 1 || getItemViewType(position + 1) == TYPE_HEADER;
         }
 
         private boolean hasDivider(int position) {
-            return position >= 0 && position < rows.size() - 1
-                && getItemViewType(position) != TYPE_HEADER
+            if (position < 0 || position >= rows.size() - 1) return false;
+            if (!showDateHeaders) return rows.get(position + 1).part;
+            return getItemViewType(position) != TYPE_HEADER
                 && getItemViewType(position + 1) != TYPE_HEADER;
         }
 
@@ -788,7 +1030,8 @@ public class TransactionsFragment extends Fragment {
                 return;
             }
             MoneyTransaction tx = row.transaction;
-            applyGroupShape(holder.itemView, isGroupStart(position), isGroupEnd(position));
+            applyGroupShape(holder.itemView, isGroupStart(position), isGroupEnd(position),
+                showDateHeaders);
             if (row.part) {
                 TextView category = holder.itemView.findViewById(R.id.textPartCategory);
                 TextView note = holder.itemView.findViewById(R.id.textPartNote);
@@ -822,9 +1065,20 @@ public class TransactionsFragment extends Fragment {
             }
         }
 
-        private static void applyGroupShape(View view, boolean start, boolean end) {
+        private static void applyGroupShape(View view, boolean start, boolean end,
+                                            boolean showDateHeaders) {
             if (!(view instanceof MaterialCardView)) return;
             MaterialCardView card = (MaterialCardView) view;
+            if (card.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams params =
+                    (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+                int bottomMargin = !showDateHeaders && end
+                    ? Math.round(8 * card.getResources().getDisplayMetrics().density) : 0;
+                if (params.bottomMargin != bottomMargin) {
+                    params.bottomMargin = bottomMargin;
+                    card.setLayoutParams(params);
+                }
+            }
             float radius = card.getResources().getDimension(R.dimen.card_corner_radius);
             card.setShapeAppearanceModel(card.getShapeAppearanceModel().toBuilder()
                 .setTopLeftCornerSize(start ? radius : 0f)

@@ -20,6 +20,8 @@ import com.finmana.app.data.Budget;
 import com.finmana.app.data.Category;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.PeriodRange;
+import com.finmana.app.data.TransactionQuery;
 import com.finmana.app.data.TransactionType;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -148,6 +150,17 @@ public class BudgetFragment extends Fragment {
             LinearProgressIndicator progress = item.findViewById(R.id.progressBudget);
             progress.setIndicatorColor(color);
             progress.setProgressCompat(Math.min(100, Math.max(0, percent)), false);
+            item.setOnClickListener(v -> {
+                TransactionQuery query = TransactionQuery
+                    .forPeriod(PeriodRange.Period.MONTH, now.toLocalDate())
+                    .withCategory(budget.category).withType(TransactionType.EXPENSE);
+                if (requireActivity() instanceof MainActivity) {
+                    ((MainActivity) requireActivity()).openTransactions(query);
+                } else {
+                    startActivity(MainActivity.transactionsIntent(requireContext(), query));
+                    requireActivity().finish();
+                }
+            });
             item.findViewById(R.id.buttonEditBudget).setOnClickListener(v -> showBudgetDialog(budget));
             item.findViewById(R.id.buttonDeleteBudget).setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(requireContext())

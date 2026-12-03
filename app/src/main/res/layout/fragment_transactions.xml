@@ -38,6 +38,33 @@
                 android:src="@drawable/ic_search"
                 app:tint="?attr/colorControlNormal" />
 
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp">
+
+                <ImageButton
+                    android:id="@+id/buttonFilterSort"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/transactions_filter_sort_description"
+                    android:src="@drawable/ic_filter"
+                    app:tint="?attr/colorControlNormal" />
+
+                <View
+                    android:id="@+id/advancedFilterBadge"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="7dp"
+                    android:layout_marginEnd="7dp"
+                    android:background="@drawable/bg_period_nav_circle"
+                    android:backgroundTint="?attr/colorPrimary"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+            </FrameLayout>
+
             <ImageButton
                 android:id="@+id/buttonTransactionMenu"
                 style="?attr/borderlessButtonStyle"
@@ -148,6 +175,37 @@
                 app:singleSelection="true"
                 app:selectionRequired="true" />
         </HorizontalScrollView>
+
+        <LinearLayout
+            android:id="@+id/layoutActiveFilters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/textActiveFilters"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.FinMana.BodySmall"
+                android:textColor="?attr/colorPrimary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonClearActiveFilters"
+                style="@style/Widget.FinMana.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/transactions_clear_active_filters"
+                app:icon="@drawable/ic_close"
+                app:iconGravity="textStart"
+                app:iconSize="16dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textFilterSummary"

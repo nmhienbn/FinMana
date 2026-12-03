@@ -1,6 +1,7 @@
 package com.finmana.app;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -10,8 +11,10 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.BundleCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -19,11 +22,9 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.finmana.app.data.PeriodRange;
+import com.finmana.app.data.TransactionQuery;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
-import java.time.LocalDate;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG_DASHBOARD = "tab_dashboard";
@@ -31,6 +32,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG_BUDGET = "tab_budget";
     private static final String TAG_SETTINGS = "tab_settings";
     private static final String STATE_SELECTED_TAB = "selected_tab";
+    private static final String EXTRA_TRANSACTION_QUERY = "transaction_query";
 
     private DashboardFragment dashboardFragment;
     private TransactionsFragment transactionsFragment;
@@ -124,6 +126,19 @@ public class MainActivity extends AppCompatActivity {
             .commit();
     }
 
+    @NonNull
+    public static Intent transactionsIntent(@NonNull Context context,
+                                            @NonNull TransactionQuery query) {
+        return new Intent(context, MainActivity.class)
+            .putExtra(EXTRA_TRANSACTION_QUERY, query)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    public void openTransactions(@NonNull TransactionQuery query) {
+        transactionsFragment.showQuery(query);
+        openTransactions();
+    }
+
     public void openTransactions() {
         if (bottomNavigation.getSelectedItemId() == R.id.nav_transactions) {
             showTab(R.id.nav_transactions);
@@ -133,16 +148,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openUncategorizedTransactions() {
-        openUncategorizedTransactions(null, null);
+        openUncategorizedTransactions(TransactionQuery.allTime());
     }
 
-    public void openUncategorizedTransactions(PeriodRange.Period period, LocalDate anchor) {
-        transactionsFragment.showUncategorizedFilter(period, anchor);
-        if (bottomNavigation.getSelectedItemId() == R.id.nav_transactions) {
-            showTab(R.id.nav_transactions);
-        } else {
-            bottomNavigation.setSelectedItemId(R.id.nav_transactions);
-        }
+    public void openUncategorizedTransactions(@NonNull TransactionQuery query) {
+        transactionsFragment.showUncategorizedFilter(query);
+        openTransactions();
     }
 
     @Override
@@ -160,19 +171,33 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleNavigationIntent(Intent intent) {
         if (intent == null) return;
-        String tab = intent.getStringExtra("open_tab");
-        if ("budget".equals(tab)) {
-            bottomNavigation.setSelectedItemId(R.id.nav_budget);
-        } else if ("transactions".equals(tab)) {
-            String filter = intent.getStringExtra("filter");
-            if ("missing_note".equals(filter) || "uncategorized".equals(filter)) {
-                openUncategorizedTransactions();
-            } else {
-                bottomNavigation.setSelectedItemId(R.id.nav_transactions);
+        TransactionQuery query = null;
+        try {
+            // MainActivity is exported: a malformed extra from another app must not crash us.
+            query = intent.getExtras() == null ? null
+                : BundleCompat.getSerializable(intent.getExtras(), EXTRA_TRANSACTION_QUERY,
+                    TransactionQuery.class);
+        } catch (RuntimeException ignored) {
+            query = null;
+        }
+        if (query != null) {
+            openTransactions(query);
+        } else {
+            String tab = intent.getStringExtra("open_tab");
+            if ("budget".equals(tab)) {
+                bottomNavigation.setSelectedItemId(R.id.nav_budget);
+            } else if ("transactions".equals(tab)) {
+                String filter = intent.getStringExtra("filter");
+                if ("missing_note".equals(filter) || "uncategorized".equals(filter)) {
+                    openUncategorizedTransactions();
+                } else {
+                    bottomNavigation.setSelectedItemId(R.id.nav_transactions);
+                }
             }
         }
         intent.removeExtra("open_tab");
         intent.removeExtra("filter");
+        intent.removeExtra(EXTRA_TRANSACTION_QUERY);
     }
 
     private void requestNotificationPermission() {

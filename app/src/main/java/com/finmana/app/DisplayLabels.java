@@ -3,8 +3,10 @@ package com.finmana.app;
 import android.content.Context;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.TransactionFilter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,5 +115,19 @@ public final class DisplayLabels {
     public static String sourceName(Context context, @Nullable String sourceName) {
         return "Thủ công".equals(sourceName)
             ? context.getString(R.string.source_manual) : sourceName;
+    }
+
+    @StringRes
+    public static int filterKind(TransactionFilter.Kind kind) {
+        switch (kind) {
+            case BILL_OR_ADVANCE: return R.string.tx_kind_bill_title;
+            case RECEIVABLE_LOAN: return R.string.tx_kind_loan_title;
+            case REPAYMENT: return R.string.tx_kind_repayment_title;
+            case REPAYMENT_RECEIVED: return R.string.tx_kind_receive_repayment_title;
+            case INTERNAL_TRANSFER: return R.string.tx_kind_purpose_internal_transfer;
+            case INCOME: return R.string.tx_kind_income_title;
+            case EXPENSE:
+            default: return R.string.tx_kind_personal_expense_title;
+        }
     }
 }

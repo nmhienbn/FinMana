@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transactions_filter_sort_description">Lọc và sắp xếp giao dịch</string>
+    <string name="transactions_filter_sheet_title">Lọc &amp; sắp xếp</string>
+    <string name="transactions_filter_type_label">Loại</string>
+    <string name="transactions_filter_sources_label">Nguồn</string>
+    <string name="transactions_filter_amount_range_label">Khoảng số tiền</string>
+    <string name="transactions_filter_amount_from_hint">Từ</string>
+    <string name="transactions_filter_amount_to_hint">Đến</string>
+    <string name="transactions_filter_sort_label">Sắp xếp</string>
+    <string name="transactions_filter_sort_newest">Mới nhất</string>
+    <string name="transactions_filter_sort_oldest">Cũ nhất</string>
+    <string name="transactions_filter_sort_amount_desc">Số tiền lớn nhất</string>
+    <string name="transactions_filter_sort_amount_asc">Số tiền nhỏ nhất</string>
+    <string name="transactions_filter_select_all">Chọn tất cả</string>
+    <string name="transactions_filter_clear_selection">Bỏ chọn</string>
+    <string name="transactions_active_filters">Đang lọc: %1$s</string>
+    <string name="transactions_clear_active_filters">Xoá lọc</string>
+    <string name="transactions_filter_list_separator">", "</string>
+    <string name="transactions_filter_categories_count">%1$d danh mục</string>
+    <string name="transactions_filter_sources_count">%1$d nguồn</string>
+    <string name="transactions_filter_amount_from">Từ %1$s</string>
+    <string name="transactions_filter_amount_to">Đến %1$s</string>
+    <string name="transactions_filter_amount_range">%1$s – %2$s</string>
+    <string name="transactions_filter_person">Người: %1$s</string>
+    <string name="action_reset">Đặt lại</string>
+    <string name="action_apply">Áp dụng</string>
+</resources>

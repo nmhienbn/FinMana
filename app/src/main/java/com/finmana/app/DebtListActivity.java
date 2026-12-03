@@ -22,6 +22,7 @@ import com.finmana.app.data.Category;
 import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.RepaymentAllocator;
+import com.finmana.app.data.TransactionQuery;
 import com.finmana.app.data.TransactionType;
 import com.finmana.app.data.v2.DebtEntity;
 import com.finmana.app.data.v2.DebtPaymentEntity;
@@ -206,6 +207,12 @@ public class DebtListActivity extends AppCompatActivity {
             ? R.string.tx_kind_person_loans_summary : R.string.debt_person_summary;
         summary.setText(getString(summaryResource, amountSummary,
             group.debts.size(), formatDate(group.oldestOccurredAt)));
+
+        row.findViewById(R.id.layoutDebtPersonIdentity).setOnClickListener(v -> {
+            TransactionQuery query = TransactionQuery.allTime().withDebtPerson(group.displayName);
+            startActivity(MainActivity.transactionsIntent(this, query));
+            finish();
+        });
 
         boolean expanded = expandedPeople.contains(group.key);
         details.setVisibility(expanded ? View.VISIBLE : View.GONE);
