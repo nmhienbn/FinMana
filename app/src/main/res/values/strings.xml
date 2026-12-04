@@ -239,6 +239,7 @@
     <string name="transactions_no_matches_title">Chưa có giao dịch phù hợp</string>
     <string name="transactions_no_matches_description">Thử thay đổi từ khóa hoặc bộ lọc</string>
     <string name="transactions_filter_summary">%1$d giao dịch · Thu %2$s · Chi %3$s</string>
+    <string name="filtered_transactions_open_in_tab">Mở trong tab Giao dịch</string>
 
     <!-- ==================== settings_ui ==================== -->
 <!-- Settings and account -->

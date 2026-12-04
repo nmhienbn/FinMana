@@ -210,8 +210,8 @@ public class DebtListActivity extends AppCompatActivity {
 
         row.findViewById(R.id.layoutDebtPersonIdentity).setOnClickListener(v -> {
             TransactionQuery query = TransactionQuery.allTime().withDebtPerson(group.displayName);
-            startActivity(MainActivity.transactionsIntent(this, query));
-            finish();
+            FilteredTransactionsSheet.newInstance(query, group.displayName)
+                .show(getSupportFragmentManager(), "filtered_transactions");
         });
 
         boolean expanded = expandedPeople.contains(group.key);

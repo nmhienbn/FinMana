@@ -181,8 +181,8 @@ public class CategoryBreakdownActivity extends AppCompatActivity {
         TransactionQuery query = TransactionQuery.forEpochRange(rangeStart, rangeEndExclusive,
             ZoneId.systemDefault()).withCategory(category).withType(income
                 ? TransactionType.INCOME : TransactionType.EXPENSE);
-        startActivity(MainActivity.transactionsIntent(this, query));
-        finish();
+        FilteredTransactionsSheet.newInstance(query, DisplayLabels.category(this, category))
+            .show(getSupportFragmentManager(), "filtered_transactions");
     }
 
     @Override

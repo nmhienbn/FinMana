@@ -131,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
                                             @NonNull TransactionQuery query) {
         return new Intent(context, MainActivity.class)
             .putExtra(EXTRA_TRANSACTION_QUERY, query)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
     public void openTransactions(@NonNull TransactionQuery query) {

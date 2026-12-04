@@ -239,6 +239,7 @@
     <string name="transactions_no_matches_title">No matching transactions</string>
     <string name="transactions_no_matches_description">Try a different search or filter</string>
     <string name="transactions_filter_summary">%1$d transactions · Income %2$s · Expenses %3$s</string>
+    <string name="filtered_transactions_open_in_tab">Open in Transactions tab</string>
 
     <!-- ==================== settings_ui ==================== -->
 <!-- Settings and account -->

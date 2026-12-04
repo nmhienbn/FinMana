@@ -154,12 +154,9 @@ public class BudgetFragment extends Fragment {
                 TransactionQuery query = TransactionQuery
                     .forPeriod(PeriodRange.Period.MONTH, now.toLocalDate())
                     .withCategory(budget.category).withType(TransactionType.EXPENSE);
-                if (requireActivity() instanceof MainActivity) {
-                    ((MainActivity) requireActivity()).openTransactions(query);
-                } else {
-                    startActivity(MainActivity.transactionsIntent(requireContext(), query));
-                    requireActivity().finish();
-                }
+                FilteredTransactionsSheet.newInstance(query,
+                    DisplayLabels.category(requireContext(), budget.category))
+                    .show(getChildFragmentManager(), "filtered_transactions");
             });
             item.findViewById(R.id.buttonEditBudget).setOnClickListener(v -> showBudgetDialog(budget));
             item.findViewById(R.id.buttonDeleteBudget).setOnClickListener(v ->

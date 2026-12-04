@@ -484,7 +484,9 @@ public class DashboardFragment extends Fragment {
                 TransactionQuery query = currentTransactionQuery()
                     .withCategory(entry.getKey())
                     .withType(TransactionType.EXPENSE);
-                ((MainActivity) requireActivity()).openTransactions(query);
+                FilteredTransactionsSheet.newInstance(query,
+                    DisplayLabels.category(requireContext(), entry.getKey()))
+                    .show(getChildFragmentManager(), "filtered_transactions");
             });
             layoutTopCategories.addView(itemView);
         }
