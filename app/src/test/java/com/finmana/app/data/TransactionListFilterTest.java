@@ -30,6 +30,8 @@ public class TransactionListFilterTest {
         assertEquals("parent", result.items.get(0).syncId);
         assertEquals(0, result.income);
         assertEquals(40_000, result.expense);
+        // Day headers sum this per-row amount, so they also show only the matching part.
+        assertEquals(Long.valueOf(-40_000), result.countedNet.get("parent"));
     }
 
     private static MoneyTransaction part(String id, MoneyTransaction parent, long amount) {

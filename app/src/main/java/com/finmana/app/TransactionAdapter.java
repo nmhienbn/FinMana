@@ -58,6 +58,15 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
 
     void setItems(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
                   boolean showDateHeaders) {
+        setItems(items, parts, showDateHeaders, null);
+    }
+
+    /**
+     * @param countedNet when given, day headers sum these per-row amounts, so a filtered list's
+     *                   headers count only the split parts the filter selected.
+     */
+    void setItems(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
+                  boolean showDateHeaders, @androidx.annotation.Nullable Map<String, Long> countedNet) {
         this.partsByParent = parts;
         this.showDateHeaders = showDateHeaders;
         rows = new ArrayList<>();
@@ -88,6 +97,11 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
         for (Map.Entry<LocalDate, List<MoneyTransaction>> entry : grouped.entrySet()) {
             long net = 0;
             for (MoneyTransaction transaction : entry.getValue()) {
+                Long counted = countedNet == null ? null : countedNet.get(transaction.syncId);
+                if (counted != null) {
+                    net += counted;
+                    continue;
+                }
                 if (transaction.type == TransactionType.INCOME) {
                     net += FinanceCalculator.incomeForReport(transaction);
                 } else {

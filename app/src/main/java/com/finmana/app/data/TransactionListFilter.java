@@ -24,9 +24,13 @@ public final class TransactionListFilter {
         public final long income;
         public final long expense;
         public final boolean showDateHeaders;
+        /** Signed amount each listed row contributes to the totals (only matching split parts). */
+        public final Map<String, Long> countedNet;
 
         Result(List<MoneyTransaction> items, Map<String, List<MoneyTransaction>> parts,
-               int totalCount, long income, long expense, boolean showDateHeaders) {
+               int totalCount, long income, long expense, boolean showDateHeaders,
+               Map<String, Long> countedNet) {
+            this.countedNet = countedNet;
             this.items = items;
             this.parts = parts;
             this.totalCount = totalCount;
@@ -52,6 +56,7 @@ public final class TransactionListFilter {
         List<MoneyTransaction> result = new ArrayList<>();
         long income = 0;
         long expense = 0;
+        Map<String, Long> countedNet = new java.util.HashMap<>();
         String query = searchQuery == null ? "" : searchQuery;
         for (MoneyTransaction transaction : topLevel) {
             List<MoneyTransaction> children = parts.get(transaction.syncId);
@@ -63,10 +68,13 @@ public final class TransactionListFilter {
                     && !SplitSupport.matchesCategory(transaction, children, quickCategory)) continue;
             if (!TransactionSearch.matches(transaction, children, query)) continue;
             result.add(transaction);
+            long rowNet;
             if (transaction.type == TransactionType.INCOME) {
-                income += FinanceCalculator.incomeForReport(transaction);
+                rowNet = FinanceCalculator.incomeForReport(transaction);
+                income += rowNet;
             } else {
-                expense += FinanceCalculator.expenseForReport(transaction);
+                rowNet = -FinanceCalculator.expenseForReport(transaction);
+                expense -= rowNet;
             }
             if (children != null) {
                 for (MoneyTransaction child : children) {
@@ -75,15 +83,20 @@ public final class TransactionListFilter {
                     if (quickFilter == QuickFilter.CATEGORY && !SplitSupport.matchesCategory(
                             child, null, quickCategory)) continue;
                     if (child.type == TransactionType.INCOME) {
-                        income += FinanceCalculator.incomeForReport(child);
+                        long value = FinanceCalculator.incomeForReport(child);
+                        income += value;
+                        rowNet += value;
                     } else {
-                        expense += FinanceCalculator.expenseForReport(child);
+                        long value = FinanceCalculator.expenseForReport(child);
+                        expense += value;
+                        rowNet -= value;
                     }
                 }
             }
+            if (transaction.syncId != null) countedNet.put(transaction.syncId, rowNet);
         }
         return new Result(result, parts, SplitSupport.topLevel(transactions).size(), income, expense,
             criteria.sortOrder == TransactionFilter.SortOrder.NEWEST
-                || criteria.sortOrder == TransactionFilter.SortOrder.OLDEST);
+                || criteria.sortOrder == TransactionFilter.SortOrder.OLDEST, countedNet);
     }
 }

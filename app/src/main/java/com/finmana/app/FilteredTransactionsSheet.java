@@ -153,7 +153,8 @@ public final class FilteredTransactionsSheet extends BottomSheetDialogFragment {
             if (activity == null) return;
             activity.runOnUiThread(() -> {
                 if (generation != filterGeneration || !isAdded() || getView() == null) return;
-                adapter.setItems(filtered.items, filtered.parts, filtered.showDateHeaders);
+                adapter.setItems(filtered.items, filtered.parts, filtered.showDateHeaders,
+                    filtered.countedNet);
                 summaryText.setText(getString(R.string.transactions_filter_summary,
                     filtered.items.size(), MoneyFormat.format(filtered.income),
                     MoneyFormat.format(filtered.expense)));

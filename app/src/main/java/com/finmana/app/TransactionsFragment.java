@@ -678,7 +678,8 @@ public class TransactionsFragment extends Fragment {
     }
 
     private void renderFilteredTransactions(TransactionListFilter.Result filtered) {
-        adapter.setItems(filtered.items, filtered.parts, filtered.showDateHeaders);
+        adapter.setItems(filtered.items, filtered.parts, filtered.showDateHeaders,
+            filtered.countedNet);
         int count = filtered.items.size();
         int countResource = count == filtered.totalCount ? R.plurals.transaction_count
             : R.plurals.transaction_count_filtered;
