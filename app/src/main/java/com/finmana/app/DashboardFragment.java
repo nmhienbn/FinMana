@@ -398,7 +398,7 @@ public class DashboardFragment extends Fragment {
                 internalTransfer += tx.amount;
             }
             if (hideProxy && isProxy(tx)) continue;
-            if (tx.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(tx);
+            if (tx.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(tx, all);
             else expense += FinanceCalculator.expenseForReport(tx);
         }
         textIncome.setText(getString(R.string.amount_with_sign, "+", MoneyFormat.format(income)));
@@ -413,7 +413,9 @@ public class DashboardFragment extends Fragment {
         long prevNet = 0;
         for (MoneyTransaction tx : prevFiltered) {
             if (hideProxy && isProxy(tx)) continue;
-            if (tx.type == TransactionType.INCOME) prevNet += FinanceCalculator.incomeForReport(tx);
+            if (tx.type == TransactionType.INCOME) {
+                prevNet += FinanceCalculator.incomeForReport(tx, all);
+            }
             else prevNet -= FinanceCalculator.expenseForReport(tx);
         }
         if (prevNet != 0) {
@@ -440,7 +442,7 @@ public class DashboardFragment extends Fragment {
             R.plurals.missing_notes_count, needsCategory, needsCategory));
 
         renderTopCategories(filtered);
-        List<ChartPoint> points = chartPoints(filtered);
+        List<ChartPoint> points = chartPoints(filtered, all);
         chartView.setPoints(points);
         chartView.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);
         textNoChart.setVisibility(points.isEmpty() ? View.VISIBLE : View.GONE);
@@ -667,7 +669,8 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private List<ChartPoint> chartPoints(List<MoneyTransaction> items) {
+    private List<ChartPoint> chartPoints(List<MoneyTransaction> items,
+                                         List<MoneyTransaction> allTransactions) {
         if (items.isEmpty()) return new ArrayList<>();
         ZoneId zone = ZoneId.systemDefault();
         DashboardRange.Bucket bucket = chartBucket(items, zone);
@@ -700,7 +703,9 @@ public class DashboardFragment extends Fragment {
         for (var entry : grouped.entrySet()) {
             long inc = 0, exp = 0;
             for (MoneyTransaction tx : entry.getValue()) {
-                if (tx.type == TransactionType.INCOME) inc += FinanceCalculator.incomeForReport(tx);
+                if (tx.type == TransactionType.INCOME) {
+                    inc += FinanceCalculator.incomeForReport(tx, allTransactions);
+                }
                 else exp += FinanceCalculator.expenseForReport(tx);
             }
             all.add(new ChartPoint(entry.getKey().format(keyFmt), inc, exp));

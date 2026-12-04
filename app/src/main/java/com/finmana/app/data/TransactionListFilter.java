@@ -70,7 +70,7 @@ public final class TransactionListFilter {
             result.add(transaction);
             long rowNet;
             if (transaction.type == TransactionType.INCOME) {
-                rowNet = FinanceCalculator.incomeForReport(transaction);
+                rowNet = FinanceCalculator.incomeForReport(transaction, transactions);
                 income += rowNet;
             } else {
                 rowNet = -FinanceCalculator.expenseForReport(transaction);
@@ -83,7 +83,7 @@ public final class TransactionListFilter {
                     if (quickFilter == QuickFilter.CATEGORY && !SplitSupport.matchesCategory(
                             child, null, quickCategory)) continue;
                     if (child.type == TransactionType.INCOME) {
-                        long value = FinanceCalculator.incomeForReport(child);
+                        long value = FinanceCalculator.incomeForReport(child, transactions);
                         income += value;
                         rowNet += value;
                     } else {

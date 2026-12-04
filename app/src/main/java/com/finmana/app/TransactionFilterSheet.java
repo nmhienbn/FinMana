@@ -39,13 +39,13 @@ public final class TransactionFilterSheet extends BottomSheetDialogFragment {
     private static final int[] KIND_CHIP_IDS = {
         R.id.chipFilterKindExpense, R.id.chipFilterKindBill, R.id.chipFilterKindLoan,
         R.id.chipFilterKindRepayment, R.id.chipFilterKindRepaymentReceived,
-        R.id.chipFilterKindTransfer, R.id.chipFilterKindIncome
+        R.id.chipFilterKindRefund, R.id.chipFilterKindTransfer, R.id.chipFilterKindIncome
     };
     private static final TransactionFilter.Kind[] KIND_VALUES = {
         TransactionFilter.Kind.EXPENSE, TransactionFilter.Kind.BILL_OR_ADVANCE,
         TransactionFilter.Kind.RECEIVABLE_LOAN, TransactionFilter.Kind.REPAYMENT,
-        TransactionFilter.Kind.REPAYMENT_RECEIVED, TransactionFilter.Kind.INTERNAL_TRANSFER,
-        TransactionFilter.Kind.INCOME
+        TransactionFilter.Kind.REPAYMENT_RECEIVED, TransactionFilter.Kind.REFUND,
+        TransactionFilter.Kind.INTERNAL_TRANSFER, TransactionFilter.Kind.INCOME
     };
 
     private String requestKey;

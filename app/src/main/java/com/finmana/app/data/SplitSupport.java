@@ -68,7 +68,7 @@ public final class SplitSupport {
         if (tx == null || tx.deleted || tx.internalTransfer) return false;
         // A loan (expense fully advanced for someone) or a repayment is not spending or
         // earning of the owner, so there is nothing to categorise.
-        if (tx.isRepayment()) return false;
+        if (tx.isRepayment() || tx.isRefund()) return false;
         if (!tx.isSplitParent() && tx.advancedAmount > 0 && tx.advancedAmount >= tx.amount) {
             return false;
         }

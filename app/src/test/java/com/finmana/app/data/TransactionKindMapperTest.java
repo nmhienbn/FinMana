@@ -137,6 +137,39 @@ public class TransactionKindMapperTest {
     }
 
     @Test
+    public void refundRoundTripKeepsPurchaseLinkAndSwitchingKindUnlinksIt() {
+        MoneyTransaction transaction = transaction(TransactionType.INCOME, 150_000);
+        transaction.debtKind = MoneyTransaction.DEBT_KIND_REFUND;
+        transaction.reimbursementForSyncId = "purchase-1";
+        assertEquals(TransactionKind.REFUND, TransactionKindMapper.fromTransaction(transaction));
+        assertFalse(transaction.isRepayment());
+
+        TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
+        fields.category = "Mua sắm";
+        fields.reimbursementForSyncId = " purchase-2 ";
+        TransactionKindMapper.apply(TransactionKind.REFUND, fields, transaction);
+        assertEquals(TransactionKind.REFUND, TransactionKindMapper.fromTransaction(transaction));
+        assertEquals("purchase-2", transaction.reimbursementForSyncId);
+        assertEquals(MoneyTransaction.DEBT_KIND_REFUND, transaction.debtKind);
+        assertFalse(transaction.isRepayment());
+
+        TransactionKindMapper.apply(TransactionKind.ORDINARY, fields, transaction);
+        assertEquals("", transaction.reimbursementForSyncId);
+        assertEquals(MoneyTransaction.DEBT_KIND_NONE, transaction.debtKind);
+    }
+
+    @Test
+    public void refundSelectionOnExpenseBehavesAsOrdinary() {
+        MoneyTransaction transaction = transaction(TransactionType.EXPENSE, 150_000);
+        TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();
+        fields.reimbursementForSyncId = "purchase-1";
+        TransactionKindMapper.apply(TransactionKind.REFUND, fields, transaction);
+        assertEquals(TransactionKind.ORDINARY, TransactionKindMapper.fromTransaction(transaction));
+        assertEquals("", transaction.reimbursementForSyncId);
+        assertEquals(MoneyTransaction.DEBT_KIND_NONE, transaction.debtKind);
+    }
+
+    @Test
     public void internalTransferKeepsOnlyAccountsAndSelectedCategory() {
         MoneyTransaction transaction = transaction(TransactionType.EXPENSE, 800_000);
         TransactionKindMapper.Fields fields = new TransactionKindMapper.Fields();

@@ -37,12 +37,12 @@ public final class DemoDataSeeder {
     /** Called reflectively by FinManaApplication so debug/release have no demo-source dependency. */
     public static void seed(Context context) {
         if (context.getSharedPreferences("demo_seed", Context.MODE_PRIVATE)
-                .getBoolean("complete_v1", false)) return;
+                .getBoolean("complete_v2", false)) return;
         AppDatabase database = AppDatabase.create(context);
         TransactionDao dao = database.transactionDao();
         if (!dao.getActiveList().isEmpty()) {
             context.getSharedPreferences("demo_seed", Context.MODE_PRIVATE)
-                .edit().putBoolean("complete_v1", true).apply();
+                .edit().putBoolean("complete_v2", true).apply();
             return;
         }
         long now = System.currentTimeMillis();
@@ -90,6 +90,24 @@ public final class DemoDataSeeder {
         insert(dao, split);
         part(dao, split, "demo-split-shopping-food", 0, 100_000, "Mua sắm", "Đồ dùng");
         part(dao, split, "demo-split-shopping-travel", 1, 80_000, "Đi lại", "Taxi về nhà");
+
+        MoneyTransaction jacket = base("demo-refund-jacket-purchase", daysAgo(now, 20), 450_000,
+            TransactionType.EXPENSE, 0);
+        jacket.note = "Áo khoác Shop ABC";
+        jacket.category = "Mua sắm";
+        jacket.refundedAmount = 450_000;
+        insert(dao, jacket);
+        refund(dao, "demo-refund-jacket", daysAgo(now, 15), 450_000,
+            "Hoàn tiền Shop ABC", jacket.syncId, 0);
+
+        MoneyTransaction shoes = base("demo-refund-shoes-purchase", daysAgo(now, 12), 800_000,
+            TransactionType.EXPENSE, 1);
+        shoes.note = "Giày chạy";
+        shoes.category = "Mua sắm";
+        shoes.refundedAmount = 300_000;
+        insert(dao, shoes);
+        refund(dao, "demo-refund-shoes", daysAgo(now, 10), 300_000,
+            "Hoàn tiền một phần", shoes.syncId, 1);
 
         // Reviewed incoming repayments; they never count as income.
         repayment(dao, "demo-repayment-minh", daysAgo(now, 15), 50_000,
@@ -143,7 +161,7 @@ public final class DemoDataSeeder {
             database.categoryDao().markSynced(category.name, category.typeStr);
         }
         context.getSharedPreferences("demo_seed", Context.MODE_PRIVATE)
-            .edit().putBoolean("complete_v1", true).apply();
+            .edit().putBoolean("complete_v2", true).apply();
     }
 
     private static void sharedBill(TransactionDao dao, String id, long time, long total,
@@ -175,6 +193,16 @@ public final class DemoDataSeeder {
         part.fingerprint = "split:" + id;
         insert(dao, part);
         return part;
+    }
+
+    private static void refund(TransactionDao dao, String id, long time, long amount,
+                               String note, String target, int bank) {
+        MoneyTransaction tx = base(id, time, amount, TransactionType.INCOME, bank);
+        tx.category = "Khác (thu)";
+        tx.note = note;
+        tx.debtKind = MoneyTransaction.DEBT_KIND_REFUND;
+        tx.reimbursementForSyncId = target;
+        insert(dao, tx);
     }
 
     private static void repayment(TransactionDao dao, String id, long time, long amount,

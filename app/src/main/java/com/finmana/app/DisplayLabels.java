@@ -124,6 +124,7 @@ public final class DisplayLabels {
             case RECEIVABLE_LOAN: return R.string.tx_kind_loan_title;
             case REPAYMENT: return R.string.tx_kind_repayment_title;
             case REPAYMENT_RECEIVED: return R.string.tx_kind_receive_repayment_title;
+            case REFUND: return R.string.tx_kind_refund_title;
             case INTERNAL_TRANSFER: return R.string.tx_kind_purpose_internal_transfer;
             case INCOME: return R.string.tx_kind_income_title;
             case EXPENSE:

@@ -73,6 +73,13 @@ final class TransactionRowBinder {
                 : DisplayLabels.purpose(context, DisplayLabels.PURPOSE_SPLIT);
         } else if (tx.internalTransfer) {
             purposeText = context.getString(R.string.transaction_internal_transfer_short);
+        } else if (tx.isRefund()) {
+            purposeText = context.getString(R.string.transaction_refund_short);
+        } else if (tx.refundedAmount > 0 && tx.refundableAmount() > 0) {
+            purposeText = tx.refundedAmount >= tx.refundableAmount()
+                ? context.getString(R.string.transaction_refunded_full)
+                : context.getString(R.string.transaction_refunded_amount,
+                    MoneyFormat.format(tx.refundedAmount));
         } else if (tx.isReimbursement()) {
             purposeText = context.getString(R.string.transaction_reimbursement_short);
         } else if (tx.isAdvance()) {

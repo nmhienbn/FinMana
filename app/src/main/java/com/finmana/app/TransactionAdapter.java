@@ -33,6 +33,7 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
     private List<Row> rows = new ArrayList<>();
     private boolean showDateHeaders = true;
     private Map<String, List<MoneyTransaction>> partsByParent = new LinkedHashMap<>();
+    private final List<MoneyTransaction> accountingTransactions = new ArrayList<>();
     private final Set<String> expandedParents = new LinkedHashSet<>();
     private final OnItemClickListener listener;
     private final OnItemClickListener partListener;
@@ -69,6 +70,11 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
                   boolean showDateHeaders, @androidx.annotation.Nullable Map<String, Long> countedNet) {
         this.partsByParent = parts;
         this.showDateHeaders = showDateHeaders;
+        accountingTransactions.clear();
+        accountingTransactions.addAll(items);
+        for (List<MoneyTransaction> children : parts.values()) {
+            accountingTransactions.addAll(children);
+        }
         rows = new ArrayList<>();
         if (!showDateHeaders) {
             for (MoneyTransaction transaction : items) {
@@ -103,7 +109,7 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
                     continue;
                 }
                 if (transaction.type == TransactionType.INCOME) {
-                    net += FinanceCalculator.incomeForReport(transaction);
+                    net += FinanceCalculator.incomeForReport(transaction, accountingTransactions);
                 } else {
                     net -= FinanceCalculator.expenseForReport(transaction);
                 }
@@ -111,7 +117,7 @@ class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.VH> {
                 if (children != null) {
                     for (MoneyTransaction part : children) {
                         if (part.type == TransactionType.INCOME) {
-                            net += FinanceCalculator.incomeForReport(part);
+                            net += FinanceCalculator.incomeForReport(part, accountingTransactions);
                         } else {
                             net -= FinanceCalculator.expenseForReport(part);
                         }

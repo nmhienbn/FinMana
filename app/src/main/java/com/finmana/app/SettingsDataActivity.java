@@ -214,6 +214,8 @@ public class SettingsDataActivity extends BaseSettingsActivity {
                     case REPAYMENT:
                         return getString(type == TransactionType.INCOME
                             ? R.string.tx_kind_receive_repayment_title : R.string.tx_kind_repayment_title);
+                    case REFUND:
+                        return getString(R.string.tx_kind_refund_title);
                     case INTERNAL_TRANSFER:
                         return getString(R.string.tx_kind_purpose_internal_transfer);
                     case ORDINARY:

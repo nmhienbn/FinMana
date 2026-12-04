@@ -90,6 +90,10 @@ public class TransactionRepository {
     private ModelV2Snapshot rebuildModelV2Snapshot() {
         // Deleted legacy rows need not be read because LegacyProjector ignores them.
         List<MoneyTransaction> active = transactionDao.getActiveList();
+        for (MoneyTransaction changed : RefundSupport.recompute(active)) {
+            // refundedAmount is local derived data; updating it must not dirty the sync revision.
+            transactionDao.update(changed);
+        }
         ModelV2Snapshot snapshot = LegacyProjector.project(active, modelV2Dao.getAllPeople());
         modelV2Dao.replaceProjection(snapshot);
         if (com.finmana.app.BuildConfig.DEBUG) {

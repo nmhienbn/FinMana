@@ -24,6 +24,8 @@ public class MoneyTransaction implements java.io.Serializable {
     public static final String DEBT_KIND_PAYABLE_LOAN = "PAYABLE_LOAN";
     /** Money lent to someone else; its principal is a receivable, not personal expense. */
     public static final String DEBT_KIND_RECEIVABLE_LOAN = "RECEIVABLE_LOAN";
+    /** A purchase refund linked through reimbursementForSyncId, never a debt repayment. */
+    public static final String DEBT_KIND_REFUND = "refund";
 
     @PrimaryKey(autoGenerate = true)
     public long id;
@@ -54,7 +56,7 @@ public class MoneyTransaction implements java.io.Serializable {
     public long advancedAmount;
     @NonNull
     public String debtParty;
-    /** syncId of the source debt when this row is an incoming or outgoing repayment. */
+    /** syncId of the source debt for a repayment, or source purchase for a refund. */
     @NonNull
     public String reimbursementForSyncId;
     /** Empty for ordinary rows; identifies explicit payable or receivable debt semantics. */
@@ -71,6 +73,8 @@ public class MoneyTransaction implements java.io.Serializable {
     public String parentSyncId;
     /** Total allocated to children; zero means this top-level row is not split. */
     public long splitTotal;
+    /** Derived total of active purchase refunds, capped at refundableAmount(). Not synced. */
+    public long refundedAmount;
     public int splitPosition;
     /** Incremented by every local edit so a stale push cannot mark new content synced. */
     public long localRevision;
@@ -96,6 +100,7 @@ public class MoneyTransaction implements java.io.Serializable {
         this.accountTo = "";
         this.parentSyncId = "";
         this.splitTotal = 0;
+        this.refundedAmount = 0;
         this.splitPosition = 0;
         this.localRevision = 0;
     }
@@ -108,8 +113,12 @@ public class MoneyTransaction implements java.io.Serializable {
         return type == TransactionType.INCOME && !reimbursementForSyncId.isEmpty();
     }
 
+    public boolean isRefund() {
+        return RefundSupport.isRefund(this);
+    }
+
     public boolean isRepayment() {
-        return !reimbursementForSyncId.isEmpty()
+        return !isRefund() && !reimbursementForSyncId.isEmpty()
             && (type == TransactionType.INCOME || type == TransactionType.EXPENSE);
     }
 
@@ -134,11 +143,16 @@ public class MoneyTransaction implements java.io.Serializable {
         return Math.max(0, amount - splitTotal);
     }
 
-    public long personalExpenseAmount() {
-        // An outgoing repayment settles a payable which was counted when it was recorded.
+    /** Expense before derived refunds, also used to cap linked refunds. */
+    public long refundableAmount() {
         // Loan principals and repayments never become personal income/expense.
         return type == TransactionType.EXPENSE && !internalTransfer && !isRepayment()
             && !DEBT_KIND_PAYABLE_LOAN.equals(debtKind)
             ? Math.max(0, amount - advancedAmount - splitTotal) : 0;
+    }
+
+    public long personalExpenseAmount() {
+        // An outgoing repayment settles a payable which was counted when it was recorded.
+        return Math.max(0, refundableAmount() - refundedAmount);
     }
 }

@@ -64,8 +64,9 @@ public final class ModelV2Check {
         for (MoneyTransaction t : active) {
             if (t.occurredAt < from || t.occurredAt >= to) continue;
             period.add(t);
-            if (t.type == TransactionType.INCOME) income += FinanceCalculator.incomeForReport(t);
-            else expense += FinanceCalculator.expenseForReport(t);
+            if (t.type == TransactionType.INCOME) {
+                income += FinanceCalculator.incomeForReport(t, active);
+            } else expense += FinanceCalculator.expenseForReport(t);
         }
         long v2Income = v2.income(from, to);
         long v2Expense = v2.expense(from, to);

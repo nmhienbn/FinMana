@@ -34,6 +34,17 @@ public class AppDatabaseMigrationTest {
     }
 
     @Test
+    public void migration10To11AddsDerivedRefundedAmountColumn() {
+        assertNotNull(AppDatabase.MIGRATION_10_11);
+        assertEquals(10, AppDatabase.MIGRATION_10_11.startVersion);
+        assertEquals(11, AppDatabase.MIGRATION_10_11.endVersion);
+        assertEquals(1, AppDatabase.MIGRATION_10_11_SQL.length);
+        assertEquals("ALTER TABLE transactions ADD COLUMN refundedAmount "
+                + "INTEGER NOT NULL DEFAULT 0",
+            AppDatabase.MIGRATION_10_11_SQL[0]);
+    }
+
+    @Test
     public void migration9To10TargetsV2SchemaVersion() {
         assertNotNull(AppDatabase.MIGRATION_9_10);
         assertEquals(9, AppDatabase.MIGRATION_9_10.startVersion);

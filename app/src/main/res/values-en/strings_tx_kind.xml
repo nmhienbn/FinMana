@@ -13,6 +13,8 @@
     <string name="tx_kind_income_description">Money that belongs to you</string>
     <string name="tx_kind_receive_repayment_title">Repayment received</string>
     <string name="tx_kind_receive_repayment_description">Someone pays you back</string>
+    <string name="tx_kind_refund_title">Refund</string>
+    <string name="tx_kind_refund_description">Money returned for a previous purchase</string>
     <string name="tx_kind_transfer_title">Internal</string>
     <string name="tx_kind_transfer_description">Move money between your accounts</string>
     <string name="tx_kind_amount_owed_hint">They owe</string>
@@ -36,6 +38,20 @@
     <string name="tx_kind_purpose_loan">Money lent</string>
     <string name="tx_kind_purpose_reimbursement">Repayment received</string>
     <string name="tx_kind_purpose_repayment">Repay debt</string>
+    <string name="tx_kind_purpose_refund">Refund</string>
+    <string name="transaction_refund_short">Refund</string>
+    <string name="transaction_refunded_full">100% refunded</string>
+    <string name="transaction_refunded_amount">%1$s refunded</string>
+    <string name="refund_purchase_hint">Refunded purchase</string>
+    <string name="refund_purchase_required">Choose a purchase to link</string>
+    <string name="refund_candidates_hint">Purchases from the 90 days before the refund</string>
+    <string name="refund_option_label">%1$s · %2$s · %3$s</string>
+    <string name="refund_suggestion">This may be a refund for “%1$s” %2$s</string>
+    <string name="refund_apply_suggestion">Attach</string>
+    <string name="refund_details_title">Linked refunds</string>
+    <string name="refund_purchase_detail">Purchase: %1$s · %2$s · %3$s</string>
+    <string name="refund_detail_row">%1$s refunded · %2$s</string>
+    <string name="refund_remaining_detail">%1$s refunded · %2$s expense remaining</string>
     <string name="tx_kind_purpose_internal_transfer">Internal transfer</string>
     <string name="tx_kind_purpose_split">Split transaction</string>
 </resources>

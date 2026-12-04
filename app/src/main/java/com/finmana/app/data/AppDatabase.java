@@ -21,7 +21,7 @@ import com.finmana.app.data.v2.TransactionSplitEntity;
     entities = {MoneyTransaction.class, ParsePattern.class, Category.class, ExcludedApp.class,
         Budget.class, AccountEntity.class, PersonEntity.class, TransactionSplitEntity.class,
         BillEntity.class, DebtEntity.class, DebtPaymentEntity.class},
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -138,6 +138,17 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final String[] MIGRATION_10_11_SQL = {
+        "ALTER TABLE transactions ADD COLUMN refundedAmount INTEGER NOT NULL DEFAULT 0"
+    };
+
+    static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            for (String sql : MIGRATION_10_11_SQL) database.execSQL(sql);
+        }
+    };
+
     public static AppDatabase create(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -147,7 +158,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         AppDatabase.class,
                         "finmana.db"
                     ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-                        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .allowMainThreadQueries()
                     .build();
                 }

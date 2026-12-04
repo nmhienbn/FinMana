@@ -30,6 +30,7 @@ public final class TransactionFilter {
         RECEIVABLE_LOAN,
         REPAYMENT,
         REPAYMENT_RECEIVED,
+        REFUND,
         INTERNAL_TRANSFER,
         INCOME
     }
@@ -107,7 +108,8 @@ public final class TransactionFilter {
         private static boolean repaysPerson(MoneyTransaction transaction,
                                             @Nullable Map<String, MoneyTransaction> bySyncId,
                                             String person) {
-            if (bySyncId == null || transaction.reimbursementForSyncId == null) return false;
+            if (bySyncId == null || !transaction.isRepayment()
+                    || transaction.reimbursementForSyncId == null) return false;
             MoneyTransaction target = bySyncId.get(transaction.reimbursementForSyncId);
             return target != null && DebtNames.matchesCounterparty(target.debtParty, person);
         }
@@ -189,6 +191,9 @@ public final class TransactionFilter {
                     case REPAYMENT_RECEIVED:
                         if (mapped == TransactionKind.REPAYMENT
                                 && transaction.type == TransactionType.INCOME) return true;
+                        break;
+                    case REFUND:
+                        if (mapped == TransactionKind.REFUND) return true;
                         break;
                     case INTERNAL_TRANSFER:
                         if (mapped == TransactionKind.INTERNAL_TRANSFER) return true;

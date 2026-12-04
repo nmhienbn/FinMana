@@ -143,6 +143,31 @@ public class FinanceCalculatorV2Test {
     }
 
     @Test
+    public void purchaseRefundsReduceOriginalMonthAndOnlyOverRefundIsIncome() {
+        MoneyTransaction purchase = tx("refund-purchase", TransactionType.EXPENSE, 300_000,
+            at(2026, 1, 9), "Mua sắm");
+        purchase.refundedAmount = 300_000;
+        MoneyTransaction first = tx("refund-first", TransactionType.INCOME, 200_000,
+            at(2026, 2, 3), "Khác (thu)");
+        first.debtKind = MoneyTransaction.DEBT_KIND_REFUND;
+        first.reimbursementForSyncId = purchase.syncId;
+        MoneyTransaction over = tx("refund-over", TransactionType.INCOME, 150_000,
+            at(2026, 2, 4), "Khác (thu)");
+        over.debtKind = MoneyTransaction.DEBT_KIND_REFUND;
+        over.reimbursementForSyncId = purchase.syncId;
+        List<MoneyTransaction> all = new ArrayList<>(Arrays.asList(purchase, first, over));
+
+        ModelV2Snapshot snapshot = LegacyProjector.project(all, Collections.emptyList());
+        FinanceCalculatorV2 calculator = new FinanceCalculatorV2(all, snapshot);
+        assertEquals(0, calculator.expense(JANUARY, FEBRUARY));
+        assertTrue(calculator.expenseByCategory(JANUARY, FEBRUARY).isEmpty());
+        assertEquals(0, calculator.expense(FEBRUARY, MARCH));
+        assertEquals(50_000, calculator.income(FEBRUARY, MARCH));
+        assertTrue(snapshot.payments.isEmpty());
+        assertTrue(ModelV2Check.compare(all, snapshot, VIETNAM).isEmpty());
+    }
+
+    @Test
     public void projectionIsDeterministicAndIndependentOfLegacyInputOrder() {
         Fixture fixture = realisticFixture();
         ModelV2Snapshot first = LegacyProjector.project(fixture.all, Collections.emptyList());
@@ -213,7 +238,7 @@ public class FinanceCalculatorV2Test {
         long expectedExpense = 0;
         for (MoneyTransaction transaction : legacyPeriod) {
             if (transaction.type == TransactionType.INCOME) {
-                expectedIncome += FinanceCalculator.incomeForReport(transaction);
+                expectedIncome += FinanceCalculator.incomeForReport(transaction, active);
             } else {
                 expectedExpense += FinanceCalculator.expenseForReport(transaction);
             }

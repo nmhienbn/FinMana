@@ -1,5 +1,6 @@
 package com.finmana.app.data.v2;
 
+import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
 import com.finmana.app.data.TransactionType;
 
@@ -16,6 +17,8 @@ import java.util.Set;
 /** Accounting over the v2 projection, with the legacy ledger supplying movement dates/types. */
 public final class FinanceCalculatorV2 {
     private final List<MoneyTransaction> ledger = new ArrayList<>();
+    private final List<MoneyTransaction> allLegacy = new ArrayList<>();
+    private final Map<String, MoneyTransaction> legacyById = new HashMap<>();
     private final ModelV2Snapshot snapshot;
     private final Map<String, List<TransactionSplitEntity>> splitsByTransaction = new HashMap<>();
     private final Map<String, Long> paymentsByTransaction = new HashMap<>();
@@ -29,8 +32,10 @@ public final class FinanceCalculatorV2 {
         if (legacyLedger != null) {
             List<MoneyTransaction> ordered = new ArrayList<>();
             for (MoneyTransaction transaction : legacyLedger) {
-                if (transaction != null && !transaction.deleted
-                        && ledgerIds.contains(text(transaction.syncId))) {
+                if (transaction == null || transaction.deleted) continue;
+                allLegacy.add(transaction);
+                legacyById.put(text(transaction.syncId), transaction);
+                if (ledgerIds.contains(text(transaction.syncId))) {
                     ordered.add(transaction);
                 }
             }
@@ -51,7 +56,9 @@ public final class FinanceCalculatorV2 {
             String transactionId = text(transaction.syncId);
             List<TransactionSplitEntity> parts = splitsByTransaction.get(transactionId);
             if (parts == null || parts.isEmpty()) {
-                total += nonNegative(transaction.amount - linkedPayment(transactionId));
+                total += transaction.isRefund()
+                    ? FinanceCalculator.incomeForReport(transaction, allLegacy)
+                    : nonNegative(transaction.amount - linkedPayment(transactionId));
                 continue;
             }
             long allocated = 0;
@@ -141,7 +148,9 @@ public final class FinanceCalculatorV2 {
     private long personalExpense(String transactionId, String splitId, long amount) {
         long advanced = value(receivablePrincipalByComponent, componentKey(transactionId, splitId));
         String paymentId = splitId == null ? transactionId : splitPaymentId(splitId);
-        return nonNegative(amount - advanced - linkedPayment(paymentId));
+        MoneyTransaction source = legacyById.get(paymentId);
+        long refunded = source == null || amount != source.amount ? 0 : source.refundedAmount;
+        return nonNegative(amount - advanced - linkedPayment(paymentId) - refunded);
     }
 
     /** Phase-1 payments retain the legacy child id, while split syncIds add the sp- prefix. */

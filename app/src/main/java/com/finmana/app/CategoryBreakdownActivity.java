@@ -127,7 +127,7 @@ public class CategoryBreakdownActivity extends AppCompatActivity {
                 }
             }
             Map<String, Long> totals = income
-                ? FinanceCalculator.incomeByCategory(filtered, hideProxy)
+                ? FinanceCalculator.incomeByCategory(filtered, snapshot, hideProxy)
                 : FinanceCalculator.expenseByCategory(filtered, hideProxy);
             List<Map.Entry<String, Long>> sorted = new ArrayList<>(totals.entrySet());
             sorted.sort((first, second) -> {

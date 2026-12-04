@@ -24,6 +24,7 @@ public final class TransactionKindMapper {
             return TransactionKind.RECEIVABLE_LOAN;
         }
         if (transaction.isAdvance()) return TransactionKind.BILL_OR_ADVANCE;
+        if (transaction.isRefund()) return TransactionKind.REFUND;
         if (transaction.isRepayment()) return TransactionKind.REPAYMENT;
         return TransactionKind.ORDINARY;
     }
@@ -63,6 +64,12 @@ public final class TransactionKindMapper {
                 break;
             case REPAYMENT:
                 transaction.reimbursementForSyncId = text(values.reimbursementForSyncId);
+                break;
+            case REFUND:
+                if (transaction.type == TransactionType.INCOME) {
+                    transaction.reimbursementForSyncId = text(values.reimbursementForSyncId);
+                    transaction.debtKind = MoneyTransaction.DEBT_KIND_REFUND;
+                }
                 break;
             case INTERNAL_TRANSFER:
                 transaction.accountFrom = text(values.accountFrom);

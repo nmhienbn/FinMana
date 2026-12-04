@@ -6,5 +6,6 @@ public enum TransactionKind {
     BILL_OR_ADVANCE,
     RECEIVABLE_LOAN,
     REPAYMENT,
+    REFUND,
     INTERNAL_TRANSFER
 }

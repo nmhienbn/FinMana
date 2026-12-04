@@ -186,6 +186,13 @@
                     android:text="@string/tx_kind_receive_repayment_title" />
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/chipFilterKindRefund"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/tx_kind_refund_title" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chipFilterKindTransfer"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"

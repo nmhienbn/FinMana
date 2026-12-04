@@ -383,7 +383,7 @@ public class DebtListActivity extends AppCompatActivity {
     private boolean isUnlinkedIncome(MoneyTransaction transaction) {
         return transaction != null && !transaction.deleted && transaction.type == TransactionType.INCOME
             && transaction.amount > 0 && transaction.reimbursementForSyncId.isEmpty()
-            && !transaction.internalTransfer && !transaction.isPayable()
+            && !transaction.internalTransfer && !transaction.isPayable() && !transaction.isRefund()
             && !transaction.isSplitPart() && !transaction.isSplitParent();
     }
 

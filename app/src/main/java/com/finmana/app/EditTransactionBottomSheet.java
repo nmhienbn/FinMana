@@ -22,6 +22,7 @@ import com.finmana.app.data.Category;
 import com.finmana.app.data.DebtNames;
 import com.finmana.app.data.FinanceCalculator;
 import com.finmana.app.data.MoneyTransaction;
+import com.finmana.app.data.RefundSupport;
 import com.finmana.app.data.SplitSupport;
 import com.finmana.app.data.TransactionKind;
 import com.finmana.app.data.TransactionKindMapper;
@@ -55,6 +56,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private final List<MoneyTransaction> allTransactions = new ArrayList<>();
     private final List<Category> categories = new ArrayList<>();
     private final Map<String, String> debtOptions = new LinkedHashMap<>();
+    private final Map<String, String> refundOptions = new LinkedHashMap<>();
     private final Map<TransactionKind, Chip> kindChips = new EnumMap<>(TransactionKind.class);
     private String selectedCategory;
     private TransactionKind selectedKind;
@@ -169,6 +171,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             if (items != null) allTransactions.addAll(items);
             detectInitialSplitKind();
             renderDebtOptions();
+            renderRefundDetails();
             renderDebtSummary();
             renderBillDetails();
             renderCategoryChips();
@@ -184,6 +187,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         view.findViewById(R.id.buttonCancelEdit).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.buttonSaveEdit).setOnClickListener(v -> save());
         view.findViewById(R.id.buttonAllocateRepayment).setOnClickListener(v -> openAllocationPicker());
+        view.findViewById(R.id.buttonRefundSuggestion).setOnClickListener(v -> applyRefundSuggestion());
     }
 
     private void bindViews(View view) {
@@ -263,6 +267,9 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
             addKindChip(inflater, TransactionKind.REPAYMENT,
                 R.string.tx_kind_receive_repayment_title,
                 R.string.tx_kind_receive_repayment_description, R.drawable.ic_cat_coins);
+            addKindChip(inflater, TransactionKind.REFUND,
+                R.string.tx_kind_refund_title, R.string.tx_kind_refund_description,
+                R.drawable.ic_income);
         }
         addKindChip(inflater, TransactionKind.INTERNAL_TRANSFER,
             R.string.tx_kind_transfer_title, R.string.tx_kind_transfer_description,
@@ -311,15 +318,19 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         boolean bill = selectedKind == TransactionKind.BILL_OR_ADVANCE;
         boolean loan = selectedKind == TransactionKind.RECEIVABLE_LOAN;
         boolean repayment = selectedKind == TransactionKind.REPAYMENT;
+        boolean refund = selectedKind == TransactionKind.REFUND;
         boolean internal = selectedKind == TransactionKind.INTERNAL_TRANSFER;
         layoutAdvance.setVisibility(loan ? View.VISIBLE : View.GONE);
         layoutBill.setVisibility(bill && transaction.type == TransactionType.EXPENSE
             && !transaction.isSplitPart() && !transaction.isPayable() ? View.VISIBLE : View.GONE);
-        inputReimbursement.setVisibility(repayment ? View.VISIBLE : View.GONE);
+        inputReimbursement.setVisibility(repayment || refund ? View.VISIBLE : View.GONE);
         requireView().findViewById(R.id.buttonAllocateRepayment).setVisibility(
             repayment ? View.VISIBLE : View.GONE);
-        inputReimbursement.setHint(transaction.type == TransactionType.EXPENSE
-            ? R.string.payable_reimbursement_hint : R.string.reimbursement_hint);
+        inputReimbursement.setHint(refund ? R.string.refund_purchase_hint
+            : transaction.type == TransactionType.EXPENSE
+                ? R.string.payable_reimbursement_hint : R.string.reimbursement_hint);
+        inputReimbursement.setHelperText(refund
+            ? getString(R.string.refund_candidates_hint) : null);
         layoutInternal.setVisibility(internal ? View.VISIBLE : View.GONE);
 
         requireView().findViewById(R.id.buttonSplitTransaction).setVisibility(
@@ -329,6 +340,7 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
 
         renderDebtSummary();
         renderBillDetails();
+        renderRefundDetails();
         inputAdvancedAmount.setError(null);
         inputDebtParty.setError(null);
         inputReimbursement.setError(null);
@@ -555,9 +567,155 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
     private void renderDebtOptions() {
         if (editReimbursement == null || getContext() == null) return;
         debtOptions.clear();
-        debtOptions.putAll(DebtOptionsHelper.bind(requireContext(), editReimbursement,
-            allTransactions, transaction.reimbursementForSyncId,
-            selectedKind == TransactionKind.REPAYMENT && transaction.type == TransactionType.EXPENSE));
+        refundOptions.clear();
+        if (selectedKind == TransactionKind.REFUND) {
+            List<MoneyTransaction> candidates = new ArrayList<>(RefundSupport.candidates(
+                transaction.amount, transaction.occurredAt, allTransactions));
+            MoneyTransaction currentTarget = purchaseBySyncId(transaction.reimbursementForSyncId);
+            if (currentTarget != null && !containsSyncId(candidates, currentTarget.syncId)) {
+                candidates.add(0, currentTarget);
+            }
+            String selectedLabel = "";
+            for (MoneyTransaction purchase : candidates) {
+                String date = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    .format(new Date(purchase.occurredAt));
+                String label = getString(R.string.refund_option_label,
+                    transactionName(purchase), MoneyFormat.format(purchase.amount), date);
+                String uniqueLabel = label;
+                int duplicate = 2;
+                while (refundOptions.containsKey(uniqueLabel)) {
+                    uniqueLabel = label + " (" + duplicate++ + ")";
+                }
+                refundOptions.put(uniqueLabel, purchase.syncId);
+                if (purchase.syncId.equals(transaction.reimbursementForSyncId)) {
+                    selectedLabel = uniqueLabel;
+                }
+            }
+            editReimbursement.setAdapter(new NonFilteringArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                new ArrayList<>(refundOptions.keySet())));
+            editReimbursement.setText(selectedLabel, false);
+        } else {
+            debtOptions.putAll(DebtOptionsHelper.bind(requireContext(), editReimbursement,
+                allTransactions, transaction.reimbursementForSyncId,
+                selectedKind == TransactionKind.REPAYMENT
+                    && transaction.type == TransactionType.EXPENSE));
+        }
+        renderRefundSuggestion();
+        renderRefundDetails();
+    }
+
+    private MoneyTransaction suggestedPurchase() {
+        if (transaction.type != TransactionType.INCOME
+                || (selectedKind != TransactionKind.ORDINARY
+                    && selectedKind != TransactionKind.REFUND)) {
+            return null;
+        }
+        String note = editNote.getText() == null ? transaction.note : editNote.getText().toString();
+        return RefundSupport.suggestPurchase(transaction.rawNotification + "\n" + note,
+            transaction.amount, transaction.occurredAt, allTransactions);
+    }
+
+    private void renderRefundSuggestion() {
+        if (getView() == null) return;
+        View button = requireView().findViewById(R.id.buttonRefundSuggestion);
+        TextView hint = requireView().findViewById(R.id.textRefundSuggestion);
+        MoneyTransaction suggestion = suggestedPurchase();
+        boolean visible = suggestion != null
+            && !suggestion.syncId.equals(selectedRefundTargetId());
+        button.setVisibility(visible ? View.VISIBLE : View.GONE);
+        hint.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) {
+            hint.setText(getString(R.string.refund_suggestion, transactionName(suggestion),
+                MoneyFormat.format(suggestion.amount)));
+        }
+    }
+
+    private void applyRefundSuggestion() {
+        MoneyTransaction suggestion = suggestedPurchase();
+        if (suggestion == null) return;
+        selectKind(TransactionKind.REFUND, true, true);
+        for (Map.Entry<String, String> option : refundOptions.entrySet()) {
+            if (suggestion.syncId.equals(option.getValue())) {
+                editReimbursement.setText(option.getKey(), false);
+                break;
+            }
+        }
+        inputReimbursement.setError(null);
+        renderRefundSuggestion();
+        renderRefundDetails();
+    }
+
+    private String selectedRefundTargetId() {
+        if (editReimbursement == null || editReimbursement.getText() == null) return "";
+        return refundOptions.getOrDefault(editReimbursement.getText().toString(), "");
+    }
+
+    private MoneyTransaction purchaseBySyncId(String syncId) {
+        if (syncId == null || syncId.isEmpty()) return null;
+        for (MoneyTransaction candidate : allTransactions) {
+            if (syncId.equals(candidate.syncId)) return candidate;
+        }
+        return null;
+    }
+
+    private static boolean containsSyncId(List<MoneyTransaction> transactions, String syncId) {
+        for (MoneyTransaction transaction : transactions) {
+            if (transaction.syncId.equals(syncId)) return true;
+        }
+        return false;
+    }
+
+    private String transactionName(MoneyTransaction transaction) {
+        return transaction.note == null || transaction.note.trim().isEmpty()
+            ? DisplayLabels.category(requireContext(), transaction.category) : transaction.note.trim();
+    }
+
+    private void renderRefundDetails() {
+        if (getView() == null) return;
+        View card = requireView().findViewById(R.id.cardRefundDetails);
+        LinearLayout container = requireView().findViewById(R.id.layoutRefundDetails);
+        container.removeAllViews();
+        MoneyTransaction purchase = transaction.type == TransactionType.EXPENSE ? transaction
+            : selectedKind == TransactionKind.REFUND
+                ? purchaseBySyncId(selectedRefundTargetId()) : null;
+        if (purchase == null) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        List<MoneyTransaction> refunds = RefundSupport.linkedRefunds(purchase.syncId, allTransactions);
+        if (refunds.isEmpty()) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        card.setVisibility(View.VISIBLE);
+        String purchaseDate = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            .format(new Date(purchase.occurredAt));
+        addRefundDetailRow(container, getString(R.string.refund_purchase_detail,
+            transactionName(purchase), MoneyFormat.format(purchase.amount), purchaseDate), false);
+        long total = 0;
+        for (MoneyTransaction refund : refunds) {
+            total = Math.addExact(total, Math.max(0, refund.amount));
+            String date = new SimpleDateFormat("dd/MM", Locale.getDefault())
+                .format(new Date(refund.occurredAt));
+            addRefundDetailRow(container, getString(R.string.refund_detail_row,
+                MoneyFormat.format(refund.amount), date), false);
+        }
+        long refunded = Math.min(Math.max(0, total), purchase.refundableAmount());
+        addRefundDetailRow(container, getString(R.string.refund_remaining_detail,
+            MoneyFormat.format(refunded),
+            MoneyFormat.format(Math.max(0, purchase.refundableAmount() - refunded))), true);
+    }
+
+    private void addRefundDetailRow(LinearLayout container, String text, boolean bold) {
+        TextView row = new TextView(requireContext());
+        row.setText(text);
+        row.setTextAppearance(R.style.TextAppearance_FinMana_Body);
+        row.setTextColor(MaterialColors.getColor(row,
+            com.google.android.material.R.attr.colorOnSurfaceVariant));
+        if (bold) row.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        row.setPadding(0, 8, 0, 8);
+        container.addView(row);
     }
 
     private void openAllocationPicker() {
@@ -610,7 +768,9 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
         fields.advancedAmount = AmountInputFormatter.parse(editAdvancedAmount.getText() == null
             ? "" : editAdvancedAmount.getText().toString());
         fields.debtParty = editDebtParty.getText() == null ? "" : editDebtParty.getText().toString();
-        if (editReimbursement.getText() != null) {
+        if (selectedKind == TransactionKind.REFUND) {
+            fields.reimbursementForSyncId = selectedRefundTargetId();
+        } else if (editReimbursement.getText() != null) {
             fields.reimbursementForSyncId = debtOptions.getOrDefault(
                 editReimbursement.getText().toString(), "");
         }
@@ -647,6 +807,10 @@ public class EditTransactionBottomSheet extends BottomSheetDialogFragment {
                 inputReimbursement.setError(getString(R.string.tx_kind_repayment_required));
                 return false;
             }
+        }
+        if (selectedKind == TransactionKind.REFUND && selectedRefundTargetId().isEmpty()) {
+            inputReimbursement.setError(getString(R.string.refund_purchase_required));
+            return false;
         }
         return true;
     }
